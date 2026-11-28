@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, type ReactElement } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
@@ -9,8 +9,48 @@ import { CodeBlock } from "./CodeBlock";
 import { type CitedSource } from "./chat/ChatMessage";
 import { Tooltip, Chip } from "./ui";
 
-const REMARK_PLUGINS = [remarkMath, remarkGfm];
-const REHYPE_PLUGINS = [rehypeKatex];
+const REMARK_EMPTY: [] = [];
+const REMARK_GFM = [remarkGfm];
+const REMARK_MATH = [remarkMath];
+const REMARK_MATH_GFM = [remarkMath, remarkGfm];
+const REHYPE_EMPTY: [] = [];
+const REHYPE_KATEX = [rehypeKatex];
+
+const MAX_STATIC_COMPONENTS_CACHE = 64;
+const MAX_RENDERED_MARKDOWN_CACHE = 600;
+
+const staticComponentsCache = new Map<string, Components>();
+const renderedMarkdownCache = new Map<string, ReactElement>();
+
+function preprocessMarkdownText(text: string): string {
+  if (!text.includes("\\")) return text;
+  return text
+    .replace(/\\\[/g, "$$$$")
+    .replace(/\\\]/g, "$$$$")
+    .replace(/\\\(/g, "$$")
+    .replace(/\\\)/g, "$$");
+}
+
+function detectMarkdownPlugins(text: string) {
+  const hasMath = text.includes("$") || text.includes("\\(") || text.includes("\\[");
+  const hasGfm =
+    text.includes("|") ||
+    text.includes("~~") ||
+    text.includes("http") ||
+    text.includes("www.") ||
+    text.includes("@") ||
+    text.includes("[");
+
+  const remarkPlugins = hasMath
+    ? hasGfm
+      ? REMARK_MATH_GFM
+      : REMARK_MATH
+    : hasGfm
+      ? REMARK_GFM
+      : REMARK_EMPTY;
+  const rehypePlugins = hasMath ? REHYPE_KATEX : REHYPE_EMPTY;
+  return { remarkPlugins, rehypePlugins };
+}
 
 const STATIC_COMPONENTS: Partial<Components> = {
   h1: ({ children }) => (
@@ -93,6 +133,97 @@ const STATIC_COMPONENTS: Partial<Components> = {
   td: ({ children }) => <td className="px-3 py-2 align-top">{children}</td>,
 };
 
+function resolveMarkdownUrl(url: string | undefined, baseUrl: string | undefined) {
+  if (!baseUrl || !url) return url;
+  try {
+    return new URL(url, baseUrl).toString();
+  } catch (error) {
+    console.error(error);
+    return url;
+  }
+}
+
+function getStaticComponents(baseUrl: string | undefined, showLinks: boolean): Components {
+  const key = `${showLinks ? "1" : "0"}\0${baseUrl ?? ""}`;
+  const cached = staticComponentsCache.get(key);
+  if (cached) return cached;
+
+  const built: Components = {
+    ...STATIC_COMPONENTS,
+    a: ({ href, children }) => {
+      const resolvedHref = resolveMarkdownUrl(href, baseUrl);
+      return showLinks ? (
+        <a
+          href={resolvedHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="cursor-pointer text-blue-600 underline dark:text-blue-400"
+        >
+          {children}
+        </a>
+      ) : (
+        children
+      );
+    },
+    img: ({ src, alt, title }) => {
+      const resolvedSrc = resolveMarkdownUrl(src, baseUrl);
+      return (
+        <img
+          src={resolvedSrc}
+          alt={alt}
+          title={title}
+          loading="lazy"
+          decoding="async"
+          className="my-4 h-auto max-w-full rounded-xs"
+        />
+      );
+    },
+  };
+
+  if (staticComponentsCache.size >= MAX_STATIC_COMPONENTS_CACHE) {
+    const oldestKey = staticComponentsCache.keys().next().value;
+    if (oldestKey !== undefined) staticComponentsCache.delete(oldestKey);
+  }
+  staticComponentsCache.set(key, built);
+  return built;
+}
+
+function renderCachedStaticMarkdown(
+  text: string,
+  baseUrl?: string,
+  showLinks = true,
+): ReactElement {
+  const cacheKey = `${showLinks ? "1" : "0"}\0${baseUrl ?? ""}\0${text}`;
+  const cached = renderedMarkdownCache.get(cacheKey);
+  if (cached !== undefined) {
+    renderedMarkdownCache.delete(cacheKey);
+    renderedMarkdownCache.set(cacheKey, cached);
+    return cached;
+  }
+
+  const processedText = preprocessMarkdownText(text);
+  const { remarkPlugins, rehypePlugins } = detectMarkdownPlugins(processedText);
+  const components = getStaticComponents(baseUrl, showLinks);
+  const element = ReactMarkdown({
+    remarkPlugins,
+    rehypePlugins,
+    components,
+    children: processedText,
+  });
+
+  if (renderedMarkdownCache.size >= MAX_RENDERED_MARKDOWN_CACHE) {
+    const oldestKey = renderedMarkdownCache.keys().next().value;
+    if (oldestKey !== undefined) renderedMarkdownCache.delete(oldestKey);
+  }
+  renderedMarkdownCache.set(cacheKey, element);
+  return element;
+}
+
+export function prewarmMarkdownChunk(text: string, baseUrl?: string, showLinks = true): void {
+  if (!text) return;
+  renderCachedStaticMarkdown(text, baseUrl, showLinks);
+}
+
 interface MarkdownProps {
   text: string;
   baseUrl?: string;
@@ -101,21 +232,18 @@ interface MarkdownProps {
   onSourceClick?: (sourceId: string) => void;
 }
 
-export const Markdown = memo(function Markdown({
+const CitedMarkdown = memo(function CitedMarkdown({
   text,
   baseUrl,
   showLinks = true,
   citedSources,
   onSourceClick,
 }: MarkdownProps) {
-  const processedText = useMemo(() => {
-    if (!text.includes("\\")) return text;
-    return text
-      .replace(/\\\[/g, "$$$$")
-      .replace(/\\\]/g, "$$$$")
-      .replace(/\\\(/g, "$$")
-      .replace(/\\\)/g, "$$");
-  }, [text]);
+  const processedText = useMemo(() => preprocessMarkdownText(text), [text]);
+  const { remarkPlugins, rehypePlugins } = useMemo(
+    () => detectMarkdownPlugins(processedText),
+    [processedText],
+  );
 
   const components = useMemo<Components>(
     () => ({
@@ -164,15 +292,7 @@ export const Markdown = memo(function Markdown({
           );
         }
 
-        let resolvedHref = href;
-        if (baseUrl && href) {
-          try {
-            resolvedHref = new URL(href, baseUrl).toString();
-          } catch (error) {
-            console.error(error);
-          }
-        }
-
+        const resolvedHref = resolveMarkdownUrl(href, baseUrl);
         return showLinks ? (
           <a
             href={resolvedHref}
@@ -187,14 +307,7 @@ export const Markdown = memo(function Markdown({
         );
       },
       img: ({ src, alt, title }) => {
-        let resolvedSrc = src;
-        if (baseUrl && src) {
-          try {
-            resolvedSrc = new URL(src, baseUrl).toString();
-          } catch (error) {
-            console.error(error);
-          }
-        }
+        const resolvedSrc = resolveMarkdownUrl(src, baseUrl);
         return (
           <img
             src={resolvedSrc}
@@ -212,11 +325,18 @@ export const Markdown = memo(function Markdown({
 
   return (
     <ReactMarkdown
-      remarkPlugins={REMARK_PLUGINS}
-      rehypePlugins={REHYPE_PLUGINS}
+      remarkPlugins={remarkPlugins}
+      rehypePlugins={rehypePlugins}
       components={components}
     >
       {processedText}
     </ReactMarkdown>
   );
+});
+
+export const Markdown = memo(function Markdown(props: MarkdownProps) {
+  if (!props.citedSources && !props.onSourceClick) {
+    return renderCachedStaticMarkdown(props.text, props.baseUrl, props.showLinks ?? true);
+  }
+  return <CitedMarkdown {...props} />;
 });

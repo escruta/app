@@ -1,6 +1,7 @@
 import {
   memo,
   type RefObject,
+  startTransition,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -36,13 +37,20 @@ import {
 } from "@/components/ui";
 import { writeClipboardText } from "@/lib/clipboard";
 import { getYouTubeVideoId, getHttpErrorMessage } from "@/lib/utils";
-import { Markdown } from "./Markdown";
+import { Markdown, prewarmMarkdownChunk } from "./Markdown";
 
-const TARGET_CHUNK_SIZE = 2200;
-const HARD_MAX_CHUNK_SIZE = 4500;
+const TARGET_CHUNK_SIZE = 1500;
+const HARD_MAX_CHUNK_SIZE = 2800;
 const MAX_DIRECT_CHUNKS = 12;
-const INITIAL_WINDOW_SIZE = 6;
-const OVERSCAN_PX = 900;
+const INITIAL_WINDOW_SIZE = 8;
+const VIEWPORT_PAD_PX = 360;
+const OVERSCAN_AHEAD_BASE_PX = 2400;
+const OVERSCAN_AHEAD_FAST_PX = 4200;
+const OVERSCAN_BEHIND_PX = 1000;
+const FAST_SCROLL_VELOCITY_PX_PER_MS = 1.6;
+const PREWARM_AHEAD_CHUNKS = 24;
+const PREWARM_BEHIND_CHUNKS = 12;
+const PREWARM_IDLE_DELAY_MS = 140;
 const MAX_CACHED_SOURCES = 60;
 
 const chunksCache = new Map<string, { raw: string; chunks: string[] }>();
@@ -98,15 +106,21 @@ function VirtualizedSourceChunks({
   const heightsRef = useRef<Float64Array>(new Float64Array(0));
   const offsetsRef = useRef<Float64Array>(new Float64Array(1));
   const savedScrollTopRef = useRef<number>(0);
+  const lastScrollTopRef = useRef<number>(0);
+  const lastScrollTimeRef = useRef<number>(0);
+  const scrollDirectionRef = useRef<1 | -1>(1);
   const listOffsetTopRef = useRef<number>(0);
   const observedNodesRef = useRef<Map<number, HTMLDivElement>>(new Map());
   const chunkObserverRef = useRef<ResizeObserver | null>(null);
   const rafIdRef = useRef<number>(0);
+  const prewarmCancelRef = useRef<(() => void) | null>(null);
 
   const [range, setRange] = useState<{ start: number; end: number }>(() => ({
     start: 0,
     end: Math.min(Math.max(0, chunks.length - 1), INITIAL_WINDOW_SIZE - 1),
   }));
+  const rangeRef = useRef(range);
+  rangeRef.current = range;
   const [, setLayoutVersion] = useState(0);
 
   const chunksIdentityRef = useRef<string[] | null>(null);
@@ -140,16 +154,16 @@ function VirtualizedSourceChunks({
     return listOffsetTopRef.current;
   }, [scrollContainerRef]);
 
-  const computeRange = useCallback(
-    (scrollTop: number, clientHeight: number) => {
+  const computeBounds = useCallback(
+    (scrollTop: number, clientHeight: number, topPad: number, bottomPad: number) => {
       const count = chunks.length;
       if (count === 0) return { start: 0, end: -1 };
       const offsets = offsetsRef.current;
       const listTop = listOffsetTopRef.current;
-      const relTop = Math.max(0, scrollTop - listTop - OVERSCAN_PX);
+      const relTop = Math.max(0, scrollTop - listTop - topPad);
       const relBottom = Math.max(
         relTop,
-        scrollTop - listTop + Math.max(clientHeight, 600) + OVERSCAN_PX,
+        scrollTop - listTop + Math.max(clientHeight, 600) + bottomPad,
       );
       const start = findOffsetIndex(offsets, count, relTop);
       const end = Math.min(count - 1, Math.max(start, findOffsetIndex(offsets, count, relBottom)));
@@ -158,16 +172,50 @@ function VirtualizedSourceChunks({
     [chunks.length],
   );
 
-  const syncRange = useCallback(() => {
-    const scrollEl = scrollContainerRef.current;
-    if (!scrollEl || !shouldVirtualize) return;
-    const scrollTop = scrollEl.scrollTop;
-    savedScrollTopRef.current = scrollTop;
-    const next = computeRange(scrollTop, scrollEl.clientHeight);
-    setRange((prev) => (prev.start === next.start && prev.end === next.end ? prev : next));
-  }, [scrollContainerRef, shouldVirtualize, computeRange]);
+  const syncRangeWithVelocity = useCallback(
+    (scrollTop: number, clientHeight: number, velocity: number, allowDeferred: boolean) => {
+      const visible = computeBounds(scrollTop, clientHeight, VIEWPORT_PAD_PX, VIEWPORT_PAD_PX);
+      const aheadPx =
+        velocity >= FAST_SCROLL_VELOCITY_PX_PER_MS
+          ? OVERSCAN_AHEAD_FAST_PX
+          : OVERSCAN_AHEAD_BASE_PX;
+      const topPad = scrollDirectionRef.current < 0 ? aheadPx : OVERSCAN_BEHIND_PX;
+      const bottomPad = scrollDirectionRef.current > 0 ? aheadPx : OVERSCAN_BEHIND_PX;
+      const overscan = computeBounds(scrollTop, clientHeight, topPad, bottomPad);
 
-  const scheduleSync = useCallback(
+      if (!allowDeferred) {
+        setRange((prev) =>
+          prev.start === overscan.start && prev.end === overscan.end ? prev : overscan,
+        );
+        return;
+      }
+
+      const current = rangeRef.current;
+      const viewportUncovered = visible.start < current.start || visible.end > current.end;
+
+      if (viewportUncovered) {
+        setRange((prev) =>
+          prev.start === visible.start && prev.end === visible.end ? prev : visible,
+        );
+        if (overscan.start !== visible.start || overscan.end !== visible.end) {
+          startTransition(() => {
+            setRange((prev) =>
+              prev.start === overscan.start && prev.end === overscan.end ? prev : overscan,
+            );
+          });
+        }
+      } else if (overscan.start !== current.start || overscan.end !== current.end) {
+        startTransition(() => {
+          setRange((prev) =>
+            prev.start === overscan.start && prev.end === overscan.end ? prev : overscan,
+          );
+        });
+      }
+    },
+    [computeBounds],
+  );
+
+  const scheduleLayoutSync = useCallback(
     (bumpLayout = false) => {
       if (rafIdRef.current) return;
       rafIdRef.current = requestAnimationFrame(() => {
@@ -175,10 +223,14 @@ function VirtualizedSourceChunks({
         if (bumpLayout) {
           setLayoutVersion((v) => v + 1);
         }
-        syncRange();
+        const scrollEl = scrollContainerRef.current;
+        if (!scrollEl || !shouldVirtualize) return;
+        const scrollTop = scrollEl.scrollTop;
+        savedScrollTopRef.current = scrollTop;
+        syncRangeWithVelocity(scrollTop, scrollEl.clientHeight, 0, true);
       });
     },
-    [syncRange],
+    [scrollContainerRef, shouldVirtualize, syncRangeWithVelocity],
   );
 
   useLayoutEffect(() => {
@@ -193,10 +245,17 @@ function VirtualizedSourceChunks({
       scrollEl.scrollTop = targetScrollTop;
     }
 
+    lastScrollTopRef.current = targetScrollTop;
     measureListOffsetTop();
-    const next = computeRange(targetScrollTop, scrollEl.clientHeight);
-    setRange((prev) => (prev.start === next.start && prev.end === next.end ? prev : next));
-  }, [shouldVirtualize, isActive, chunks, scrollContainerRef, measureListOffsetTop, computeRange]);
+    syncRangeWithVelocity(targetScrollTop, scrollEl.clientHeight, 0, false);
+  }, [
+    shouldVirtualize,
+    isActive,
+    chunks,
+    scrollContainerRef,
+    measureListOffsetTop,
+    syncRangeWithVelocity,
+  ]);
 
   useEffect(() => {
     if (!shouldVirtualize || !isActive) return;
@@ -204,13 +263,29 @@ function VirtualizedSourceChunks({
     if (!scrollEl) return;
 
     const handleScroll = () => {
-      savedScrollTopRef.current = scrollEl.scrollTop;
-      scheduleSync(false);
+      prewarmCancelRef.current?.();
+      prewarmCancelRef.current = null;
+
+      const now = performance.now();
+      const scrollTop = scrollEl.scrollTop;
+      const delta = scrollTop - lastScrollTopRef.current;
+      const dt = Math.max(1, now - lastScrollTimeRef.current);
+      const velocity = Math.abs(delta) / dt;
+
+      if (Math.abs(delta) > 2) {
+        scrollDirectionRef.current = delta > 0 ? 1 : -1;
+      }
+
+      lastScrollTopRef.current = scrollTop;
+      lastScrollTimeRef.current = now;
+      savedScrollTopRef.current = scrollTop;
+
+      syncRangeWithVelocity(scrollTop, scrollEl.clientHeight, velocity, true);
     };
 
     const containerResizeObserver = new ResizeObserver(() => {
       measureListOffsetTop();
-      scheduleSync(false);
+      scheduleLayoutSync(false);
     });
 
     scrollEl.addEventListener("scroll", handleScroll, { passive: true });
@@ -224,7 +299,105 @@ function VirtualizedSourceChunks({
         rafIdRef.current = 0;
       }
     };
-  }, [shouldVirtualize, isActive, scrollContainerRef, measureListOffsetTop, scheduleSync]);
+  }, [
+    shouldVirtualize,
+    isActive,
+    scrollContainerRef,
+    measureListOffsetTop,
+    syncRangeWithVelocity,
+    scheduleLayoutSync,
+  ]);
+
+  useEffect(() => {
+    if (!shouldVirtualize || !isActive || chunks.length === 0) return;
+
+    let cancelled = false;
+    let idleId = 0;
+    let timeoutId = 0;
+
+    const win = window as Window & {
+      requestIdleCallback?: (
+        cb: (deadline: { timeRemaining: () => number }) => void,
+        opts?: { timeout: number },
+      ) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    const cancelAll = () => {
+      cancelled = true;
+      if (timeoutId) {
+        window.clearTimeout(timeoutId);
+        timeoutId = 0;
+      }
+      if (idleId) {
+        if (typeof win.cancelIdleCallback === "function") {
+          win.cancelIdleCallback(idleId);
+        } else {
+          window.clearTimeout(idleId);
+        }
+        idleId = 0;
+      }
+    };
+    prewarmCancelRef.current = cancelAll;
+
+    const queue: number[] = [];
+    const dir = scrollDirectionRef.current;
+    const primaryCount = PREWARM_AHEAD_CHUNKS;
+    const secondaryCount = PREWARM_BEHIND_CHUNKS;
+
+    for (let step = 1; step <= Math.max(primaryCount, secondaryCount); step++) {
+      if (step <= primaryCount) {
+        const idx = dir > 0 ? range.end + step : range.start - step;
+        if (idx >= 0 && idx < chunks.length) queue.push(idx);
+      }
+      if (step <= secondaryCount) {
+        const idx = dir > 0 ? range.start - step : range.end + step;
+        if (idx >= 0 && idx < chunks.length) queue.push(idx);
+      }
+    }
+
+    let cursor = 0;
+
+    const runSlice = (deadline?: { timeRemaining: () => number }) => {
+      idleId = 0;
+      if (cancelled) return;
+
+      const start = performance.now();
+      while (cursor < queue.length && !cancelled) {
+        prewarmMarkdownChunk(chunks[queue[cursor]], baseUrl);
+        cursor++;
+
+        const remaining = deadline ? deadline.timeRemaining() : 8 - (performance.now() - start);
+        if (remaining < 5) break;
+      }
+
+      if (cursor < queue.length && !cancelled) {
+        scheduleNext();
+      }
+    };
+
+    const scheduleNext = () => {
+      if (typeof win.requestIdleCallback === "function") {
+        idleId = win.requestIdleCallback(runSlice, { timeout: 250 });
+      } else {
+        idleId = window.setTimeout(() => runSlice(), 32);
+      }
+    };
+
+    timeoutId = window.setTimeout(() => {
+      timeoutId = 0;
+      if (!cancelled && queue.length > 0) {
+        scheduleNext();
+      }
+    }, PREWARM_IDLE_DELAY_MS);
+
+    return () => {
+      cancelAll();
+      if (prewarmCancelRef.current === cancelAll) {
+        prewarmCancelRef.current = null;
+      }
+    };
+  }, [shouldVirtualize, isActive, chunks, baseUrl, range.start, range.end]);
 
   useEffect(() => {
     if (!shouldVirtualize || !isActive) {
@@ -279,7 +452,7 @@ function VirtualizedSourceChunks({
           savedScrollTopRef.current = scrollEl.scrollTop;
         }
 
-        scheduleSync(true);
+        scheduleLayoutSync(true);
       }
     });
 
@@ -294,7 +467,7 @@ function VirtualizedSourceChunks({
         chunkObserverRef.current = null;
       }
     };
-  }, [shouldVirtualize, isActive, scrollContainerRef, scheduleSync]);
+  }, [shouldVirtualize, isActive, scrollContainerRef, scheduleLayoutSync]);
 
   const setChunkNodeRef = useCallback((index: number, node: HTMLDivElement | null) => {
     const prev = observedNodesRef.current.get(index);
