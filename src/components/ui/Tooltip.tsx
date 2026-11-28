@@ -14,6 +14,7 @@ interface TooltipProps {
   showArrow?: boolean;
   delay?: number;
   as?: "div" | "span";
+  hideOnClick?: boolean;
 }
 
 export function Tooltip({
@@ -25,6 +26,7 @@ export function Tooltip({
   showArrow = true,
   delay = 300,
   as = "div",
+  hideOnClick = true,
 }: TooltipProps) {
   const { effectiveReducedMotion } = useAccessibility();
   const [isVisible, setIsVisible] = useState(false);
@@ -216,7 +218,7 @@ export function Tooltip({
         className={cn("relative inline-block", className)}
         onMouseEnter={showTooltip}
         onMouseLeave={hideTooltip}
-        onClick={hideTooltip}
+        onClick={hideOnClick ? hideTooltip : undefined}
       >
         {children}
       </Tag>
