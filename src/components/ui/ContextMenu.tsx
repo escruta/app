@@ -151,6 +151,7 @@ export function ContextMenuContent({
 }) {
   const context = useContext(ContextMenuContext);
   const { effectiveReducedMotion } = useAccessibility();
+  const [isPresent, setIsPresent] = useState(false);
   const [placedUp, setPlacedUp] = useState(false);
   const [adjustedPosition, setAdjustedPosition] = useState<{
     top?: number;
@@ -159,6 +160,15 @@ export function ContextMenuContent({
     right?: number;
   }>({});
   const localRef = useRef<HTMLDivElement>(null);
+  const isOpen = Boolean(context?.state.isOpen);
+
+  useEffect(() => {
+    if (isOpen) {
+      setIsPresent(true);
+    } else if (effectiveReducedMotion) {
+      setIsPresent(false);
+    }
+  }, [isOpen, effectiveReducedMotion]);
 
   const calculatePosition = useCallback(() => {
     if (!localRef.current || !context?.state.isOpen) return;
@@ -291,13 +301,16 @@ export function ContextMenuContent({
 
   if (!context) return null;
 
+  const shouldRenderPortal = isOpen || (isPresent && !effectiveReducedMotion);
+  if (!shouldRenderPortal) return null;
+
   const fallbackPos = {
     top: context.state.position.y + 6,
     left: context.state.position.x + 6,
   };
 
   const menu = (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={() => setIsPresent(false)}>
       {context.state.isOpen && (
         <motion.div
           ref={setContentRef}

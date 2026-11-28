@@ -1,4 +1,4 @@
-import { useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { memo, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { useShortcut } from "@/hooks";
 import { cn } from "@/lib/utils";
 import { CloseIcon } from "@/components/icons";
@@ -6,7 +6,7 @@ import { IconButton } from "./IconButton";
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from "./ContextMenu";
 import { Tooltip } from "./Tooltip";
 
-interface ChromeTabItem {
+export interface ChromeTabItem {
   id: string;
   label: string;
   icon?: ReactNode;
@@ -26,7 +26,7 @@ interface ChromeTabsProps {
   activeIndicatorClassName?: string;
 }
 
-export function ChromeTabs({
+export const ChromeTabs = memo(function ChromeTabs({
   tabs,
   activeTabId,
   onSelect,
@@ -37,8 +37,6 @@ export function ChromeTabs({
   renderTabContextMenu,
   activeIndicatorClassName,
 }: ChromeTabsProps) {
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-
   const handleTabKeyDown = useShortcut("dialog-activate", (event) => {
     const id = (event.currentTarget as HTMLElement).dataset.tabId;
     if (id) onSelect(id);
@@ -73,7 +71,6 @@ export function ChromeTabs({
           const closable = tab.closable !== false;
           const previous = tabs[index - 1];
           const hasSeparator = Boolean(!active && previous && previous.id !== activeTabId);
-          const separatorHidden = hoveredId === tab.id || hoveredId === previous?.id;
           const tabNode = (
             <div
               key={tab.id}
@@ -81,8 +78,15 @@ export function ChromeTabs({
               role="tab"
               tabIndex={0}
               aria-selected={active}
-              onPointerDown={(e) => onTabPointerDown?.(e, tab.id)}
-              onClick={() => onSelect(tab.id)}
+              onPointerDown={(e) => {
+                if (e.button === 0 && !(e.target as HTMLElement).closest("button")) {
+                  onSelect(tab.id);
+                }
+                onTabPointerDown?.(e, tab.id);
+              }}
+              onClick={(e) => {
+                if (e.detail === 0) onSelect(tab.id);
+              }}
               onMouseDown={(e: MouseEvent<HTMLDivElement>) => {
                 if (e.button === 1) e.preventDefault();
               }}
@@ -97,8 +101,6 @@ export function ChromeTabs({
                 }
               }}
               onKeyDown={handleTabKeyDown}
-              onMouseEnter={() => setHoveredId(tab.id)}
-              onMouseLeave={() => setHoveredId((current) => (current === tab.id ? null : current))}
               className={cn(
                 "relative flex h-full min-w-0 max-w-56 flex-1 cursor-pointer touch-none items-center gap-2 rounded-t-xs border px-3 py-1 text-sm font-medium transition-[background-color,border-color,color] duration-150 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset dark:focus-visible:ring-blue-400",
                 {
@@ -112,10 +114,7 @@ export function ChromeTabs({
               {hasSeparator && (
                 <span
                   aria-hidden="true"
-                  className={cn(
-                    "pointer-events-none absolute top-1/2 -left-px h-4 w-px -translate-y-1/2 bg-gray-300 transition-opacity duration-150 dark:bg-gray-700",
-                    { "opacity-0": separatorHidden, "opacity-100": !separatorHidden },
-                  )}
+                  className="chrome-tab-sep pointer-events-none absolute top-1/2 -left-px h-4 w-px -translate-y-1/2 bg-gray-300 transition-opacity duration-150 dark:bg-gray-700"
                 />
               )}
               {active && (
@@ -176,4 +175,4 @@ export function ChromeTabs({
       {actions && <div className="flex shrink-0 items-center gap-1 pr-2">{actions}</div>}
     </div>
   );
-}
+});

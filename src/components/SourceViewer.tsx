@@ -1,4 +1,13 @@
-import { memo, useEffect, useMemo, useRef, useState, useTransition, useCallback } from "react";
+import {
+  memo,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useFetch, useRealtimeEvent, useAccessibility } from "@/hooks";
 import type { Source } from "@/interfaces";
@@ -31,12 +40,321 @@ import { Markdown } from "./Markdown";
 
 const TARGET_CHUNK_SIZE = 2200;
 const HARD_MAX_CHUNK_SIZE = 4500;
-const INITIAL_VISIBLE_CHUNKS = 3;
-const IDLE_CHUNK_STEP = 2;
-const SCROLL_CHUNK_STEP = 6;
+const MAX_DIRECT_CHUNKS = 12;
+const INITIAL_WINDOW_SIZE = 6;
+const OVERSCAN_PX = 900;
 const MAX_CACHED_SOURCES = 60;
 
 const chunksCache = new Map<string, { raw: string; chunks: string[] }>();
+
+function estimateChunkHeight(chunk: string): number {
+  let lineBreaks = 1;
+  for (let i = 0; i < chunk.length; i++) {
+    if (chunk.charCodeAt(i) === 10) lineBreaks++;
+  }
+  const wrappedLines = Math.ceil(chunk.length / 78);
+  return Math.max(120, Math.min(1800, Math.round(Math.max(lineBreaks, wrappedLines) * 24 + 24)));
+}
+
+function findOffsetIndex(offsets: Float64Array, count: number, target: number): number {
+  let low = 0;
+  let high = count - 1;
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    if (offsets[mid] <= target) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return low;
+}
+
+const SourceChunkItem = memo(function SourceChunkItem({
+  chunk,
+  baseUrl,
+}: {
+  chunk: string;
+  baseUrl?: string;
+}) {
+  return <Markdown text={chunk} baseUrl={baseUrl} />;
+});
+
+interface VirtualizedSourceChunksProps {
+  chunks: string[];
+  baseUrl?: string;
+  scrollContainerRef: RefObject<HTMLDivElement | null>;
+  isActive: boolean;
+}
+
+function VirtualizedSourceChunks({
+  chunks,
+  baseUrl,
+  scrollContainerRef,
+  isActive,
+}: VirtualizedSourceChunksProps) {
+  const shouldVirtualize = chunks.length > MAX_DIRECT_CHUNKS;
+  const listRef = useRef<HTMLDivElement>(null);
+  const heightsRef = useRef<Float64Array>(new Float64Array(0));
+  const offsetsRef = useRef<Float64Array>(new Float64Array(1));
+  const savedScrollTopRef = useRef<number>(0);
+  const listOffsetTopRef = useRef<number>(0);
+  const observedNodesRef = useRef<Map<number, HTMLDivElement>>(new Map());
+  const chunkObserverRef = useRef<ResizeObserver | null>(null);
+  const rafIdRef = useRef<number>(0);
+
+  const [range, setRange] = useState<{ start: number; end: number }>(() => ({
+    start: 0,
+    end: Math.min(Math.max(0, chunks.length - 1), INITIAL_WINDOW_SIZE - 1),
+  }));
+  const [, setLayoutVersion] = useState(0);
+
+  const chunksIdentityRef = useRef<string[] | null>(null);
+  if (chunksIdentityRef.current !== chunks) {
+    chunksIdentityRef.current = chunks;
+    const count = chunks.length;
+    const heights = new Float64Array(count);
+    const offsets = new Float64Array(count + 1);
+    let acc = 0;
+    for (let i = 0; i < count; i++) {
+      const est = estimateChunkHeight(chunks[i]);
+      heights[i] = est;
+      offsets[i] = acc;
+      acc += est;
+    }
+    offsets[count] = acc;
+    heightsRef.current = heights;
+    offsetsRef.current = offsets;
+    savedScrollTopRef.current = 0;
+  }
+
+  const measureListOffsetTop = useCallback(() => {
+    const scrollEl = scrollContainerRef.current;
+    const listEl = listRef.current;
+    if (!scrollEl || !listEl) return listOffsetTopRef.current;
+    const offset =
+      listEl.getBoundingClientRect().top -
+      scrollEl.getBoundingClientRect().top +
+      scrollEl.scrollTop;
+    listOffsetTopRef.current = Number.isFinite(offset) ? offset : 0;
+    return listOffsetTopRef.current;
+  }, [scrollContainerRef]);
+
+  const computeRange = useCallback(
+    (scrollTop: number, clientHeight: number) => {
+      const count = chunks.length;
+      if (count === 0) return { start: 0, end: -1 };
+      const offsets = offsetsRef.current;
+      const listTop = listOffsetTopRef.current;
+      const relTop = Math.max(0, scrollTop - listTop - OVERSCAN_PX);
+      const relBottom = Math.max(
+        relTop,
+        scrollTop - listTop + Math.max(clientHeight, 600) + OVERSCAN_PX,
+      );
+      const start = findOffsetIndex(offsets, count, relTop);
+      const end = Math.min(count - 1, Math.max(start, findOffsetIndex(offsets, count, relBottom)));
+      return { start, end };
+    },
+    [chunks.length],
+  );
+
+  const syncRange = useCallback(() => {
+    const scrollEl = scrollContainerRef.current;
+    if (!scrollEl || !shouldVirtualize) return;
+    const scrollTop = scrollEl.scrollTop;
+    savedScrollTopRef.current = scrollTop;
+    const next = computeRange(scrollTop, scrollEl.clientHeight);
+    setRange((prev) => (prev.start === next.start && prev.end === next.end ? prev : next));
+  }, [scrollContainerRef, shouldVirtualize, computeRange]);
+
+  const scheduleSync = useCallback(
+    (bumpLayout = false) => {
+      if (rafIdRef.current) return;
+      rafIdRef.current = requestAnimationFrame(() => {
+        rafIdRef.current = 0;
+        if (bumpLayout) {
+          setLayoutVersion((v) => v + 1);
+        }
+        syncRange();
+      });
+    },
+    [syncRange],
+  );
+
+  useLayoutEffect(() => {
+    if (!shouldVirtualize) return;
+    if (!isActive) return;
+
+    const scrollEl = scrollContainerRef.current;
+    if (!scrollEl) return;
+
+    const targetScrollTop = savedScrollTopRef.current;
+    if (Math.abs(scrollEl.scrollTop - targetScrollTop) > 1) {
+      scrollEl.scrollTop = targetScrollTop;
+    }
+
+    measureListOffsetTop();
+    const next = computeRange(targetScrollTop, scrollEl.clientHeight);
+    setRange((prev) => (prev.start === next.start && prev.end === next.end ? prev : next));
+  }, [shouldVirtualize, isActive, chunks, scrollContainerRef, measureListOffsetTop, computeRange]);
+
+  useEffect(() => {
+    if (!shouldVirtualize || !isActive) return;
+    const scrollEl = scrollContainerRef.current;
+    if (!scrollEl) return;
+
+    const handleScroll = () => {
+      savedScrollTopRef.current = scrollEl.scrollTop;
+      scheduleSync(false);
+    };
+
+    const containerResizeObserver = new ResizeObserver(() => {
+      measureListOffsetTop();
+      scheduleSync(false);
+    });
+
+    scrollEl.addEventListener("scroll", handleScroll, { passive: true });
+    containerResizeObserver.observe(scrollEl);
+
+    return () => {
+      scrollEl.removeEventListener("scroll", handleScroll);
+      containerResizeObserver.disconnect();
+      if (rafIdRef.current) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = 0;
+      }
+    };
+  }, [shouldVirtualize, isActive, scrollContainerRef, measureListOffsetTop, scheduleSync]);
+
+  useEffect(() => {
+    if (!shouldVirtualize || !isActive) {
+      chunkObserverRef.current?.disconnect();
+      chunkObserverRef.current = null;
+      return;
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      const heights = heightsRef.current;
+      const offsets = offsetsRef.current;
+      const count = heights.length;
+      if (count === 0) return;
+
+      const scrollEl = scrollContainerRef.current;
+      const viewportTopRel = scrollEl ? scrollEl.scrollTop - listOffsetTopRef.current : 0;
+      let minChanged = count;
+      let scrollDelta = 0;
+
+      for (const entry of entries) {
+        const el = entry.target as HTMLElement;
+        const idx = Number(el.dataset.chunkIndex);
+        if (!Number.isInteger(idx) || idx < 0 || idx >= count) continue;
+
+        const measured =
+          entry.borderBoxSize?.[0]?.blockSize ??
+          entry.contentRect.height ??
+          el.getBoundingClientRect().height;
+        if (measured <= 0) continue;
+
+        const prevHeight = heights[idx];
+        const delta = measured - prevHeight;
+        if (Math.abs(delta) <= 0.5) continue;
+
+        if (offsets[idx] + prevHeight <= viewportTopRel + 1) {
+          scrollDelta += delta;
+        }
+        heights[idx] = measured;
+        if (idx < minChanged) minChanged = idx;
+      }
+
+      if (minChanged < count) {
+        let acc = offsets[minChanged];
+        for (let i = minChanged; i < count; i++) {
+          offsets[i] = acc;
+          acc += heights[i];
+        }
+        offsets[count] = acc;
+
+        if (scrollDelta !== 0 && scrollEl && scrollEl.scrollTop > 0) {
+          scrollEl.scrollTop += scrollDelta;
+          savedScrollTopRef.current = scrollEl.scrollTop;
+        }
+
+        scheduleSync(true);
+      }
+    });
+
+    chunkObserverRef.current = observer;
+    for (const node of observedNodesRef.current.values()) {
+      observer.observe(node);
+    }
+
+    return () => {
+      observer.disconnect();
+      if (chunkObserverRef.current === observer) {
+        chunkObserverRef.current = null;
+      }
+    };
+  }, [shouldVirtualize, isActive, scrollContainerRef, scheduleSync]);
+
+  const setChunkNodeRef = useCallback((index: number, node: HTMLDivElement | null) => {
+    const prev = observedNodesRef.current.get(index);
+    if (prev && prev !== node) {
+      chunkObserverRef.current?.unobserve(prev);
+      observedNodesRef.current.delete(index);
+    }
+    if (node) {
+      observedNodesRef.current.set(index, node);
+      chunkObserverRef.current?.observe(node);
+    }
+  }, []);
+
+  if (!shouldVirtualize) {
+    return (
+      <>
+        {chunks.map((chunk, index) => (
+          <div key={index}>
+            <SourceChunkItem chunk={chunk} baseUrl={baseUrl} />
+          </div>
+        ))}
+      </>
+    );
+  }
+
+  const count = chunks.length;
+  const offsets = offsetsRef.current;
+  const totalHeight = offsets[count] ?? 0;
+
+  if (!isActive) {
+    return <div ref={listRef} style={{ height: `${totalHeight}px` }} aria-hidden="true" />;
+  }
+
+  const safeStart = Math.max(0, Math.min(range.start, count - 1));
+  const safeEnd = Math.max(safeStart, Math.min(range.end, count - 1));
+  const topPad = offsets[safeStart] ?? 0;
+  const bottomPad = Math.max(0, totalHeight - (offsets[safeEnd + 1] ?? totalHeight));
+
+  const visibleItems: React.ReactNode[] = [];
+  for (let i = safeStart; i <= safeEnd; i++) {
+    visibleItems.push(
+      <div
+        key={i}
+        data-chunk-index={i}
+        ref={(node) => setChunkNodeRef(i, node)}
+        className="flow-root"
+      >
+        <SourceChunkItem chunk={chunks[i]} baseUrl={baseUrl} />
+      </div>,
+    );
+  }
+
+  return (
+    <div ref={listRef}>
+      {topPad > 0 && <div style={{ height: `${topPad}px` }} aria-hidden="true" />}
+      {visibleItems}
+      {bottomPad > 0 && <div style={{ height: `${bottomPad}px` }} aria-hidden="true" />}
+    </div>
+  );
+}
 
 function getOrSplitChunks(sourceId: string, text: string): string[] {
   if (!text) return [];
@@ -120,9 +438,7 @@ export const SourceViewer = memo(function SourceViewer({
 
   const { effectiveReducedMotion } = useAccessibility();
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
-  const [_, startTransition] = useTransition();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const sentinelRef = useRef<HTMLDivElement>(null);
 
   const youtubeVideoId =
     source.type === "YouTube Video" ? getYouTubeVideoId(fullSource?.link || source.link) : null;
@@ -131,66 +447,6 @@ export const SourceViewer = memo(function SourceViewer({
     if (!fullSource?.content) return [];
     return getOrSplitChunks(source.id, fullSource.content);
   }, [source.id, fullSource?.content]);
-
-  const [visibleChunks, setVisibleChunks] = useState<number>(INITIAL_VISIBLE_CHUNKS);
-  const prevSourceIdRef = useRef<string>(source.id);
-
-  useEffect(() => {
-    if (prevSourceIdRef.current !== source.id) {
-      prevSourceIdRef.current = source.id;
-      setVisibleChunks(INITIAL_VISIBLE_CHUNKS);
-    }
-  }, [source.id]);
-
-  useEffect(() => {
-    if (!isActive || contentChunks.length === 0 || visibleChunks >= contentChunks.length) {
-      return;
-    }
-
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-
-    const advance = () => {
-      startTransition(() => {
-        setVisibleChunks((v) => Math.min(contentChunks.length, v + IDLE_CHUNK_STEP));
-      });
-    };
-
-    if (typeof win.requestIdleCallback === "function") {
-      const id = win.requestIdleCallback(advance, { timeout: 120 });
-      return () => win.cancelIdleCallback?.(id);
-    }
-
-    const timer = window.setTimeout(advance, 40);
-    return () => window.clearTimeout(timer);
-  }, [isActive, contentChunks.length, visibleChunks]);
-
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    const root = scrollContainerRef.current;
-    if (!isActive || !sentinel || !root || visibleChunks >= contentChunks.length) {
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          startTransition(() => {
-            setVisibleChunks((v) => Math.min(contentChunks.length, v + SCROLL_CHUNK_STEP));
-          });
-        }
-      },
-      {
-        root,
-        rootMargin: "1600px 0px",
-      },
-    );
-
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [isActive, contentChunks.length, visibleChunks]);
 
   const {
     loading: deletingSource,
@@ -478,19 +734,12 @@ export const SourceViewer = memo(function SourceViewer({
                       <div className="overflow-x-hidden wrap-break-word select-text">
                         <div className="max-w-none leading-relaxed">
                           {contentChunks.length > 0 ? (
-                            <>
-                              {contentChunks.slice(0, visibleChunks).map((chunk, index) => (
-                                <div key={index} className="source-chunk">
-                                  <Markdown
-                                    text={chunk}
-                                    baseUrl={fullSource?.link || source.link}
-                                  />
-                                </div>
-                              ))}
-                              {visibleChunks < contentChunks.length && (
-                                <div ref={sentinelRef} className="h-4 w-full" aria-hidden="true" />
-                              )}
-                            </>
+                            <VirtualizedSourceChunks
+                              chunks={contentChunks}
+                              baseUrl={fullSource?.link || source.link}
+                              scrollContainerRef={scrollContainerRef}
+                              isActive={isActive}
+                            />
                           ) : (
                             <Skeleton
                               lines={10}
@@ -505,16 +754,12 @@ export const SourceViewer = memo(function SourceViewer({
                   <div className="h-auto min-h-[80%] w-full overflow-x-hidden px-6 py-8 wrap-break-word select-text">
                     <div className="max-w-none leading-relaxed">
                       {contentChunks.length > 0 ? (
-                        <>
-                          {contentChunks.slice(0, visibleChunks).map((chunk, index) => (
-                            <div key={index} className="source-chunk">
-                              <Markdown text={chunk} baseUrl={fullSource?.link || source.link} />
-                            </div>
-                          ))}
-                          {visibleChunks < contentChunks.length && (
-                            <div ref={sentinelRef} className="h-4 w-full" aria-hidden="true" />
-                          )}
-                        </>
+                        <VirtualizedSourceChunks
+                          chunks={contentChunks}
+                          baseUrl={fullSource?.link || source.link}
+                          scrollContainerRef={scrollContainerRef}
+                          isActive={isActive}
+                        />
                       ) : (
                         <Skeleton
                           lines={10}

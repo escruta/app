@@ -28,6 +28,7 @@ export function Tooltip({
 }: TooltipProps) {
   const { effectiveReducedMotion } = useAccessibility();
   const [isVisible, setIsVisible] = useState(false);
+  const [isPresent, setIsPresent] = useState(false);
   const [coords, setCoords] = useState({ x: 0, y: 0 });
   const [arrowOffset, setArrowOffset] = useState({ x: 0, y: 0 });
   const triggerRef = useRef<HTMLDivElement>(null);
@@ -49,6 +50,7 @@ export function Tooltip({
       const isChildDisabled =
         isValidElement<{ disabled?: boolean }>(children) && children.props.disabled;
       if (!isChildDisabled && !disabled) {
+        setIsPresent(true);
         setIsVisible(true);
       }
       showTimeoutRef.current = null;
@@ -70,6 +72,12 @@ export function Tooltip({
       hideTimeoutRef.current = null;
     }, 150);
   };
+
+  useEffect(() => {
+    if (!isVisible && effectiveReducedMotion) {
+      setIsPresent(false);
+    }
+  }, [isVisible, effectiveReducedMotion]);
 
   useEffect(() => {
     return () => {
@@ -199,6 +207,8 @@ export function Tooltip({
 
   const Tag = as as "div";
 
+  const shouldRenderPortal = isVisible || (isPresent && !effectiveReducedMotion);
+
   return (
     <>
       <Tag
@@ -211,73 +221,74 @@ export function Tooltip({
         {children}
       </Tag>
 
-      {createPortal(
-        <AnimatePresence>
-          {isVisible && (
-            <motion.div
-              ref={tooltipRef}
-              key="tooltip"
-              role="tooltip"
-              initial={effectiveReducedMotion ? false : animationProps.initial}
-              animate={animationProps.animate}
-              exit={effectiveReducedMotion ? undefined : animationProps.exit}
-              transition={
-                effectiveReducedMotion ? { duration: 0 } : { duration: 0.12, ease: EASE_OUT }
-              }
-              onMouseEnter={showTooltip}
-              onMouseLeave={hideTooltip}
-              style={{
-                position: "fixed",
-                left: coords.x,
-                top: coords.y,
-                zIndex: 99999,
-                filter: "drop-shadow(0 4px 10px rgba(0, 0, 0, 0.12))",
-              }}
-              className={cn(
-                "pointer-events-auto w-max max-w-xs rounded-xs select-text md:max-w-sm",
-                "border border-gray-200 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100",
-                "ring-1 ring-black/5 dark:ring-white/5",
-                typeof text === "string"
-                  ? "px-2.5 py-1 text-center text-xs font-medium whitespace-normal wrap-break-word"
-                  : "flex flex-col overflow-hidden p-0 text-left",
-              )}
-            >
-              {text}
-              {showArrow && (
-                <div
-                  style={{
-                    left:
-                      position === "top" || position === "bottom"
-                        ? `calc(50% + ${arrowOffset.x}px)`
-                        : undefined,
-                    top:
-                      position === "left" || position === "right"
-                        ? `calc(50% + ${arrowOffset.y}px)`
-                        : undefined,
-                  }}
-                  className={cn(
-                    "absolute size-2.5 bg-inherit border-inherit",
-                    "border-b border-r -mb-px",
-                    {
-                      "bottom-[-5.5px] -translate-x-1/2 rotate-45 border-t-0 border-l-0":
-                        position === "top",
-                      "top-[-5.5px] -translate-x-1/2 rotate-225 border-t-0 border-l-0":
-                        position === "bottom",
-                      "right-[-5.5px] -translate-y-1/2 -rotate-45 border-t-0 border-l-0":
-                        position === "left",
-                      "left-[-5.5px] -translate-y-1/2 rotate-135 border-t-0 border-l-0":
-                        position === "right",
-                      "left-1/2": (position === "top" || position === "bottom") && !arrowOffset.x,
-                      "top-1/2": (position === "left" || position === "right") && !arrowOffset.y,
-                    },
-                  )}
-                />
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body,
-      )}
+      {shouldRenderPortal &&
+        createPortal(
+          <AnimatePresence onExitComplete={() => setIsPresent(false)}>
+            {isVisible && (
+              <motion.div
+                ref={tooltipRef}
+                key="tooltip"
+                role="tooltip"
+                initial={effectiveReducedMotion ? false : animationProps.initial}
+                animate={animationProps.animate}
+                exit={effectiveReducedMotion ? undefined : animationProps.exit}
+                transition={
+                  effectiveReducedMotion ? { duration: 0 } : { duration: 0.12, ease: EASE_OUT }
+                }
+                onMouseEnter={showTooltip}
+                onMouseLeave={hideTooltip}
+                style={{
+                  position: "fixed",
+                  left: coords.x,
+                  top: coords.y,
+                  zIndex: 99999,
+                  filter: "drop-shadow(0 4px 10px rgba(0, 0, 0, 0.12))",
+                }}
+                className={cn(
+                  "pointer-events-auto w-max max-w-xs rounded-xs select-text md:max-w-sm",
+                  "border border-gray-200 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100",
+                  "ring-1 ring-black/5 dark:ring-white/5",
+                  typeof text === "string"
+                    ? "px-2.5 py-1 text-center text-xs font-medium whitespace-normal wrap-break-word"
+                    : "flex flex-col overflow-hidden p-0 text-left",
+                )}
+              >
+                {text}
+                {showArrow && (
+                  <div
+                    style={{
+                      left:
+                        position === "top" || position === "bottom"
+                          ? `calc(50% + ${arrowOffset.x}px)`
+                          : undefined,
+                      top:
+                        position === "left" || position === "right"
+                          ? `calc(50% + ${arrowOffset.y}px)`
+                          : undefined,
+                    }}
+                    className={cn(
+                      "absolute size-2.5 bg-inherit border-inherit",
+                      "border-b border-r -mb-px",
+                      {
+                        "bottom-[-5.5px] -translate-x-1/2 rotate-45 border-t-0 border-l-0":
+                          position === "top",
+                        "top-[-5.5px] -translate-x-1/2 rotate-225 border-t-0 border-l-0":
+                          position === "bottom",
+                        "right-[-5.5px] -translate-y-1/2 -rotate-45 border-t-0 border-l-0":
+                          position === "left",
+                        "left-[-5.5px] -translate-y-1/2 rotate-135 border-t-0 border-l-0":
+                          position === "right",
+                        "left-1/2": (position === "top" || position === "bottom") && !arrowOffset.x,
+                        "top-1/2": (position === "left" || position === "right") && !arrowOffset.y,
+                      },
+                    )}
+                  />
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
+        )}
     </>
   );
 }

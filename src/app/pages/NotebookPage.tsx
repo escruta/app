@@ -35,6 +35,7 @@ import {
   type SidebarTabId,
 } from "@/components/settings";
 import { isDesktop, isMacDesktop, onCloseTabRequest, onPreviousTabRequest } from "@/lib/desktop";
+import { readStoredValue, writeStoredValue } from "@/lib/storage";
 import { getSourceIcon } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import {
@@ -130,7 +131,234 @@ function sanitizeTabsForCookie(tabs: TabDescriptor[]): TabDescriptor[] {
   }));
 }
 
+function readStoredJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = readStoredValue(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 const EMPTY_SOURCES: Source[] = [];
+
+interface NotebookSidebarProps {
+  notebookId: string;
+  sources: Source[];
+  isLoading: boolean;
+  selectedSourceIds: string[];
+  currentConversationId: string | null;
+  activeToolJobId: string | null;
+  conversationsRefreshKey: number;
+  seenConversationId: string | null;
+  notesRefreshKey: number;
+  collapsed: boolean;
+  defaultActiveTab: SidebarTabId;
+  onCollapsedChange: (collapsed: boolean) => void;
+  onNewChat: () => void;
+  onOpenSource: (source: Source) => void;
+  onOpenNote: (note: Note) => void;
+  onSelectConversation: (id: string, title: string) => void;
+  onToggleSource: (sourceId: string) => void;
+  onSelectAllSources: (ids: string[]) => void;
+  onClearSourceSelection: () => void;
+  onSourcesChange: () => void;
+  onReviewWithTutor: (concepts: string[]) => void;
+  onOpenToolJob: (job: GenerationJob) => void;
+  onConversationRenamed: (conversation: Conversation) => void;
+  onNoteRenamed: (note: Note) => void;
+  onNoteDeleted: (note: Note) => void;
+  onToolJobRenamed: (job: GenerationJob) => void;
+  onToolJobDeleted: (jobId: string) => void;
+}
+
+const NotebookSidebar = memo(function NotebookSidebar({
+  notebookId,
+  sources,
+  isLoading,
+  selectedSourceIds,
+  currentConversationId,
+  activeToolJobId,
+  conversationsRefreshKey,
+  seenConversationId,
+  notesRefreshKey,
+  collapsed,
+  defaultActiveTab,
+  onCollapsedChange,
+  onNewChat,
+  onOpenSource,
+  onOpenNote,
+  onSelectConversation,
+  onToggleSource,
+  onSelectAllSources,
+  onClearSourceSelection,
+  onSourcesChange,
+  onReviewWithTutor,
+  onOpenToolJob,
+  onConversationRenamed,
+  onNoteRenamed,
+  onNoteDeleted,
+  onToolJobRenamed,
+  onToolJobDeleted,
+}: NotebookSidebarProps) {
+  const readySourcesCount = useMemo(
+    () => sources.filter((s) => s.status === "READY").length,
+    [sources],
+  );
+
+  const overviewContent = useMemo(
+    () => (
+      <OverviewPanel
+        notebookId={notebookId}
+        readySourcesCount={readySourcesCount}
+        sources={sources}
+        selectedSourceIds={selectedSourceIds}
+        onReviewWithTutor={onReviewWithTutor}
+        onOpenToolJob={onOpenToolJob}
+      />
+    ),
+    [notebookId, readySourcesCount, sources, selectedSourceIds, onReviewWithTutor, onOpenToolJob],
+  );
+
+  const conversationsContent = useMemo(
+    () => (
+      <ConversationHistory
+        notebookId={notebookId}
+        currentConversationId={currentConversationId}
+        refreshTrigger={conversationsRefreshKey}
+        seenConversationId={seenConversationId}
+        onSelectConversation={onSelectConversation}
+        onConversationRenamed={onConversationRenamed}
+        onNewConversation={onNewChat}
+      />
+    ),
+    [
+      notebookId,
+      currentConversationId,
+      conversationsRefreshKey,
+      seenConversationId,
+      onSelectConversation,
+      onConversationRenamed,
+      onNewChat,
+    ],
+  );
+
+  const sourcesContent = useMemo(
+    () => (
+      <SourcesCard
+        notebookId={notebookId}
+        sources={sources}
+        isLoading={isLoading}
+        onSourceSelect={onOpenSource}
+        selectedSourceIds={selectedSourceIds}
+        onToggleSource={onToggleSource}
+        onSelectAll={onSelectAllSources}
+        onClearSelection={onClearSourceSelection}
+        onSourcesChange={onSourcesChange}
+      />
+    ),
+    [
+      notebookId,
+      sources,
+      isLoading,
+      onOpenSource,
+      selectedSourceIds,
+      onToggleSource,
+      onSelectAllSources,
+      onClearSourceSelection,
+      onSourcesChange,
+    ],
+  );
+
+  const notesContent = useMemo(
+    () => (
+      <NotesCard
+        notebookId={notebookId}
+        onNoteSelect={onOpenNote}
+        onNoteRenamed={onNoteRenamed}
+        onNoteDeleted={onNoteDeleted}
+        refreshTrigger={notesRefreshKey}
+      />
+    ),
+    [notebookId, onOpenNote, onNoteRenamed, onNoteDeleted, notesRefreshKey],
+  );
+
+  const toolsContent = useMemo(
+    () => (
+      <ToolsCard
+        notebookId={notebookId}
+        sources={sources}
+        selectedSourceIds={selectedSourceIds}
+        activeToolJobId={activeToolJobId}
+        onOpenToolJob={onOpenToolJob}
+        onToolJobRenamed={onToolJobRenamed}
+        onToolJobDeleted={onToolJobDeleted}
+      />
+    ),
+    [
+      notebookId,
+      sources,
+      selectedSourceIds,
+      activeToolJobId,
+      onOpenToolJob,
+      onToolJobRenamed,
+      onToolJobDeleted,
+    ],
+  );
+
+  const items = useMemo(
+    () => [
+      {
+        id: "overview",
+        label: "Overview",
+        icon: <BookOpenIcon />,
+        content: overviewContent,
+      },
+      {
+        id: "conversations",
+        label: "History",
+        icon: <ChatIcon />,
+        content: conversationsContent,
+      },
+      {
+        id: "sources",
+        label: "Sources",
+        icon: <FileTextIcon />,
+        content: sourcesContent,
+      },
+      {
+        id: "notes",
+        label: "Notes",
+        icon: <NoteIcon />,
+        content: notesContent,
+      },
+      {
+        id: "tools",
+        label: "Tools",
+        icon: <ToolsIcon />,
+        content: toolsContent,
+      },
+    ],
+    [overviewContent, conversationsContent, sourcesContent, notesContent, toolsContent],
+  );
+
+  const handleToggleCollapse = useCallback(() => {
+    onCollapsedChange(!collapsed);
+  }, [onCollapsedChange, collapsed]);
+
+  return (
+    <SideNav
+      className="h-full"
+      onNewChat={onNewChat}
+      collapsed={collapsed}
+      onCollapsedChange={onCollapsedChange}
+      onToggleCollapse={handleToggleCollapse}
+      items={items}
+      defaultActiveTab={defaultActiveTab}
+    />
+  );
+});
 
 interface TabPaneContentProps {
   tab: TabDescriptor;
@@ -345,9 +573,10 @@ export default function NotebookPage() {
     DEFAULT_WORKSPACE_SETTINGS.autoSplitContent,
   );
 
-  const { value: leftPanelWidth, setValue: setLeftPanelWidth } = useCookie<number>(
-    "notebookLeftPanelWidth",
-    DEFAULT_SIDE_PANEL_PX,
+  const [leftPanelWidth, setLeftPanelWidth] = useState<number>(() =>
+    normalizeSidePanelWidth(
+      readStoredJson<number>("notebookLeftPanelWidth", DEFAULT_SIDE_PANEL_PX),
+    ),
   );
   const { value: persistedLeftCollapsed, setValue: setPersistedLeftCollapsed } = useCookie<boolean>(
     "notebookLeftCollapsed",
@@ -378,64 +607,53 @@ export default function NotebookPage() {
   const tabsBarRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  const { value: splitRatio, setValue: setSplitRatio } = useCookie<number>(
-    "notebookSplitRatio",
-    50,
+  const [splitRatio, setSplitRatio] = useState<number>(() =>
+    readStoredJson<number>("notebookSplitRatio", 50),
   );
-  const { value: persistedSplitState, setValue: setPersistedSplitState } =
-    useCookie<SplitState | null>(`notebookSplit-${notebookId}`, null);
-  const [sessionSplitState, setSessionSplitState] = useState<SplitState | null>(() =>
-    restoreOpenTabs ? persistedSplitState : null,
-  );
-  const splitState = restoreOpenTabs ? persistedSplitState : sessionSplitState;
-  const setSplitState = useCallback(
-    (next: SplitState | null) => {
-      if (restoreOpenTabs) {
-        setPersistedSplitState(next);
-      } else {
-        setSessionSplitState(next);
-      }
-    },
-    [restoreOpenTabs, setPersistedSplitState],
+  const [splitState, setSplitState] = useState<SplitState | null>(() =>
+    restoreOpenTabs ? readStoredJson<SplitState | null>(`notebookSplit-${notebookId}`, null) : null,
   );
 
-  type TabDragState = { id: string; x: number; y: number; side: "left" | "right" | null };
+  type TabDragState = { id: string; side: "left" | "right" | null };
   const [tabDrag, setTabDrag] = useState<TabDragState | null>(null);
   const tabDragRef = useRef<TabDragState | null>(null);
+  const dragPointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragGhostRef = useRef<HTMLDivElement>(null);
   const tabDragStartRef = useRef<{ id: string; x: number; y: number } | null>(null);
   const centerRef = useRef<HTMLDivElement>(null);
   const placeTabRef = useRef<(id: string, side: "left" | "right") => void>(() => {});
 
-  const { value: persistedTabs, setValue: setPersistedTabs } = useCookie<TabDescriptor[]>(
-    `notebookTabs-${notebookId}`,
-    [],
-  );
-  const { value: persistedActiveKey, setValue: setPersistedActiveKey } = useCookie<string | null>(
-    `notebookActiveTab-${notebookId}`,
-    null,
-  );
-  const persistActiveKey = useCallback(
-    (key: string) => {
-      if (restoreOpenTabs) {
-        setPersistedActiveKey(key);
-      }
-    },
-    [restoreOpenTabs, setPersistedActiveKey],
-  );
+  const initialPersistedRef = useRef<{
+    tabs: TabDescriptor[];
+    activeKey: string | null;
+  } | null>(null);
+  if (initialPersistedRef.current === null) {
+    initialPersistedRef.current = {
+      tabs: restoreOpenTabs
+        ? readStoredJson<TabDescriptor[]>(`notebookTabs-${notebookId}`, [])
+        : [],
+      activeKey: restoreOpenTabs
+        ? readStoredJson<string | null>(`notebookActiveTab-${notebookId}`, null)
+        : null,
+    };
+  }
   const [tabs, setTabs] = useState<TabDescriptor[]>(() => {
-    if (restoreOpenTabs && persistedTabs && persistedTabs.length > 0) return persistedTabs;
+    const persisted = initialPersistedRef.current?.tabs;
+    if (restoreOpenTabs && persisted && persisted.length > 0) return persisted;
     return [{ kind: "chat", refId: NEW_CHAT_ID, seq: 0, title: "New conversation" }];
   });
   const [activeTabKey, setActiveTabKey] = useState<string>(() => {
+    const persisted = initialPersistedRef.current?.tabs;
+    const persistedActive = initialPersistedRef.current?.activeKey;
     if (
       restoreOpenTabs &&
-      persistedActiveKey &&
-      persistedTabs?.some((t) => tabKey(t) === persistedActiveKey)
+      persistedActive &&
+      persisted?.some((t) => tabKey(t) === persistedActive)
     ) {
-      return persistedActiveKey;
+      return persistedActive;
     }
-    if (restoreOpenTabs && persistedTabs && persistedTabs.length > 0) {
-      return tabKey(persistedTabs[0]);
+    if (restoreOpenTabs && persisted && persisted.length > 0) {
+      return tabKey(persisted[0]);
     }
     return tabKey({
       kind: "chat",
@@ -445,7 +663,9 @@ export default function NotebookPage() {
     });
   });
   const tabSeqRef = useRef<number>(
-    restoreOpenTabs ? Math.max(0, ...(persistedTabs ?? []).map((t) => t.seq ?? 0)) + 1 : 1,
+    restoreOpenTabs
+      ? Math.max(0, ...(initialPersistedRef.current?.tabs ?? []).map((t) => t.seq ?? 0)) + 1
+      : 1,
   );
   const mountedTabKeysRef = useRef<Set<string>>(new Set());
 
@@ -490,40 +710,26 @@ export default function NotebookPage() {
     }
   }, [notebook]);
 
-  const handleSourceSelectFromChat = (sourceId: string) => {
-    const found = notebook?.sources?.find((s) => s.id === sourceId);
-    const source: Source = found ?? {
-      id: sourceId,
-      notebookId: notebookId,
-      title: "",
-      link: "",
-      type: "Text",
-      status: "READY",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-    openTab({
-      kind: "source",
-      refId: source.id,
-      seq: tabSeqRef.current++,
-      title: source.title,
-      source,
-    });
-  };
+  const sourcesRef = useRef(notebook?.sources);
+  sourcesRef.current = notebook?.sources;
 
-  const handleToggleSource = (sourceId: string) => {
+  const handleToggleSource = useCallback((sourceId: string) => {
     setSelectedSourceIds((prev) =>
       prev.includes(sourceId) ? prev.filter((id) => id !== sourceId) : [...prev, sourceId],
     );
-  };
+  }, []);
 
-  const handleSelectAllSources = (ids: string[]) => {
+  const handleSelectAllSources = useCallback((ids: string[]) => {
     setSelectedSourceIds(ids);
-  };
+  }, []);
 
-  const handleClearSourceSelection = () => {
+  const handleClearSourceSelection = useCallback(() => {
     setSelectedSourceIds([]);
-  };
+  }, []);
+
+  const handleRefreshSources = useCallback(() => {
+    refetchNotebook(true, false);
+  }, [refetchNotebook]);
 
   const effectiveSplitState = useMemo<SplitState | null>(() => {
     if (!splitState) return null;
@@ -588,9 +794,8 @@ export default function NotebookPage() {
         }
       }
       setActiveTabKey(key);
-      persistActiveKey(key);
     },
-    [effectiveSplitState, tabs, effectiveActiveKey, setSplitState, persistActiveKey],
+    [effectiveSplitState, tabs, effectiveActiveKey],
   );
 
   const openTab = useCallback(
@@ -648,7 +853,6 @@ export default function NotebookPage() {
             rightGroup: [existingKey],
           });
           setActiveTabKey(existingKey);
-          persistActiveKey(existingKey);
         } else {
           selectTab(existingKey);
         }
@@ -671,21 +875,51 @@ export default function NotebookPage() {
           });
         }
         setActiveTabKey(candidateKey);
-        persistActiveKey(candidateKey);
         return;
       }
       selectTab(candidateKey);
     },
-    [
-      tabs,
-      selectTab,
-      autoSplitContent,
-      effectiveSplitState,
-      effectiveActiveKey,
-      setSplitState,
-      persistActiveKey,
-    ],
+    [tabs, selectTab, autoSplitContent, effectiveSplitState, effectiveActiveKey],
   );
+
+  const openTabRef = useRef(openTab);
+  openTabRef.current = openTab;
+
+  const handleSourceSelectFromChat = useCallback(
+    (sourceId: string) => {
+      const found = sourcesRef.current?.find((s) => s.id === sourceId);
+      const source: Source = found ?? {
+        id: sourceId,
+        notebookId,
+        title: "",
+        link: "",
+        type: "Text",
+        status: "READY",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      openTabRef.current({
+        kind: "source",
+        refId: source.id,
+        seq: tabSeqRef.current++,
+        title: source.title,
+        source,
+      });
+    },
+    [notebookId],
+  );
+
+  const handleOpenSourceFromSidebar = useCallback((source: Source) => {
+    openTabRef.current({ kind: "source", refId: source.id, title: source.title, source });
+  }, []);
+
+  const handleOpenNoteFromSidebar = useCallback((note: Note) => {
+    openTabRef.current({ kind: "note", refId: note.id, title: note.title, note });
+  }, []);
+
+  const handleSelectConversationFromSidebar = useCallback((id: string, title: string) => {
+    openTabRef.current({ kind: "chat", refId: id, title });
+  }, []);
 
   const closeTab = useCallback(
     (key: string) => {
@@ -706,7 +940,6 @@ export default function NotebookPage() {
         setTabs([fresh]);
         setSplitState(null);
         setActiveTabKey(freshKey);
-        persistActiveKey(freshKey);
         return;
       }
 
@@ -726,7 +959,6 @@ export default function NotebookPage() {
           setTabs(next);
           setSplitState(null);
           setActiveTabKey(fallbackKey);
-          persistActiveKey(fallbackKey);
           return;
         }
 
@@ -757,7 +989,6 @@ export default function NotebookPage() {
         });
         if (nextActiveKey !== activeTabKey) {
           setActiveTabKey(nextActiveKey);
-          persistActiveKey(nextActiveKey);
         }
         return;
       }
@@ -767,10 +998,9 @@ export default function NotebookPage() {
         const neighbour = next[Math.min(idx, next.length - 1)];
         const neighbourKey = tabKey(neighbour);
         setActiveTabKey(neighbourKey);
-        persistActiveKey(neighbourKey);
       }
     },
-    [tabs, effectiveSplitState, effectiveActiveKey, activeTabKey, setSplitState, persistActiveKey],
+    [tabs, effectiveSplitState, effectiveActiveKey, activeTabKey],
   );
 
   const cycleTab = useCallback(
@@ -801,6 +1031,8 @@ export default function NotebookPage() {
     [tabs, effectiveActiveKey, effectiveSplitState, selectTab],
   );
 
+  const tabsRef = useRef(tabs);
+  tabsRef.current = tabs;
   const closeTabRef = useRef(closeTab);
   closeTabRef.current = closeTab;
   const effectiveActiveKeyRef = useRef(effectiveActiveKey);
@@ -830,32 +1062,29 @@ export default function NotebookPage() {
   );
 
   const openNewChatTab = useCallback(() => {
-    openTab({ kind: "chat", refId: NEW_CHAT_ID, title: "New conversation" });
-  }, [openTab]);
+    openTabRef.current({ kind: "chat", refId: NEW_CHAT_ID, title: "New conversation" });
+  }, []);
 
-  const handleReviewWithTutor = useCallback(
-    (concepts: string[]) => {
-      const cleaned = concepts.map((c) => c.trim()).filter(Boolean);
-      if (cleaned.length === 0) return;
-      const preview = cleaned.slice(0, 6);
-      const prompt =
-        preview.length === 1
-          ? `Help me review and truly understand "${preview[0]}" step by step based on the sources.`
-          : `Help me review these concepts I've been struggling with, step by step based on the sources: ${preview.join(", ")}.`;
-      const title =
-        preview.length === 1
-          ? `Review: ${preview[0].length > 36 ? `${preview[0].slice(0, 33).trim()}...` : preview[0]}`
-          : "Review weak spots";
-      openTab({
-        kind: "chat",
-        refId: NEW_CHAT_ID,
-        title,
-        initialChatMode: "LEARNING",
-        initialChatPrompt: prompt,
-      });
-    },
-    [openTab],
-  );
+  const handleReviewWithTutor = useCallback((concepts: string[]) => {
+    const cleaned = concepts.map((c) => c.trim()).filter(Boolean);
+    if (cleaned.length === 0) return;
+    const preview = cleaned.slice(0, 6);
+    const prompt =
+      preview.length === 1
+        ? `Help me review and truly understand "${preview[0]}" step by step based on the sources.`
+        : `Help me review these concepts I've been struggling with, step by step based on the sources: ${preview.join(", ")}.`;
+    const title =
+      preview.length === 1
+        ? `Review: ${preview[0].length > 36 ? `${preview[0].slice(0, 33).trim()}...` : preview[0]}`
+        : "Review weak spots";
+    openTabRef.current({
+      kind: "chat",
+      refId: NEW_CHAT_ID,
+      title,
+      initialChatMode: "LEARNING",
+      initialChatPrompt: prompt,
+    });
+  }, []);
 
   const createChatTabSilent = useCallback(() => {
     const seq = tabSeqRef.current++;
@@ -911,17 +1140,35 @@ export default function NotebookPage() {
         }
       }
       setActiveTabKey(id);
-      persistActiveKey(id);
     },
-    [tabs, effectiveSplitState, createChatTabSilent, setSplitState, persistActiveKey],
+    [tabs, effectiveSplitState, createChatTabSilent],
   );
   placeTabRef.current = placeTab;
 
   useEffect(() => {
     if (restoreOpenTabs) {
-      setPersistedTabs(sanitizeTabsForCookie(tabs));
+      writeStoredValue(`notebookTabs-${notebookId}`, JSON.stringify(sanitizeTabsForCookie(tabs)));
     }
-  }, [restoreOpenTabs, tabs, setPersistedTabs]);
+  }, [restoreOpenTabs, notebookId, tabs]);
+
+  useEffect(() => {
+    if (restoreOpenTabs) {
+      writeStoredValue(`notebookActiveTab-${notebookId}`, JSON.stringify(effectiveActiveKey));
+    }
+  }, [restoreOpenTabs, notebookId, effectiveActiveKey]);
+
+  useEffect(() => {
+    if (restoreOpenTabs) {
+      writeStoredValue(`notebookSplit-${notebookId}`, JSON.stringify(effectiveSplitState));
+    }
+  }, [restoreOpenTabs, notebookId, effectiveSplitState]);
+
+  useEffect(() => {
+    if (activeResizer === null) {
+      writeStoredValue("notebookLeftPanelWidth", JSON.stringify(normalizedLeftPanelWidth));
+      writeStoredValue("notebookSplitRatio", JSON.stringify(splitRatio));
+    }
+  }, [activeResizer, normalizedLeftPanelWidth, splitRatio]);
 
   useEffect(() => {
     if (!notebook?.sources) return;
@@ -1087,13 +1334,10 @@ export default function NotebookPage() {
     );
   }, []);
 
-  const handleNoteDeletedFromList = useCallback(
-    (note: Note) => {
-      const noteTab = tabs.find((t) => t.kind === "note" && t.refId === note.id);
-      if (noteTab) closeTab(tabKey(noteTab));
-    },
-    [tabs, closeTab],
-  );
+  const handleNoteDeletedFromList = useCallback((note: Note) => {
+    const noteTab = tabsRef.current.find((t) => t.kind === "note" && t.refId === note.id);
+    if (noteTab) closeTabRef.current(tabKey(noteTab));
+  }, []);
 
   const handleConversationRenamed = useCallback((conversation: Conversation) => {
     setTabs((prev) =>
@@ -1103,18 +1347,15 @@ export default function NotebookPage() {
     );
   }, []);
 
-  const handleOpenToolJob = useCallback(
-    (job: GenerationJob) => {
-      setToolJobStates((prev) => ({ ...prev, [job.id]: job.status }));
-      openTab({
-        kind: "tool",
-        refId: job.id,
-        title: job.title,
-        toolType: job.type,
-      });
-    },
-    [openTab],
-  );
+  const handleOpenToolJob = useCallback((job: GenerationJob) => {
+    setToolJobStates((prev) => ({ ...prev, [job.id]: job.status }));
+    openTabRef.current({
+      kind: "tool",
+      refId: job.id,
+      title: job.title,
+      toolType: job.type,
+    });
+  }, []);
 
   const handleToolJobRenamed = useCallback((updatedJob: GenerationJob) => {
     setTabs((prev) =>
@@ -1124,13 +1365,10 @@ export default function NotebookPage() {
     );
   }, []);
 
-  const handleToolJobDeleted = useCallback(
-    (jobId: string) => {
-      const toolTab = tabs.find((t) => t.kind === "tool" && t.refId === jobId);
-      if (toolTab) closeTab(tabKey(toolTab));
-    },
-    [tabs, closeTab],
-  );
+  const handleToolJobDeleted = useCallback((jobId: string) => {
+    const toolTab = tabsRef.current.find((t) => t.kind === "tool" && t.refId === jobId);
+    if (toolTab) closeTabRef.current(tabKey(toolTab));
+  }, []);
 
   const handleToolRealtimeUpdated = useCallback(
     (event: { notebookId?: string; jobId?: string; title?: string; status?: JobStatus }) => {
@@ -1201,11 +1439,9 @@ export default function NotebookPage() {
 
     const handleMouseUp = () => {
       setActiveResizer(null);
-      document.body.classList.remove("resizing");
     };
 
     if (activeResizer) {
-      document.body.classList.add("resizing");
       document.addEventListener("mousemove", handleMouseMove);
       document.addEventListener("mouseup", handleMouseUp);
     }
@@ -1213,9 +1449,8 @@ export default function NotebookPage() {
     return () => {
       document.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseup", handleMouseUp);
-      document.body.classList.remove("resizing");
     };
-  }, [activeResizer, setLeftPanelWidth, setIsLeftCollapsed, setSplitRatio]);
+  }, [activeResizer, setIsLeftCollapsed]);
 
   const handleMouseDownLeft = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -1228,11 +1463,11 @@ export default function NotebookPage() {
     setActiveResizer("split");
   };
 
-  const handleTabPointerDown = (e: React.PointerEvent<HTMLDivElement>, id: string) => {
+  const handleTabPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>, id: string) => {
     if (e.button !== 0) return;
     if ((e.target as HTMLElement).closest("button")) return;
     tabDragStartRef.current = { id, x: e.clientX, y: e.clientY };
-  };
+  }, []);
 
   const endTabDrag = useCallback((place: boolean) => {
     const current = tabDragRef.current;
@@ -1241,7 +1476,6 @@ export default function NotebookPage() {
     if (tabDragRef.current) {
       tabDragRef.current = null;
       setTabDrag(null);
-      document.body.classList.remove("tab-dragging");
     }
   }, []);
 
@@ -1259,17 +1493,23 @@ export default function NotebookPage() {
       if (start && !tabDragRef.current) {
         const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
         if (moved >= TAB_DRAG_THRESHOLD_PX) {
-          tabDragRef.current = { id: start.id, x: e.clientX, y: e.clientY, side: null };
+          dragPointerRef.current = { x: e.clientX, y: e.clientY };
+          const side = getDropSide(e.clientX, e.clientY);
+          tabDragRef.current = { id: start.id, side };
           setTabDrag(tabDragRef.current);
-          document.body.classList.add("tab-dragging");
         }
         return;
       }
       const current = tabDragRef.current;
       if (current) {
+        dragPointerRef.current = { x: e.clientX, y: e.clientY };
+        const ghost = dragGhostRef.current;
+        if (ghost) {
+          ghost.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, calc(-100% - 8px))`;
+        }
         const side = getDropSide(e.clientX, e.clientY);
-        if (side !== current.side || e.clientX !== current.x || e.clientY !== current.y) {
-          tabDragRef.current = { ...current, x: e.clientX, y: e.clientY, side };
+        if (side !== current.side) {
+          tabDragRef.current = { ...current, side };
           setTabDrag(tabDragRef.current);
         }
       }
@@ -1339,7 +1579,6 @@ export default function NotebookPage() {
     const key = side === "left" ? effectiveSplitState.leftKey : effectiveSplitState.rightKey;
     if (key && key !== activeTabKey) {
       setActiveTabKey(key);
-      persistActiveKey(key);
     }
   };
 
@@ -1389,17 +1628,16 @@ export default function NotebookPage() {
   const dragGhost =
     tabDrag && draggingTab ? (
       <div
+        ref={dragGhostRef}
         className={cn(
-          "pointer-events-none fixed z-50 flex items-center gap-1.5 rounded-xs border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-700 shadow-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200",
+          "pointer-events-none fixed top-0 left-0 z-50 flex items-center gap-1.5 rounded-xs border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-700 shadow-sm will-change-transform dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200",
           {
             "opacity-100": tabDrag.side,
             "opacity-60": !tabDrag.side,
           },
         )}
         style={{
-          left: tabDrag.x,
-          top: tabDrag.y,
-          transform: "translate(-50%, calc(-100% - 8px))",
+          transform: `translate3d(${dragPointerRef.current.x}px, ${dragPointerRef.current.y}px, 0) translate(-50%, calc(-100% - 8px))`,
         }}
       >
         <span className="shrink-0 [&>svg]:size-3.5 [&>svg]:shrink-0">
@@ -1468,6 +1706,98 @@ export default function NotebookPage() {
     (event.currentTarget as HTMLInputElement).blur();
   });
 
+  const chromeTabsItems = useMemo(
+    () =>
+      tabs.map((t) => {
+        const k = tabKey(t);
+        const isActive = k === effectiveActiveKey;
+        const convState =
+          t.kind === "chat" && t.refId !== NEW_CHAT_ID ? conversationStates[t.refId] : undefined;
+        const toolStatus = t.kind === "tool" ? toolJobStates[t.refId] : undefined;
+        const isGenerating =
+          convState?.status === "GENERATING" ||
+          toolStatus === "PENDING" ||
+          toolStatus === "PROCESSING";
+        const hasUnseen = Boolean(convState?.hasUnseenReply) && !isGenerating && !isActive;
+
+        return {
+          id: k,
+          label: t.title || (t.kind === "chat" ? "New conversation" : t.title),
+          icon: isGenerating ? (
+            <Spinner
+              size={14}
+              className="text-blue-500 dark:text-blue-400"
+              aria-label="Generating response"
+            />
+          ) : (
+            getTabIcon(t)
+          ),
+          indicator: hasUnseen ? (
+            <span
+              className="relative flex size-2 items-center justify-center"
+              aria-label="New response ready"
+            >
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-400 opacity-75 dark:bg-blue-500" />
+              <span className="relative inline-flex size-2 rounded-full bg-blue-500 dark:bg-blue-400" />
+            </span>
+          ) : undefined,
+          closable: true,
+        };
+      }),
+    [tabs, effectiveActiveKey, conversationStates, toolJobStates],
+  );
+
+  const { rightGroupKeys, leftStripItems, rightStripItems, splitActive } = useMemo(() => {
+    const itemsByKey = new Map(chromeTabsItems.map((item) => [item.id, item]));
+    const nextRightKeys = effectiveSplitState ? effectiveSplitState.rightGroup : [];
+    const nextLeftKeys = effectiveSplitState
+      ? tabs.map(tabKey).filter((k) => !nextRightKeys.includes(k))
+      : [];
+    const nextLeftStrip = nextLeftKeys
+      .map((k) => itemsByKey.get(k))
+      .filter((item): item is (typeof chromeTabsItems)[number] => item !== undefined);
+    const nextRightStrip = nextRightKeys
+      .map((k) => itemsByKey.get(k))
+      .filter((item): item is (typeof chromeTabsItems)[number] => item !== undefined);
+    const splitLeftTab = effectiveSplitState
+      ? (tabs.find((t) => tabKey(t) === effectiveSplitState.leftKey) ?? null)
+      : null;
+    const splitRightTab = effectiveSplitState
+      ? (tabs.find((t) => tabKey(t) === effectiveSplitState.rightKey) ?? null)
+      : null;
+    return {
+      rightGroupKeys: nextRightKeys,
+      leftStripItems: nextLeftStrip,
+      rightStripItems: nextRightStrip,
+      splitActive: effectiveSplitState !== null && splitLeftTab !== null && splitRightTab !== null,
+    };
+  }, [chromeTabsItems, effectiveSplitState, tabs]);
+
+  const renderTabContextMenu = useCallback(
+    (id: string) => (
+      <>
+        <ContextMenuItem
+          icon={<SplitIcon className="size-3.5" />}
+          label="Split left"
+          onClick={() => placeTabRef.current(id, "left")}
+        />
+        <ContextMenuItem
+          icon={<SplitIcon className="size-3.5" />}
+          label="Split right"
+          onClick={() => placeTabRef.current(id, "right")}
+        />
+        {splitActive && (
+          <ContextMenuItem
+            icon={<CloseIcon className="size-3.5" />}
+            label="Close split view"
+            onClick={() => setSplitState(null)}
+          />
+        )}
+      </>
+    ),
+    [splitActive],
+  );
+
   if (!validNotebookId) {
     return (
       <div className="flex h-screen max-h-full w-full flex-col">
@@ -1534,124 +1864,6 @@ export default function NotebookPage() {
       </div>
     );
   }
-
-  const sourcesListContent = (onToggleCollapse?: () => void) => (
-    <SourcesCard
-      notebookId={notebookId}
-      sources={notebook?.sources || []}
-      isLoading={loading}
-      onSourceSelect={(source: Source) =>
-        openTab({ kind: "source", refId: source.id, title: source.title, source })
-      }
-      selectedSourceIds={selectedSourceIds}
-      onToggleSource={handleToggleSource}
-      onSelectAll={handleSelectAllSources}
-      onClearSelection={handleClearSourceSelection}
-      onSourcesChange={() => refetchNotebook(true, false)}
-      onToggleCollapse={onToggleCollapse}
-    />
-  );
-
-  const notesListContent = (
-    <NotesCard
-      notebookId={notebookId}
-      onNoteSelect={(note: Note) =>
-        openTab({ kind: "note", refId: note.id, title: note.title, note })
-      }
-      onNoteRenamed={handleNoteRenamedFromList}
-      onNoteDeleted={handleNoteDeletedFromList}
-      refreshTrigger={notesRefreshKey}
-    />
-  );
-
-  const toolsListContent = (
-    <ToolsCard
-      notebookId={notebookId}
-      sources={notebook?.sources ?? EMPTY_SOURCES}
-      selectedSourceIds={selectedSourceIds}
-      activeToolJobId={activeToolJobId}
-      onOpenToolJob={handleOpenToolJob}
-      onToolJobRenamed={handleToolJobRenamed}
-      onToolJobDeleted={handleToolJobDeleted}
-    />
-  );
-
-  const chromeTabsItems = tabs.map((t) => {
-    const k = tabKey(t);
-    const isActive = k === effectiveActiveKey;
-    const convState =
-      t.kind === "chat" && t.refId !== NEW_CHAT_ID ? conversationStates[t.refId] : undefined;
-    const toolStatus = t.kind === "tool" ? toolJobStates[t.refId] : undefined;
-    const isGenerating =
-      convState?.status === "GENERATING" || toolStatus === "PENDING" || toolStatus === "PROCESSING";
-    const hasUnseen = Boolean(convState?.hasUnseenReply) && !isGenerating && !isActive;
-
-    return {
-      id: k,
-      label: t.title || (t.kind === "chat" ? "New conversation" : t.title),
-      icon: isGenerating ? (
-        <Spinner
-          size={14}
-          className="text-blue-500 dark:text-blue-400"
-          aria-label="Generating response"
-        />
-      ) : (
-        getTabIcon(t)
-      ),
-      indicator: hasUnseen ? (
-        <span
-          className="relative flex size-2 items-center justify-center"
-          aria-label="New response ready"
-        >
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-400 opacity-75 dark:bg-blue-500" />
-          <span className="relative inline-flex size-2 rounded-full bg-blue-500 dark:bg-blue-400" />
-        </span>
-      ) : undefined,
-      closable: true,
-    };
-  });
-
-  const itemsByKey = new Map(chromeTabsItems.map((item) => [item.id, item]));
-  const rightGroupKeys = effectiveSplitState ? effectiveSplitState.rightGroup : [];
-  const leftGroupKeys = effectiveSplitState
-    ? tabs.map(tabKey).filter((k) => !rightGroupKeys.includes(k))
-    : [];
-  const leftStripItems = leftGroupKeys
-    .map((k) => itemsByKey.get(k))
-    .filter((item): item is (typeof chromeTabsItems)[number] => item !== undefined);
-  const rightStripItems = rightGroupKeys
-    .map((k) => itemsByKey.get(k))
-    .filter((item): item is (typeof chromeTabsItems)[number] => item !== undefined);
-  const splitLeftTab = effectiveSplitState
-    ? (tabs.find((t) => tabKey(t) === effectiveSplitState.leftKey) ?? null)
-    : null;
-  const splitRightTab = effectiveSplitState
-    ? (tabs.find((t) => tabKey(t) === effectiveSplitState.rightKey) ?? null)
-    : null;
-  const splitActive =
-    effectiveSplitState !== null && splitLeftTab !== null && splitRightTab !== null;
-
-  const renderTabContextMenu = (id: string) => (
-    <>
-      <ContextMenuItem
-        icon={<SplitIcon className="size-3.5" />}
-        label="Split left"
-        onClick={() => placeTab(id, "left")}
-      />
-      <ContextMenuItem
-        icon={<SplitIcon className="size-3.5" />}
-        label="Split right"
-        onClick={() => placeTab(id, "right")}
-      />
-      {splitActive && (
-        <ContextMenuItem
-          icon={<CloseIcon className="size-3.5" />}
-          label="Close split view"
-          onClick={() => setSplitState(null)}
-        />
-      )}
-    </>
-  );
 
   const tabActiveIndicatorFor = (isPaneActive: boolean) =>
     isPaneActive ? undefined : cn("bg-gray-300 dark:bg-gray-700");
@@ -1853,68 +2065,34 @@ export default function NotebookPage() {
             }}
           >
             <div className="h-full w-full">
-              <SideNav
-                className="h-full"
-                onNewChat={openNewChatTab}
+              <NotebookSidebar
+                notebookId={notebookId}
+                sources={notebook?.sources ?? EMPTY_SOURCES}
+                isLoading={loading}
+                selectedSourceIds={selectedSourceIds}
+                currentConversationId={currentConversationId}
+                activeToolJobId={activeToolJobId}
+                conversationsRefreshKey={conversationsRefreshKey}
+                seenConversationId={seenConversationId}
+                notesRefreshKey={notesRefreshKey}
                 collapsed={isLeftCollapsed}
-                onCollapsedChange={setIsLeftCollapsed}
-                onToggleCollapse={() => setIsLeftCollapsed(!isLeftCollapsed)}
-                items={[
-                  {
-                    id: "overview",
-                    label: "Overview",
-                    icon: <BookOpenIcon />,
-                    content: (
-                      <OverviewPanel
-                        notebookId={notebookId}
-                        readySourcesCount={
-                          (notebook?.sources ?? []).filter((s) => s.status === "READY").length
-                        }
-                        sources={notebook?.sources ?? EMPTY_SOURCES}
-                        selectedSourceIds={selectedSourceIds}
-                        onReviewWithTutor={handleReviewWithTutor}
-                        onOpenToolJob={handleOpenToolJob}
-                      />
-                    ),
-                  },
-                  {
-                    id: "conversations",
-                    label: "History",
-                    icon: <ChatIcon />,
-                    content: (
-                      <ConversationHistory
-                        notebookId={notebookId}
-                        currentConversationId={currentConversationId}
-                        refreshTrigger={conversationsRefreshKey}
-                        seenConversationId={seenConversationId}
-                        onSelectConversation={(id, title) =>
-                          openTab({ kind: "chat", refId: id, title })
-                        }
-                        onConversationRenamed={handleConversationRenamed}
-                        onNewConversation={openNewChatTab}
-                      />
-                    ),
-                  },
-                  {
-                    id: "sources",
-                    label: "Sources",
-                    icon: <FileTextIcon />,
-                    content: sourcesListContent(),
-                  },
-                  {
-                    id: "notes",
-                    label: "Notes",
-                    icon: <NoteIcon />,
-                    content: notesListContent,
-                  },
-                  {
-                    id: "tools",
-                    label: "Tools",
-                    icon: <ToolsIcon />,
-                    content: toolsListContent,
-                  },
-                ]}
                 defaultActiveTab={defaultSidebarTab}
+                onCollapsedChange={setIsLeftCollapsed}
+                onNewChat={openNewChatTab}
+                onOpenSource={handleOpenSourceFromSidebar}
+                onOpenNote={handleOpenNoteFromSidebar}
+                onSelectConversation={handleSelectConversationFromSidebar}
+                onToggleSource={handleToggleSource}
+                onSelectAllSources={handleSelectAllSources}
+                onClearSourceSelection={handleClearSourceSelection}
+                onSourcesChange={handleRefreshSources}
+                onReviewWithTutor={handleReviewWithTutor}
+                onOpenToolJob={handleOpenToolJob}
+                onConversationRenamed={handleConversationRenamed}
+                onNoteRenamed={handleNoteRenamedFromList}
+                onNoteDeleted={handleNoteDeletedFromList}
+                onToolJobRenamed={handleToolJobRenamed}
+                onToolJobDeleted={handleToolJobDeleted}
               />
             </div>
           </div>
@@ -1937,6 +2115,9 @@ export default function NotebookPage() {
           {centerColumn}
         </section>
       </div>
+
+      {activeResizer && <div className="fixed inset-0 z-50 cursor-col-resize select-none" />}
+      {tabDrag && <div className="fixed inset-0 z-40 cursor-grabbing select-none" />}
 
       <RenameNotebookModal
         isOpen={isRenameModalOpen}

@@ -353,9 +353,15 @@ export function DitherHalftoneBackground({
       targetActive: 0,
     };
 
+    let cachedRect: DOMRect | null = null;
+    const updateCachedRect = () => {
+      cachedRect = root.getBoundingClientRect();
+    };
+
     const resize = () => {
       const width = root.clientWidth;
       const height = root.clientHeight;
+      updateCachedRect();
       if (!width || !height) {
         grid = null;
         return;
@@ -556,7 +562,8 @@ export function DitherHalftoneBackground({
 
     const handlePointerMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
-      const rect = root.getBoundingClientRect();
+      const rect = cachedRect ?? root.getBoundingClientRect();
+      cachedRect = rect;
       if (!rect.width || !rect.height) return;
       const localX = event.clientX - rect.left;
       const localY = event.clientY - rect.top;
@@ -574,8 +581,10 @@ export function DitherHalftoneBackground({
     };
 
     if (!effectiveReducedMotion) {
+      targetEl.addEventListener("pointerenter", updateCachedRect, { passive: true });
       targetEl.addEventListener("pointermove", handlePointerMove, { passive: true });
       targetEl.addEventListener("pointerleave", handlePointerLeave, { passive: true });
+      window.addEventListener("resize", updateCachedRect, { passive: true });
     }
 
     const resizeObserver = new ResizeObserver(() => {
@@ -612,8 +621,10 @@ export function DitherHalftoneBackground({
       intersectionObserver.disconnect();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       if (!effectiveReducedMotion) {
+        targetEl.removeEventListener("pointerenter", updateCachedRect);
         targetEl.removeEventListener("pointermove", handlePointerMove);
         targetEl.removeEventListener("pointerleave", handlePointerLeave);
+        window.removeEventListener("resize", updateCachedRect);
       }
     };
   }, [effectiveReducedMotion, interactionTargetRef, config]);

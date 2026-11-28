@@ -330,18 +330,15 @@ html.dark .hljs-attribute {
   color: #ffa657;
 }
 
-body.resizing,
-body.resizing * {
-  cursor: col-resize !important;
-  user-select: none !important;
-}
-
-body.tab-dragging,
-body.tab-dragging *,
 body.dragging,
 body.dragging * {
   cursor: grabbing !important;
   user-select: none !important;
+}
+
+[role="tab"]:hover > .chrome-tab-sep,
+[role="tab"]:hover + [role="tab"] > .chrome-tab-sep {
+  opacity: 0;
 }
 
 @utility app-region-drag {
