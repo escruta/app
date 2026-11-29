@@ -1218,7 +1218,7 @@ export function ChatCard({
               disabled={isBusy || !input.trim() || selectedSourceIds.length === 0}
               ariaLabel="Send your question"
               size="md"
-              className="size-11"
+              className="size-11 disabled:border-blue-300 disabled:bg-blue-300 disabled:text-white disabled:opacity-100 dark:disabled:border-blue-800 dark:disabled:bg-blue-900 dark:disabled:text-blue-400"
               variant="primary"
             />
           </Tooltip>
@@ -1283,7 +1283,7 @@ export function ChatCard({
                 </motion.div>
               )}
             </div>
-            <div style={{ height: inputHeight + extraBottomSpacer + 20 }} className="shrink-0" />
+            <div style={{ height: inputHeight + extraBottomSpacer + 48 }} className="shrink-0" />
           </div>
         ) : (
           <div
@@ -1312,7 +1312,7 @@ export function ChatCard({
         )}
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 shrink-0">
-        <div className="absolute inset-0 mx-4 bg-linear-to-t from-white from-50% to-transparent dark:from-gray-950/90 dark:from-50% dark:to-transparent" />
+        <div className="absolute inset-x-4 -top-12 bottom-0 bg-linear-to-t from-white from-50% to-transparent dark:from-gray-950/90 dark:from-50% dark:to-transparent" />
         {inputField}
       </div>
     </div>
