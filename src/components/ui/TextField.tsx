@@ -91,7 +91,7 @@ export function TextField({
   }, [multiline, resizeTextarea]);
 
   const baseInputClassName = cn(
-    "w-full rounded-xs border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-xs transition-[border-color,box-shadow,background-color] duration-150 placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-blue-400 dark:focus:ring-blue-400/20 dark:disabled:bg-gray-950",
+    "w-full rounded-xs border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-black shadow-xs transition-[border-color,box-shadow,background-color] duration-150 placeholder:font-normal placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:placeholder:text-gray-500 dark:focus:border-blue-400 dark:focus:ring-blue-400/20 dark:disabled:bg-gray-950",
     !disabled && "hover:border-gray-400 dark:hover:border-gray-600",
     multiline ? "resize-none leading-6" : "h-10",
     multiline && !(minRows && minRows > 1) && "min-h-10",
