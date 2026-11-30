@@ -65,4 +65,3 @@ export * from "./ToolsIcon";
 export * from "./UnderlineIcon";
 export * from "./UploadIcon";
 export * from "./UserIcon";
-export * from "./YouTubeIcon";

@@ -36,7 +36,7 @@ import {
   ViewerFrame,
 } from "@/components/ui";
 import { writeClipboardText } from "@/lib/clipboard";
-import { getYouTubeVideoId, getHttpErrorMessage } from "@/lib/utils";
+import { getHttpErrorMessage } from "@/lib/utils";
 import { Markdown, prewarmMarkdownChunk } from "./Markdown";
 
 const TARGET_CHUNK_SIZE = 1500;
@@ -613,9 +613,6 @@ export const SourceViewer = memo(function SourceViewer({
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  const youtubeVideoId =
-    source.type === "YouTube Video" ? getYouTubeVideoId(fullSource?.link || source.link) : null;
-
   const contentChunks = useMemo(() => {
     if (!fullSource?.content) return [];
     return getOrSplitChunks(source.id, fullSource.content);
@@ -737,12 +734,9 @@ export const SourceViewer = memo(function SourceViewer({
               <MenuContent>
                 <MenuItem
                   icon={<CopyIcon />}
-                  label={source.type === "YouTube Video" ? "Copy video URL" : "Copy source content"}
+                  label="Copy source content"
                   onClick={() => {
-                    const textToCopy =
-                      source.type === "YouTube Video"
-                        ? fullSource?.link || source.link
-                        : fullSource?.content || "";
+                    const textToCopy = fullSource?.content || "";
                     void writeClipboardText(textToCopy).catch((err) => {
                       console.warn("Clipboard write failed:", err);
                     });
@@ -892,56 +886,23 @@ export const SourceViewer = memo(function SourceViewer({
                 </Card>
               </div>
               <div className="flex-1">
-                {source.type === "YouTube Video" && youtubeVideoId ? (
-                  <div className="h-auto min-h-[80%] w-full px-6 py-8">
-                    <div className="mb-6 aspect-video w-full">
-                      <iframe
-                        src={`https://www.youtube.com/embed/${youtubeVideoId}`}
-                        title={fullSource.title || "YouTube Video"}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        allowFullScreen
-                        className="size-full"
+                <div className="h-auto min-h-[80%] w-full overflow-x-hidden px-6 py-8 wrap-break-word select-text">
+                  <div className="max-w-none leading-relaxed">
+                    {contentChunks.length > 0 ? (
+                      <VirtualizedSourceChunks
+                        chunks={contentChunks}
+                        baseUrl={fullSource?.link || source.link}
+                        scrollContainerRef={scrollContainerRef}
+                        isActive={isActive}
                       />
-                    </div>
-                    {fullSource.content && (
-                      <div className="overflow-x-hidden wrap-break-word select-text">
-                        <div className="max-w-none leading-relaxed">
-                          {contentChunks.length > 0 ? (
-                            <VirtualizedSourceChunks
-                              chunks={contentChunks}
-                              baseUrl={fullSource?.link || source.link}
-                              scrollContainerRef={scrollContainerRef}
-                              isActive={isActive}
-                            />
-                          ) : (
-                            <Skeleton
-                              lines={10}
-                              className="[&>div]:bg-gray-200! dark:[&>div]:bg-gray-800!"
-                            />
-                          )}
-                        </div>
-                      </div>
+                    ) : (
+                      <Skeleton
+                        lines={10}
+                        className="[&>div]:bg-gray-200! dark:[&>div]:bg-gray-800!"
+                      />
                     )}
                   </div>
-                ) : (
-                  <div className="h-auto min-h-[80%] w-full overflow-x-hidden px-6 py-8 wrap-break-word select-text">
-                    <div className="max-w-none leading-relaxed">
-                      {contentChunks.length > 0 ? (
-                        <VirtualizedSourceChunks
-                          chunks={contentChunks}
-                          baseUrl={fullSource?.link || source.link}
-                          scrollContainerRef={scrollContainerRef}
-                          isActive={isActive}
-                        />
-                      ) : (
-                        <Skeleton
-                          lines={10}
-                          className="[&>div]:bg-gray-200! dark:[&>div]:bg-gray-800!"
-                        />
-                      )}
-                    </div>
-                  </div>
-                )}
+                </div>
               </div>
             </div>
           </div>

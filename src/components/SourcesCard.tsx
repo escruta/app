@@ -256,13 +256,14 @@ export function SourcesCard({
         return;
       }
 
-      if (sourceType === "YouTube Video") {
-        const youtubeRegex =
-          /^(https?:\/\/)?(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)/i;
-        if (!youtubeRegex.test(newSourceLink)) {
-          setNewSourceLinkError("Please enter a valid YouTube URL");
-          return;
-        }
+      if (
+        sourceType === "Website" &&
+        /^(https?:\/\/)?([a-z0-9-]+\.)?(youtube\.com\/(watch\?.*v=|embed\/|v\/|shorts\/|live\/)|youtu\.be\/)[a-zA-Z0-9_-]{11}/i.test(
+          newSourceLink.trim(),
+        )
+      ) {
+        setNewSourceLinkError("YouTube links are not supported");
+        return;
       }
     }
 
@@ -554,8 +555,8 @@ export function SourcesCard({
                   }
                 }}
                 value={newSourceFile}
-                accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.markdown,.csv,.html,.htm,.mp3,.wav"
-                placeholder="PDF, DOCX, XLSX, PPTX, TXT, MD, CSV, HTML or Audio (Max 50MB)"
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.markdown,.csv,.html,.htm"
+                placeholder="PDF, DOCX, XLSX, PPTX, TXT, MD, CSV or HTML (Max 50MB)"
                 className="h-full"
               />
             )}
@@ -568,12 +569,12 @@ export function SourcesCard({
                   type="url"
                   value={newSourceLink}
                   onChange={(e) => setNewSourceLink(e.target.value)}
-                  placeholder="https://example.com or YouTube video link"
+                  placeholder="https://example.com"
                   autoFocus
                   className="mb-0"
                 />
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Paste a link to an article, blog post or a YouTube video to extract its content
+                  Paste a link to an article or blog post to extract its content
                 </p>
               </div>
             )}

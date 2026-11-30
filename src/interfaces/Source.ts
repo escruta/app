@@ -13,5 +13,5 @@ export interface Source {
   updatedAt: Date;
 }
 
-export type SourceType = "Website" | "YouTube Video" | "File" | "Text";
+export type SourceType = "Website" | "File" | "Text";
 type SourceStatus = "PENDING" | "READY" | "FAILED";
