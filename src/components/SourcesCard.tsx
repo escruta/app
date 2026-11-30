@@ -8,11 +8,9 @@ import {
   LinkIcon,
   NoteIcon,
   CompressIcon,
-  SearchIcon,
 } from "@/components/icons";
 import { SourceChip } from "./SourceChip";
 import { SourceGroupSection } from "./SourceGroupSection";
-import { SearchSourcesModal } from "./SearchSourcesModal";
 import {
   Button,
   MenuLabel,
@@ -64,7 +62,6 @@ export function SourcesCard({
   onToggleCollapse,
 }: SourcesCardProps) {
   const [isAddSourceModalOpen, setIsAddSourceModalOpen] = useState<boolean>(false);
-  const [isSearchModalOpen, setIsSearchModalOpen] = useState<boolean>(false);
   const [isNewGroupModalOpen, setIsNewGroupModalOpen] = useState<boolean>(false);
   const [newGroupTitle, setNewGroupTitle] = useState<string>("");
 
@@ -411,11 +408,6 @@ export function SourcesCard({
                   label="Direct text"
                   onClick={() => handleOpenModal("Text")}
                 />
-                <MenuItem
-                  icon={<SearchIcon />}
-                  label="Search web"
-                  onClick={() => setIsSearchModalOpen(true)}
-                />
               </MenuContent>
             </Menu>
             {onToggleCollapse && (
@@ -514,15 +506,6 @@ export function SourcesCard({
           );
         })()}
       </SidePanel>
-
-      <SearchSourcesModal
-        isOpen={isSearchModalOpen}
-        onClose={() => setIsSearchModalOpen(false)}
-        notebookId={notebookId}
-        onSourcesAdded={() => {
-          onSourcesChange?.();
-        }}
-      />
 
       {isAddSourceModalOpen && (
         <Modal

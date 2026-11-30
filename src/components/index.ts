@@ -10,7 +10,6 @@ export * from "./NoteChip.tsx";
 export * from "./NoteEditor.tsx";
 export * from "./NoteGroupSection.tsx";
 export * from "./NotesCard.tsx";
-export * from "./SearchSourcesModal.tsx";
 export * from "./TopBar.tsx";
 export * from "./SourceChip.tsx";
 export * from "./SourceGroupSection.tsx";
