@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { useAuth } from "@/hooks/useAuth";
+
 import { BACKEND_BASE_URL } from "@/config";
+import { useAuth } from "@/hooks/useAuth";
 import { appFetch } from "@/lib/http";
 
 export type RealtimeEventHandler = (data: any) => void;

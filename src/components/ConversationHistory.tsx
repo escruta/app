@@ -1,7 +1,8 @@
-import { useCookie, useFetch, useRealtimeEvent } from "@/hooks";
-import type { ChatMode, Conversation, ConversationStatus, ConversationsPage } from "@/interfaces";
-import { useMemo, useCallback, useState, useEffect, useRef } from "react";
 import { AnimatePresence } from "motion/react";
+import { useMemo, useCallback, useState, useEffect, useRef } from "react";
+
+import { ChatNewIcon, ChatIcon, SearchIcon } from "@/components/icons";
+import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
 import {
   Skeleton,
   IconButton,
@@ -13,11 +14,12 @@ import {
   PanelListItem,
   SortMenu,
 } from "@/components/ui";
-import { ChatNewIcon, ChatIcon, SearchIcon } from "@/components/icons";
-import { ConversationChip } from "./ConversationChip";
-import { cn } from "@/lib/utils";
-import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
+import { useCookie, useFetch, useRealtimeEvent } from "@/hooks";
 import type { UseFetchOptions } from "@/hooks/useFetch";
+import type { ChatMode, Conversation, ConversationStatus, ConversationsPage } from "@/interfaces";
+import { cn } from "@/lib/utils";
+
+import { ConversationChip } from "./ConversationChip";
 
 interface ConversationHistoryProps {
   notebookId: string;

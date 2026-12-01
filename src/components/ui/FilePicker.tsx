@@ -1,6 +1,7 @@
-import { cn } from "@/lib/utils";
 import { useState } from "react";
+
 import { UploadIcon, FileIcon, CheckIcon } from "@/components/icons";
+import { cn } from "@/lib/utils";
 
 type FilePickerProps = {
   id: string;

@@ -1,5 +1,6 @@
 import { useAccessibility } from "@/hooks";
 import { cn } from "@/lib/utils";
+
 import { SettingsGroup, SettingsSwitchRow } from "../shared/SettingsSection";
 import { PreferenceOptionButton, SelectionIndicator } from "./PreferenceCard";
 

@@ -1,4 +1,5 @@
 import { useContext } from "react";
+
 import { AccessibilityContext } from "@/contexts";
 
 export function useAccessibility() {

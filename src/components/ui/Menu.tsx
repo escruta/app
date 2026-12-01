@@ -1,3 +1,4 @@
+import { motion, AnimatePresence } from "motion/react";
 import {
   useState,
   useRef,
@@ -14,10 +15,10 @@ import {
   type HTMLAttributes,
 } from "react";
 import { createPortal } from "react-dom";
+
 import { useShortcut, useAccessibility } from "@/hooks";
-import { cn } from "@/lib/utils";
 import { EASE_OUT } from "@/lib/motion";
-import { motion, AnimatePresence } from "motion/react";
+import { cn } from "@/lib/utils";
 
 interface MenuContextType {
   isOpen: boolean;

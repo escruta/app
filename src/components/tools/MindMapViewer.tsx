@@ -1,11 +1,12 @@
-import { useState, useRef, useCallback, useEffect, useLayoutEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { useShortcut, useAccessibility } from "@/hooks";
-import { EASE_OUT } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { useState, useRef, useCallback, useEffect, useLayoutEffect } from "react";
+
 import { ChevronIcon, CloseIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui";
+import { useShortcut, useAccessibility } from "@/hooks";
 import type { MindMapResponse, Branch } from "@/interfaces";
+import { EASE_OUT } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 interface MindMapViewerProps {
   data: MindMapResponse;
@@ -45,7 +46,7 @@ const getNodeColors = (level: number, isLeaf: boolean) => {
   ];
   const colorClass = styles[Math.min(level, styles.length - 1)];
   return cn(colorClass, {
-    "shadow-xs font-medium": !isLeaf,
+    "font-medium shadow-xs": !isLeaf,
     "opacity-90": isLeaf,
   });
 };
@@ -704,7 +705,7 @@ export function MindMapViewer({ data, className }: MindMapViewerProps) {
       <div
         ref={containerRef}
         className={cn(
-          "size-full overflow-hidden bg-gray-50/20 dark:bg-gray-900/20 rounded-xs touch-none",
+          "size-full touch-none overflow-hidden rounded-xs bg-gray-50/20 dark:bg-gray-900/20",
           { "cursor-grabbing": isDragging, "cursor-grab": !isDragging },
         )}
         onPointerDown={handlePointerDown}

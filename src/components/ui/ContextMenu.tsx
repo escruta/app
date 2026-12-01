@@ -1,3 +1,4 @@
+import { motion, AnimatePresence } from "motion/react";
 import {
   useState,
   useRef,
@@ -12,12 +13,12 @@ import {
   type HTMLAttributes,
 } from "react";
 import { createPortal } from "react-dom";
+
+import { CopyIcon, CutIcon, PasteIcon } from "@/components/icons";
 import { useShortcut, useAccessibility } from "@/hooks";
 import { readClipboardText, writeClipboardText } from "@/lib/clipboard";
-import { cn } from "@/lib/utils";
 import { EASE_OUT } from "@/lib/motion";
-import { motion, AnimatePresence } from "motion/react";
-import { CopyIcon, CutIcon, PasteIcon } from "@/components/icons";
+import { cn } from "@/lib/utils";
 
 interface ContextMenuState {
   isOpen: boolean;

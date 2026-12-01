@@ -1,7 +1,12 @@
 import { useState } from "react";
-import type { NoteGroup } from "@/interfaces";
-import { cn } from "@/lib/utils";
-import { useCookie, useFetch } from "@/hooks";
+
+import {
+  ChevronIcon,
+  DeleteIcon,
+  DotsVerticalIcon,
+  EditIcon,
+  FolderIcon,
+} from "@/components/icons";
 import {
   Button,
   IconButton,
@@ -14,13 +19,9 @@ import {
   TextField,
   Tooltip,
 } from "@/components/ui";
-import {
-  ChevronIcon,
-  DeleteIcon,
-  DotsVerticalIcon,
-  EditIcon,
-  FolderIcon,
-} from "@/components/icons";
+import { useCookie, useFetch } from "@/hooks";
+import type { NoteGroup } from "@/interfaces";
+import { cn } from "@/lib/utils";
 
 interface NoteGroupSectionProps {
   notebookId: string;

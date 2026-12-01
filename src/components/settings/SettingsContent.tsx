@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
+
 import { DevicesIcon, KeyboardIcon, PaletteIcon, StarsIcon, UserIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
+
 import { AccountSection } from "./account/AccountSection";
 import { AISection } from "./ai/AISection";
 import { PreferencesSection } from "./preferences/PreferencesSection";

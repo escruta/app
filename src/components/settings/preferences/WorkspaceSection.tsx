@@ -1,7 +1,7 @@
 import { BookOpenIcon, ChatIcon, FileTextIcon, NoteIcon, ToolsIcon } from "@/components/icons";
 import { Select, type SelectOption } from "@/components/ui";
 import { useCookie } from "@/hooks";
-import { SettingsGroup, SettingsSwitchRow } from "../shared/SettingsSection";
+
 import {
   DEFAULT_WORKSPACE_SETTINGS,
   SIDEBAR_BEHAVIOR_OPTIONS,
@@ -13,6 +13,7 @@ import {
   type SidebarBehavior,
   type SidebarTabId,
 } from "../lib/workspace";
+import { SettingsGroup, SettingsSwitchRow } from "../shared/SettingsSection";
 
 const SIDEBAR_TAB_ICONS: Record<SidebarTabId, React.ReactNode> = {
   overview: <BookOpenIcon className="size-4" />,

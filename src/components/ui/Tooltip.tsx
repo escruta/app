@@ -1,9 +1,10 @@
 import { motion, AnimatePresence } from "motion/react";
 import { useState, useRef, useLayoutEffect, useEffect, isValidElement } from "react";
-import { useAccessibility } from "@/hooks";
-import { cn } from "@/lib/utils";
-import { EASE_OUT } from "@/lib/motion";
 import { createPortal } from "react-dom";
+
+import { useAccessibility } from "@/hooks";
+import { EASE_OUT } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 interface TooltipProps {
   children: React.ReactNode;
@@ -251,7 +252,7 @@ export function Tooltip({
                   "border border-gray-200 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100",
                   "ring-1 ring-black/5 dark:ring-white/5",
                   typeof text === "string"
-                    ? "px-2.5 py-1 text-center text-xs font-medium whitespace-normal wrap-break-word"
+                    ? "px-2.5 py-1 text-center text-xs font-medium wrap-break-word whitespace-normal"
                     : "flex flex-col overflow-hidden p-0 text-left",
                 )}
               >
@@ -269,8 +270,8 @@ export function Tooltip({
                           : undefined,
                     }}
                     className={cn(
-                      "absolute size-2.5 bg-inherit border-inherit",
-                      "border-b border-r -mb-px",
+                      "absolute size-2.5 border-inherit bg-inherit",
+                      "-mb-px border-r border-b",
                       {
                         "bottom-[-5.5px] -translate-x-1/2 rotate-45 border-t-0 border-l-0":
                           position === "top",

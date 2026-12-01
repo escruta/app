@@ -1,4 +1,5 @@
 import { useCallback, useId, useMemo, useRef, useState } from "react";
+
 import { cn } from "@/lib/utils";
 
 export interface SliderMark {
@@ -222,8 +223,8 @@ export function Slider({
             onKeyDown={handleKeyDown}
             style={{ left: `${percentage}%` }}
             className={cn(
-              "z-10 absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-xs border-2 border-blue-600 bg-white shadow-xs transition-shadow duration-150 dark:border-blue-400 dark:bg-gray-950",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/35 dark:focus-visible:ring-blue-400/40",
+              "absolute top-1/2 z-10 size-4 -translate-x-1/2 -translate-y-1/2 rounded-xs border-2 border-blue-600 bg-white shadow-xs transition-shadow duration-150 dark:border-blue-400 dark:bg-gray-950",
+              "focus-visible:ring-2 focus-visible:ring-blue-500/35 focus-visible:outline-none dark:focus-visible:ring-blue-400/40",
               !disabled && "group-hover:border-blue-700 dark:group-hover:border-blue-300",
               isDragging && "ring-2 ring-blue-500/35 dark:ring-blue-400/40",
             )}
@@ -244,7 +245,7 @@ export function Slider({
                   style={{ left: `${markPct}%` }}
                   className={cn(
                     "absolute top-0 -translate-x-1/2 cursor-pointer rounded-xs px-1 py-0.5 text-[11px] font-medium tabular-nums transition-colors duration-150",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400",
+                    "focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none dark:focus-visible:ring-blue-400",
                     isSelected
                       ? "font-semibold text-blue-600 dark:text-blue-400"
                       : "text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-300",

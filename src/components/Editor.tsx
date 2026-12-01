@@ -1,25 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createLowlight, common } from "lowlight";
 import { Mark, mergeAttributes } from "@tiptap/core";
-import { useEditor, EditorContent, ReactNodeViewRenderer } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
+import Code from "@tiptap/extension-code";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
-import Mathematics from "@tiptap/extension-mathematics";
-import Underline from "@tiptap/extension-underline";
-import Placeholder from "@tiptap/extension-placeholder";
 import Heading from "@tiptap/extension-heading";
 import Link from "@tiptap/extension-link";
-import TaskList from "@tiptap/extension-task-list";
+import Mathematics from "@tiptap/extension-mathematics";
+import Placeholder from "@tiptap/extension-placeholder";
 import TaskItem from "@tiptap/extension-task-item";
-import Code from "@tiptap/extension-code";
+import TaskList from "@tiptap/extension-task-list";
+import Underline from "@tiptap/extension-underline";
 import { Markdown } from "@tiptap/markdown";
-import { cn } from "@/lib/utils";
-import { readClipboardText, writeClipboardText } from "@/lib/clipboard";
+import { useEditor, EditorContent, ReactNodeViewRenderer } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { createLowlight, common } from "lowlight";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { CopyIcon, CutIcon, PasteIcon } from "@/components/icons";
 import { useShortcut } from "@/hooks";
+import { readClipboardText, writeClipboardText } from "@/lib/clipboard";
 import { toTiptapShortcut } from "@/lib/shortcuts";
+import { cn } from "@/lib/utils";
+
 import { EditorCodeBlock } from "./EditorCodeBlock";
 import { createSlashCommandExtension, type PromptUser } from "./EditorSlashCommand";
-import { CopyIcon, CutIcon, PasteIcon } from "@/components/icons";
 import {
   Divider,
   Modal,
@@ -30,6 +32,7 @@ import {
   ContextMenuContent,
   ContextMenuItem,
 } from "./ui";
+
 import "katex/dist/katex.min.css";
 import "./Editor.css";
 
@@ -393,7 +396,7 @@ export function Editor({
             onContextMenu={handleContextMenu}
             className={cn("flex w-full flex-col", {
               "min-h-0 flex-1 overflow-hidden [&>div]:flex-1 [&>div]:overflow-y-auto": scrollable,
-              "[&>div]:overflow-visible min-h-[60vh]": !scrollable,
+              "min-h-[60vh] [&>div]:overflow-visible": !scrollable,
             })}
           />
         </ContextMenuTrigger>

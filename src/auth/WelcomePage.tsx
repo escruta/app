@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { useAuth, useShortcut } from "@/hooks";
+
 import { DitherHalftoneBackground } from "@/components";
 import { Alert, Button, Divider, Spinner, TextField } from "@/components/ui";
 import { BACKEND_BASE_URL } from "@/config";
+import { useAuth, useShortcut } from "@/hooks";
 import { appFetch } from "@/lib/http";
 
 type Step = "email" | "code" | "name";
@@ -185,12 +186,12 @@ export function WelcomePage() {
     <div
       ref={containerRef}
       data-tauri-drag-region
-      className="app-region-drag relative flex h-screen flex-col items-center justify-center gap-10 overflow-hidden bg-white px-6 select-none dark:bg-gray-950"
+      className="relative flex h-screen flex-col items-center justify-center gap-10 overflow-hidden bg-white px-6 app-region-drag select-none dark:bg-gray-950"
     >
       <title>Welcome - Escruta</title>
       <DitherHalftoneBackground variant="welcome" interactionTargetRef={containerRef} />
 
-      <div className="app-region-no-drag relative z-10 w-full max-w-xs text-left">
+      <div className="relative z-10 w-full max-w-xs text-left app-region-no-drag">
         {step === "email" && (
           <div className="flex flex-col gap-2">
             <div className="mb-2 flex flex-col gap-1">

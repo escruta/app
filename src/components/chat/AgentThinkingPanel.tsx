@@ -1,9 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import type { AgentStep } from "@/interfaces";
-import { cn } from "@/lib/utils";
-import { useAccessibility } from "@/hooks";
-import { Spinner } from "@/components/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
+
 import {
   BookOpenIcon,
   ChevronIcon,
@@ -14,6 +11,11 @@ import {
   StarsIcon,
   StudyIcon,
 } from "@/components/icons";
+import { Spinner } from "@/components/ui";
+import { useAccessibility } from "@/hooks";
+import type { AgentStep } from "@/interfaces";
+import { cn } from "@/lib/utils";
+
 import { Markdown } from "../Markdown";
 
 interface AgentThinkingPanelProps {
@@ -72,9 +74,9 @@ function ThoughtItem({ step }: { step: AgentStep }) {
     <div
       ref={scrollRef}
       className={cn(
-        "select-none text-[13px] leading-relaxed text-gray-700 dark:text-gray-300",
+        "text-[13px] leading-relaxed text-gray-700 select-none dark:text-gray-300",
         "[&_p]:my-1.5 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0",
-        "[&_ul]:my-1.5 [&_ol]:my-1.5 [&_li]:mb-1",
+        "[&_li]:mb-1 [&_ol]:my-1.5 [&_ul]:my-1.5",
         "[&_h1]:my-2 [&_h1]:text-sm [&_h2]:my-2 [&_h2]:text-sm [&_h3]:my-1.5 [&_h3]:text-[13px]",
         "[&_strong]:font-semibold [&_strong]:text-gray-900 dark:[&_strong]:text-gray-100",
         isRunning && "max-h-56 overflow-y-auto pr-1",

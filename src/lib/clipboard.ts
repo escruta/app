@@ -2,6 +2,7 @@ import {
   readText as tauriReadText,
   writeText as tauriWriteText,
 } from "@tauri-apps/plugin-clipboard-manager";
+
 import { isDesktop } from "@/lib/desktop";
 
 // WebKitGTK/WKWebView block or prompt on navigator.clipboard.readText(), so the

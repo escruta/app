@@ -1,8 +1,9 @@
+import { motion, AnimatePresence } from "motion/react";
 import { useId } from "react";
-import { cn } from "@/lib/utils";
+
 import { CheckIcon } from "@/components/icons";
 import { useAccessibility } from "@/hooks";
-import { motion, AnimatePresence } from "motion/react";
+import { cn } from "@/lib/utils";
 
 interface CheckboxProps {
   checked: boolean;

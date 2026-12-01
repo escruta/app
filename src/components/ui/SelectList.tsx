@@ -1,7 +1,8 @@
-import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "motion/react";
-import { useAccessibility } from "@/hooks";
+
 import { CheckIcon } from "@/components/icons";
+import { useAccessibility } from "@/hooks";
+import { cn } from "@/lib/utils";
 
 interface SelectListOption {
   id: string;

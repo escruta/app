@@ -1,9 +1,11 @@
+import { motion, AnimatePresence } from "motion/react";
 import { useState, useEffect } from "react";
-import { IconButton, type IconButtonVariant } from "./IconButton";
+
 import { CopyIcon, CheckIcon } from "@/components/icons";
 import { useAccessibility } from "@/hooks";
 import { writeClipboardText } from "@/lib/clipboard";
-import { motion, AnimatePresence } from "motion/react";
+
+import { IconButton, type IconButtonVariant } from "./IconButton";
 
 interface CopyButtonProps {
   textToCopy: string;

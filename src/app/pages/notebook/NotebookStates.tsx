@@ -1,4 +1,5 @@
 import { motion } from "motion/react";
+
 import { NotebookIcon, FireIcon } from "@/components/icons";
 import { useAccessibility } from "@/hooks";
 

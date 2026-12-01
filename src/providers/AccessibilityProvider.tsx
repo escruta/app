@@ -1,5 +1,6 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { MotionConfig } from "motion/react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+
 import { AccessibilityContext, MotionOptions } from "@/contexts";
 import { useCookie } from "@/hooks";
 

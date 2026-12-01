@@ -1,6 +1,8 @@
 import { useRef, useEffect, useCallback } from "react";
-import { cn } from "@/lib/utils";
+
 import { SearchIcon, CloseIcon } from "@/components/icons";
+import { cn } from "@/lib/utils";
+
 import { IconButton } from "./IconButton";
 import { Tooltip } from "./Tooltip";
 

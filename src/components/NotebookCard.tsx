@@ -1,4 +1,14 @@
-import type { Folder, Notebook } from "@/interfaces";
+import { useState, useRef, useLayoutEffect } from "react";
+import { useNavigate } from "react-router";
+
+import { RenameNotebookModal } from "@/app/pages/notebook/RenameNotebookModal";
+import {
+  NotebookIcon,
+  DotsVerticalIcon,
+  EditIcon,
+  DeleteIcon,
+  FolderIcon,
+} from "@/components/icons";
 import {
   Alert,
   Button,
@@ -19,18 +29,9 @@ import {
   MenuContent,
   MenuItem,
 } from "@/components/ui";
-import {
-  NotebookIcon,
-  DotsVerticalIcon,
-  EditIcon,
-  DeleteIcon,
-  FolderIcon,
-} from "@/components/icons";
-import { useState, useRef, useLayoutEffect } from "react";
 import { useFetch, useShortcut } from "@/hooks";
-import { useNavigate } from "react-router";
+import type { Folder, Notebook } from "@/interfaces";
 import { cn } from "@/lib/utils";
-import { RenameNotebookModal } from "@/app/pages/notebook/RenameNotebookModal";
 
 interface NotebookCardProps {
   notebook: Notebook;
@@ -225,8 +226,8 @@ export function NotebookCard({
     "focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/25 focus-visible:outline-none dark:focus-visible:border-blue-400 dark:focus-visible:ring-blue-400/25",
   );
 
-  const gridClasses = cn("h-42 w-full p-4 flex flex-col justify-between");
-  const listClasses = cn("h-20 w-full p-4 flex flex-row items-center justify-between");
+  const gridClasses = cn("flex h-42 w-full flex-col justify-between p-4");
+  const listClasses = cn("flex h-20 w-full flex-row items-center justify-between p-4");
 
   const renderMenuItems = () => (
     <>

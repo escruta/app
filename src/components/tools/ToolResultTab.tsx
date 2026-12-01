@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+
+import { SlidersIcon } from "@/components/icons";
+import { Button, Spinner } from "@/components/ui";
 import { useGenerationJob } from "@/hooks";
 import type { GenerationJob, GenerationRequestPayload, JobType, Source } from "@/interfaces";
-import { Button, Spinner } from "@/components/ui";
-import { SlidersIcon } from "@/components/icons";
+
 import { ToolResultViewer } from "../ToolResultViewer";
 import { CustomizeToolModal } from "./CustomizeToolModal";
 import { TOOL_DEFINITIONS, getDefaultGenerationOptions } from "./toolConfig";

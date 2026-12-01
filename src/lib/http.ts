@@ -1,4 +1,5 @@
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
+
 import { isDesktop } from "@/lib/desktop";
 
 const browserFetch = window.fetch.bind(window);

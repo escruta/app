@@ -1,6 +1,7 @@
+import type { ComponentType } from "react";
+
 import { CheckIcon, CloseIcon, InfoIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
-import type { ComponentType } from "react";
 
 type AlertVariant = "danger" | "warning" | "info" | "success";
 

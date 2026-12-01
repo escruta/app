@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+
 import { BREAKPOINTS } from "./useBreakpoint";
 
 export function useMediaQuery(width: number) {

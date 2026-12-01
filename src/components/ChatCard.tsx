@@ -1,3 +1,9 @@
+import { motion, AnimatePresence } from "motion/react";
+import { useEffect, useState, useRef, useMemo, useCallback, useLayoutEffect } from "react";
+
+import { FileIcon, SendIcon, StudyIcon } from "@/components/icons";
+import { Divider, TextField, IconButton, Tooltip, Spinner } from "@/components/ui";
+import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
 import {
   useFetch,
   useCookie,
@@ -6,8 +12,6 @@ import {
   useShortcut,
   useAccessibility,
 } from "@/hooks";
-import { FileIcon, SendIcon, StudyIcon } from "@/components/icons";
-import { Divider, TextField, IconButton, Tooltip, Spinner } from "@/components/ui";
 import type {
   AgentStep,
   ChatMode,
@@ -17,9 +21,6 @@ import type {
   Source,
   Token,
 } from "@/interfaces";
-import { useEffect, useState, useRef, useMemo, useCallback, useLayoutEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
 import { appFetch } from "@/lib/http";
 import { cn, getHttpErrorMessage } from "@/lib/utils";
 

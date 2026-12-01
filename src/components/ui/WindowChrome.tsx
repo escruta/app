@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
 import { getCurrentWindow, type Window as TauriWindow } from "@tauri-apps/api/window";
+import { useEffect, useMemo, useState } from "react";
+
 import { CloseIcon, MaximizeIcon, MinimizeIcon, RestoreIcon } from "@/components/icons";
-import { isDesktop, isLinuxDesktop, isMacDesktop } from "@/lib/desktop";
 import { useAuth } from "@/hooks";
+import { isDesktop, isLinuxDesktop, isMacDesktop } from "@/lib/desktop";
 import { cn } from "@/lib/utils";
 
 type ResizeDirection =
@@ -101,7 +102,7 @@ function WindowButtons({
   isMaximized: boolean;
 }) {
   return (
-    <div className="app-region-no-drag flex h-14 items-stretch select-none">
+    <div className="flex h-14 items-stretch app-region-no-drag select-none">
       <button
         type="button"
         className={WINDOW_BUTTON_CLASS}

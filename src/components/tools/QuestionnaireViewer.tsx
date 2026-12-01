@@ -1,10 +1,11 @@
-import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { useAccessibility, useLearningSignal } from "@/hooks";
-import { cn } from "@/lib/utils";
-import { Button, IconButton, Tooltip } from "@/components/ui";
+import { useState } from "react";
+
 import { CheckIcon, CloseIcon, ChevronIcon, RestartIcon } from "@/components/icons";
+import { Button, IconButton, Tooltip } from "@/components/ui";
+import { useAccessibility, useLearningSignal } from "@/hooks";
 import type { QuestionnaireResponse, Question } from "@/interfaces";
+import { cn } from "@/lib/utils";
 
 interface QuestionnaireViewerProps {
   data: QuestionnaireResponse;
@@ -185,7 +186,7 @@ export function QuestionnaireViewer({ data, notebookId, className }: Questionnai
   }
 
   return (
-    <div className={cn("flex flex-col h-full", className)}>
+    <div className={cn("flex h-full flex-col", className)}>
       <div className="flex shrink-0 flex-col gap-3 border-b border-gray-200 px-6 py-4 dark:border-gray-800">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -377,17 +378,17 @@ export function QuestionnaireViewer({ data, notebookId, className }: Questionnai
                         "size-1.25 rounded-full transition-all duration-200",
                         idx === currentIndex
                           ? questionStates[idx].isCorrect === true
-                            ? "bg-green-500 scale-125 ring-2 ring-green-500/30"
+                            ? "scale-125 bg-green-500 ring-2 ring-green-500/30"
                             : questionStates[idx].isCorrect === false
-                              ? "bg-red-500 scale-125 ring-2 ring-red-500/30"
-                              : "bg-blue-500 scale-125 ring-2 ring-blue-500/30"
+                              ? "scale-125 bg-red-500 ring-2 ring-red-500/30"
+                              : "scale-125 bg-blue-500 ring-2 ring-blue-500/30"
                           : questionStates[idx].isCorrect === true
                             ? "bg-green-500"
                             : questionStates[idx].isCorrect === false
                               ? "bg-red-500"
                               : questionStates[idx].answered
                                 ? "bg-blue-500"
-                                : "bg-gray-300 dark:bg-gray-600 group-hover:bg-gray-400 dark:group-hover:bg-gray-500",
+                                : "bg-gray-300 group-hover:bg-gray-400 dark:bg-gray-600 dark:group-hover:bg-gray-500",
                       )}
                     />
                   </button>
@@ -469,14 +470,14 @@ function QuestionContent({
       <div className="flex items-start gap-3">
         <span
           className={cn(
-            "shrink-0 w-8 h-8 flex items-center justify-center rounded-xs text-sm font-medium transition-colors duration-200",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-xs text-sm font-medium transition-colors duration-200",
             state.answered
               ? state.isCorrect === true
-                ? "bg-green-100 dark:bg-green-900/50 text-green-600 dark:text-green-300"
+                ? "bg-green-100 text-green-600 dark:bg-green-900/50 dark:text-green-300"
                 : state.isCorrect === false
-                  ? "bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-300"
-                  : "bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300"
-              : "bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300",
+                  ? "bg-red-100 text-red-600 dark:bg-red-900/50 dark:text-red-300"
+                  : "bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300"
+              : "bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300",
           )}
         >
           {questionNumber}

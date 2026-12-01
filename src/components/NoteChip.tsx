@@ -1,6 +1,5 @@
-import { cn } from "@/lib/utils";
-import { useFetch, useShortcut } from "@/hooks";
-import type { Note, NoteGroup } from "@/interfaces";
+import { useEffect, useRef, useState } from "react";
+
 import { DeleteIcon, DotsVerticalIcon, EditIcon, FolderIcon, NoteIcon } from "@/components/icons";
 import {
   Button,
@@ -16,7 +15,9 @@ import {
   TextField,
   Tooltip,
 } from "@/components/ui";
-import { useEffect, useRef, useState } from "react";
+import { useFetch, useShortcut } from "@/hooks";
+import type { Note, NoteGroup } from "@/interfaces";
+import { cn } from "@/lib/utils";
 
 const DRAG_PREVIEW_MAX_WIDTH = 240;
 

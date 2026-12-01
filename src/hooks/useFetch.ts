@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useCookie } from "./useCookie";
+
 import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
-import { appFetch } from "@/lib/http";
 import type { Token } from "@/interfaces";
+import { appFetch } from "@/lib/http";
 import { cacheInstance, generateCacheKey } from "@/lib/lruCache";
+
+import { useCookie } from "./useCookie";
 
 interface UseFetchState<T> {
   data: T | null;

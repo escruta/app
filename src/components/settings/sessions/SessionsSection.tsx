@@ -1,7 +1,8 @@
+import { DevicesIcon } from "@/components/icons";
+import { Alert, Button, Spinner } from "@/components/ui";
 import { useFetch } from "@/hooks";
 import type { Session } from "@/interfaces";
-import { Alert, Button, Spinner } from "@/components/ui";
-import { DevicesIcon } from "@/components/icons";
+
 import { SettingsGroup, SettingsSection } from "../shared/SettingsSection";
 
 function detectBrowser(userAgent: string): string {

@@ -1,10 +1,12 @@
+import { motion, AnimatePresence } from "motion/react";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "motion/react";
+
 import { CheckIcon, ChevronIcon } from "@/components/icons";
 import { useShortcut, useAccessibility } from "@/hooks";
-import { cn } from "@/lib/utils";
 import { EASE_OUT } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
 import { IconButton } from "./IconButton";
 
 export interface SelectOption<T> {

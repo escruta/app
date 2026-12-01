@@ -1,18 +1,6 @@
 import { memo, useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useLoaderData } from "react-router";
-import { useFetch, useCookie, useRealtimeEvent, useShortcut, useShortcuts } from "@/hooks";
-import type {
-  ChatMode,
-  Note,
-  Source,
-  Notebook,
-  NotebookContent,
-  JobType,
-  JobStatus,
-  GenerationJob,
-  Conversation,
-  ConversationStatus,
-} from "@/interfaces";
+
 import {
   DitherHalftoneBackground,
   SourcesCard,
@@ -26,19 +14,6 @@ import {
 } from "@/components";
 import { OverviewPanel } from "@/components/chat/OverviewPanel";
 import {
-  DEFAULT_WORKSPACE_SETTINGS,
-  WORKSPACE_AUTO_SPLIT_COOKIE_KEY,
-  WORKSPACE_DEFAULT_SIDEBAR_TAB_COOKIE_KEY,
-  WORKSPACE_RESTORE_TABS_COOKIE_KEY,
-  WORKSPACE_SIDEBAR_BEHAVIOR_COOKIE_KEY,
-  type SidebarBehavior,
-  type SidebarTabId,
-} from "@/components/settings";
-import { isDesktop, isMacDesktop, onCloseTabRequest, onPreviousTabRequest } from "@/lib/desktop";
-import { readStoredValue, writeStoredValue } from "@/lib/storage";
-import { getSourceIcon } from "@/lib/utils";
-import { cn } from "@/lib/utils";
-import {
   NoteIcon,
   MindMapIcon,
   StudyIcon,
@@ -51,8 +26,35 @@ import {
   ToolsIcon,
   CloseIcon,
 } from "@/components/icons";
-import { Spinner, ChromeTabs, SideNav, ContextMenuItem } from "@/components/ui";
+import {
+  DEFAULT_WORKSPACE_SETTINGS,
+  WORKSPACE_AUTO_SPLIT_COOKIE_KEY,
+  WORKSPACE_DEFAULT_SIDEBAR_TAB_COOKIE_KEY,
+  WORKSPACE_RESTORE_TABS_COOKIE_KEY,
+  WORKSPACE_SIDEBAR_BEHAVIOR_COOKIE_KEY,
+  type SidebarBehavior,
+  type SidebarTabId,
+} from "@/components/settings";
 import { ToolResultTab } from "@/components/tools";
+import { Spinner, ChromeTabs, SideNav, ContextMenuItem } from "@/components/ui";
+import { useFetch, useCookie, useRealtimeEvent, useShortcut, useShortcuts } from "@/hooks";
+import type {
+  ChatMode,
+  Note,
+  Source,
+  Notebook,
+  NotebookContent,
+  JobType,
+  JobStatus,
+  GenerationJob,
+  Conversation,
+  ConversationStatus,
+} from "@/interfaces";
+import { isDesktop, isMacDesktop, onCloseTabRequest, onPreviousTabRequest } from "@/lib/desktop";
+import { readStoredValue, writeStoredValue } from "@/lib/storage";
+import { getSourceIcon } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { NotebookErrorState } from "./notebook/NotebookStates";
 import { RenameNotebookModal } from "./notebook/RenameNotebookModal";
 
@@ -2030,7 +2032,7 @@ export default function NotebookPage() {
             </span>
             <input
               className={cn(
-                "app-region-no-drag w-full truncate bg-transparent p-0 text-lg font-semibold transition-colors duration-200 focus:outline-none focus:ring-0 border-none",
+                "w-full truncate border-none bg-transparent p-0 text-lg font-semibold transition-colors duration-200 app-region-no-drag focus:ring-0 focus:outline-none",
                 {
                   "text-blue-600 dark:text-blue-400": renamingNotebook,
                 },

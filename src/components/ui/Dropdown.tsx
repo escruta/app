@@ -1,10 +1,11 @@
+import { motion, AnimatePresence } from "motion/react";
 import { useState, useRef, useEffect, useCallback, useLayoutEffect, useId } from "react";
 import { createPortal } from "react-dom";
-import { useShortcut, useAccessibility } from "@/hooks";
-import { cn } from "@/lib/utils";
-import { EASE_OUT } from "@/lib/motion";
-import { motion, AnimatePresence } from "motion/react";
+
 import { CheckIcon, ChevronIcon } from "@/components/icons";
+import { useShortcut, useAccessibility } from "@/hooks";
+import { EASE_OUT } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 type DropdownProps<T> = {
   options: T[];

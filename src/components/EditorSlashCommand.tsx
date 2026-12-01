@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Extension, type Editor, type Range } from "@tiptap/core";
+import { ReactRenderer } from "@tiptap/react";
 import Suggestion, {
   type SuggestionKeyDownProps,
   type SuggestionOptions,
 } from "@tiptap/suggestion";
-import { ReactRenderer } from "@tiptap/react";
-import { useShortcuts } from "@/hooks";
-import { cn } from "@/lib/utils";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
 import {
   BoldIcon,
   CodeIcon,
@@ -23,6 +22,8 @@ import {
   TextIcon,
   UnderlineIcon,
 } from "@/components/icons";
+import { useShortcuts } from "@/hooks";
+import { cn } from "@/lib/utils";
 
 export type PromptUser = (title: string, initialValue: string) => Promise<string | null>;
 

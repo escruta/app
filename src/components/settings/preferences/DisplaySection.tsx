@@ -1,7 +1,7 @@
 import { GridIcon, ListIcon } from "@/components/icons";
 import { useCookie } from "@/hooks";
 import { cn } from "@/lib/utils";
-import { SettingsGroup, SettingsSwitchRow } from "../shared/SettingsSection";
+
 import {
   DEFAULT_SHOW_FOLDER_NOTEBOOKS,
   SHOW_FOLDER_NOTEBOOKS_COOKIE_KEY,
@@ -9,6 +9,7 @@ import {
   VIEW_MODE_LABELS,
   type ViewMode,
 } from "../lib/view-mode";
+import { SettingsGroup, SettingsSwitchRow } from "../shared/SettingsSection";
 import { PreferenceOptionButton, SelectionIndicator } from "./PreferenceCard";
 
 function GridLayoutPreview({ selected }: { selected: boolean }) {

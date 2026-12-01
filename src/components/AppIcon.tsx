@@ -8,7 +8,7 @@ export function AppIcon({ className }: { className?: string }) {
       viewBox="0 0 512 512"
       fill="currentColor"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("select-none pointer-events-none", className)}
+      className={cn("pointer-events-none select-none", className)}
     >
       <path
         fillRule="evenodd"

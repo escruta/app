@@ -1,6 +1,8 @@
-import { useMemo, useState } from "react";
 import { AnimatePresence } from "motion/react";
+import { useMemo, useState } from "react";
+
 import { AddIcon, FilterIcon, SearchIcon, ToolsIcon } from "@/components/icons";
+import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
 import {
   Alert,
   IconButton,
@@ -18,9 +20,7 @@ import {
   TextField,
   Tooltip,
 } from "@/components/ui";
-import { cn } from "@/lib/utils";
 import { useCookie, useToolGenerations } from "@/hooks";
-import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
 import type {
   GenerationJob,
   GenerationOptions,
@@ -28,9 +28,11 @@ import type {
   JobType,
   Source,
 } from "@/interfaces";
+import { cn } from "@/lib/utils";
+
 import { CustomizeToolModal } from "./tools/CustomizeToolModal";
-import { ToolGenerationChip } from "./tools/ToolGenerationChip";
 import { TOOL_DEFINITIONS, TOOL_LIST } from "./tools/toolConfig";
+import { ToolGenerationChip } from "./tools/ToolGenerationChip";
 
 interface ToolsCardProps {
   notebookId: string;

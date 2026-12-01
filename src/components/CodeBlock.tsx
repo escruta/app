@@ -1,7 +1,9 @@
-import { memo, useMemo } from "react";
-import { createLowlight, common } from "lowlight";
-import { cn } from "@/lib/utils";
 import type { RootContent } from "hast";
+import { createLowlight, common } from "lowlight";
+import { memo, useMemo } from "react";
+
+import { cn } from "@/lib/utils";
+
 import { CopyButton, Tooltip } from "./ui";
 
 const lowlight = createLowlight(common);

@@ -1,9 +1,11 @@
 import { useState, useRef, useCallback } from "react";
-import { useCookie } from "./useCookie";
-import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
-import { appFetch } from "@/lib/http";
-import type { AgentStep, ChatMode, Token } from "@/interfaces";
+
 import type { CitedSource } from "@/components/chat/ChatMessage";
+import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
+import type { AgentStep, ChatMode, Token } from "@/interfaces";
+import { appFetch } from "@/lib/http";
+
+import { useCookie } from "./useCookie";
 
 export interface ChatStreamData {
   userInput?: string;

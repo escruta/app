@@ -1,9 +1,11 @@
-import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
+
+import { CheckIcon, ChevronIcon } from "@/components/icons";
 import { Alert, Button, Modal, Spinner, TextField } from "@/components/ui";
 import { useAuth, useFetch, useAccessibility } from "@/hooks";
 import { EASE_OUT } from "@/lib/motion";
-import { CheckIcon, ChevronIcon } from "@/components/icons";
+
 import { SettingsDivider, SettingsGroup, SettingsSection } from "../shared/SettingsSection";
 import { SignOutModal } from "./SignOutModal";
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+
 import {
   CloseIcon,
   DeleteIcon,
@@ -9,6 +10,13 @@ import {
   SlidersIcon,
   StarsIcon,
 } from "@/components/icons";
+import {
+  FlashcardsViewer,
+  MindMapViewer,
+  QuestionnaireViewer,
+  StudyGuideViewer,
+} from "@/components/tools";
+import { TOOL_DEFINITIONS, getToolMetricBadges } from "@/components/tools/toolConfig";
 import {
   Button,
   Chip,
@@ -24,7 +32,6 @@ import {
   Tooltip,
   ViewerFrame,
 } from "@/components/ui";
-import { cn } from "@/lib/utils";
 import type {
   FlashcardsResponse,
   GenerationOptions,
@@ -33,13 +40,7 @@ import type {
   QuestionnaireResponse,
   StudyGuideResponse,
 } from "@/interfaces";
-import {
-  FlashcardsViewer,
-  MindMapViewer,
-  QuestionnaireViewer,
-  StudyGuideViewer,
-} from "@/components/tools";
-import { TOOL_DEFINITIONS, getToolMetricBadges } from "@/components/tools/toolConfig";
+import { cn } from "@/lib/utils";
 
 interface ToolResultViewerProps {
   notebookId?: string;

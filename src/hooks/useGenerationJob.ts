@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useFetch, useAuth, useCookie, useRealtimeEvent } from "@/hooks";
+
+import { TOOL_DEFINITIONS, isLegacyToolTabRef } from "@/components/tools/toolConfig";
 import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
-import { appFetch } from "@/lib/http";
+import { useFetch, useAuth, useCookie, useRealtimeEvent } from "@/hooks";
 import type {
   GenerationJob,
   GenerationOptions,
@@ -10,7 +11,7 @@ import type {
   JobType,
   Token,
 } from "@/interfaces";
-import { TOOL_DEFINITIONS, isLegacyToolTabRef } from "@/components/tools/toolConfig";
+import { appFetch } from "@/lib/http";
 
 interface JobStartedResponse {
   jobId: string;

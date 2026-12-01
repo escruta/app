@@ -1,7 +1,8 @@
-import { Navigate, Outlet, useNavigate } from "react-router";
-import { useAuth } from "@/hooks";
 import { useEffect, useState } from "react";
+import { Navigate, Outlet, useNavigate } from "react-router";
+
 import { Modal, Button } from "@/components/ui";
+import { useAuth } from "@/hooks";
 
 export function ProtectedRoute() {
   const navigate = useNavigate();

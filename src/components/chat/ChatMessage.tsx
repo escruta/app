@@ -1,4 +1,15 @@
+import { AnimatePresence, motion } from "motion/react";
 import { lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+
+import {
+  CheckIcon,
+  ChevronIcon,
+  CopyIcon,
+  EditIcon,
+  FileTextIcon,
+  NoteIcon,
+  RestartIcon,
+} from "@/components/icons";
 import {
   Alert,
   Button,
@@ -11,20 +22,11 @@ import {
   Spinner,
   Tooltip,
 } from "@/components/ui";
-import {
-  CheckIcon,
-  ChevronIcon,
-  CopyIcon,
-  EditIcon,
-  FileTextIcon,
-  NoteIcon,
-  RestartIcon,
-} from "@/components/icons";
+import { useAccessibility } from "@/hooks";
 import type { AgentStep } from "@/interfaces";
 import { writeClipboardText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
-import { useAccessibility } from "@/hooks";
-import { AnimatePresence, motion } from "motion/react";
+
 import { AgentThinkingPanel } from "./AgentThinkingPanel";
 
 const Markdown = lazy(() => import("../Markdown").then((module) => ({ default: module.Markdown })));
@@ -394,9 +396,9 @@ export function ChatMessage({
             ? { duration: 0.35, ease: [0.2, 0.65, 0.3, 0.9] }
             : { type: "spring", stiffness: 250, damping: 25 }
       }
-      className={cn("message-item group scroll-mt-4 flex flex-col mb-4", {
-        "justify-end items-end": message.sender === "user",
-        "justify-start items-start": message.sender === "ai",
+      className={cn("message-item group mb-4 flex scroll-mt-4 flex-col", {
+        "items-end justify-end": message.sender === "user",
+        "items-start justify-start": message.sender === "ai",
       })}
     >
       {message.sender === "user" ? (
@@ -464,7 +466,7 @@ export function ChatMessage({
                       "shrink-0 transition-opacity duration-150",
                       copied
                         ? "opacity-100"
-                        : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100",
+                        : "opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100",
                     )}
                     onClick={handleCopyMessage}
                     ariaLabel={copied ? "Copied message" : "Copy message"}

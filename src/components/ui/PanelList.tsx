@@ -1,4 +1,5 @@
 import { motion, type HTMLMotionProps } from "motion/react";
+
 import { useAccessibility } from "@/hooks";
 import { listContainerVariants, listItemVariants } from "@/lib/motion";
 

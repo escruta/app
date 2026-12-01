@@ -1,4 +1,5 @@
 import { useContext } from "react";
+
 import { DensityContext } from "@/contexts";
 
 export function useDensity() {

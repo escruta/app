@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { Outlet } from "react-router";
-import { useAuth, useCookie } from "@/hooks";
+
 import { GlobalContextMenu } from "@/components/ui";
-import { SettingsProvider } from "@/providers";
+import { useAuth, useCookie } from "@/hooks";
 import type { User } from "@/interfaces";
+import { SettingsProvider } from "@/providers";
 
 export function AppLayout() {
   const { currentUser, fetchUserData } = useAuth();

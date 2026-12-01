@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from "motion/react";
-import { Alert, Button, Skeleton } from "@/components/ui";
+
 import { RestartIcon, StarsIcon } from "@/components/icons";
+import { Alert, Button, Skeleton } from "@/components/ui";
 import { useAccessibility } from "@/hooks";
 import { EASE_OUT } from "@/lib/motion";
 import { getHttpErrorMessage } from "@/lib/utils";

@@ -1,5 +1,5 @@
-import { Button, Modal, Spinner, TextField } from "@/components/ui";
 import { AddIcon, FolderIcon } from "@/components/icons";
+import { Button, Modal, Spinner, TextField } from "@/components/ui";
 import type { Folder } from "@/interfaces";
 
 interface CreateNotebookModalProps {

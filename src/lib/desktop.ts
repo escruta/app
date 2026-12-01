@@ -1,5 +1,6 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+
 import { isMacPlatform } from "@/lib/shortcuts";
 
 export const isDesktop = isTauri();

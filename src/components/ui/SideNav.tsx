@@ -1,10 +1,12 @@
-import { memo, useState, useImperativeHandle, forwardRef } from "react";
 import { motion } from "motion/react";
-import { useAccessibility } from "@/hooks";
-import { cn } from "@/lib/utils";
-import { panelSwitchTransition } from "@/lib/motion";
-import { IconButton } from "./IconButton";
+import { memo, useState, useImperativeHandle, forwardRef } from "react";
+
 import { ChatNewIcon, CollapseHorizontalIcon, ExpandHorizontalIcon } from "@/components/icons";
+import { useAccessibility } from "@/hooks";
+import { panelSwitchTransition } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
+import { IconButton } from "./IconButton";
 import { Tooltip } from "./Tooltip";
 
 export type SideNavItem = {

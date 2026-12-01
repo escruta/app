@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useNavigate } from "react-router";
+
 import { SettingsContext } from "@/contexts";
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {

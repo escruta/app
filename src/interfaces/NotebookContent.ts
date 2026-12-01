@@ -1,6 +1,6 @@
-import type { User } from "./User";
 import type { Note } from "./Note";
 import type { Source } from "./Source";
+import type { User } from "./User";
 
 export interface NotebookContent {
   id: string;

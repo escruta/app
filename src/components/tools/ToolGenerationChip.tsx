@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
-import { useShortcut } from "@/hooks";
-import type { GenerationJob } from "@/interfaces";
+
 import {
   CloseIcon,
   DeleteIcon,
@@ -23,6 +21,10 @@ import {
   TextField,
   Tooltip,
 } from "@/components/ui";
+import { useShortcut } from "@/hooks";
+import type { GenerationJob } from "@/interfaces";
+import { cn } from "@/lib/utils";
+
 import { TOOL_DEFINITIONS } from "./toolConfig";
 
 function formatDate(dateString: string) {

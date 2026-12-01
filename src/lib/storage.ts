@@ -1,4 +1,5 @@
 import Cookies from "js-cookie";
+
 import { isDesktop } from "@/lib/desktop";
 
 // WebKit (Linux/macOS) rejects Secure cookies on localhost and custom protocols,

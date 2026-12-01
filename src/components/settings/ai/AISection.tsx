@@ -1,9 +1,11 @@
 import { useId } from "react";
+
 import { ChatIcon, StudyIcon } from "@/components/icons";
 import { Button, Select, TextField } from "@/components/ui";
 import { useCookie } from "@/hooks";
 import type { ChatMode } from "@/interfaces";
 import { cn } from "@/lib/utils";
+
 import {
   AI_AUTO_ADVANCE_FLASHCARDS_COOKIE_KEY,
   AI_AUTO_OVERVIEW_COOKIE_KEY,

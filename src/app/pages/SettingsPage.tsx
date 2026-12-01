@@ -1,4 +1,5 @@
 import { useRef } from "react";
+
 import { DitherHalftoneBackground, TopBar } from "@/components";
 import { SettingsContent } from "@/components/settings";
 

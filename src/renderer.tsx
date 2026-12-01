@@ -1,7 +1,14 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { createHashRouter, RouterProvider } from "react-router";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+
+import { AppRoutes } from "./app/AppRoutes";
+import { ProtectedRoute } from "./auth/ProtectedRoute";
+import { WelcomePage } from "./auth/WelcomePage";
+import { WindowChrome } from "./components/ui";
+import { isDesktop } from "./lib/desktop";
+import { NotFound } from "./NotFound";
 import {
   AccessibilityProvider,
   AuthProvider,
@@ -9,14 +16,6 @@ import {
   DensityProvider,
   RealtimeProvider,
 } from "./providers";
-import { WindowChrome } from "./components/ui";
-import { isDesktop } from "./lib/desktop";
-
-import { WelcomePage } from "./auth/WelcomePage";
-import { AppRoutes } from "./app/AppRoutes";
-import { ProtectedRoute } from "./auth/ProtectedRoute";
-
-import { NotFound } from "./NotFound";
 
 import "./index.css";
 

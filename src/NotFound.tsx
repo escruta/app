@@ -1,8 +1,9 @@
+import { motion } from "motion/react";
 import { useNavigate } from "react-router";
+
 import { Button } from "@/components/ui";
 import { useAccessibility } from "@/hooks";
 import { EASE_OUT } from "@/lib/motion";
-import { motion } from "motion/react";
 
 export function NotFound() {
   const navigate = useNavigate();

@@ -1,6 +1,7 @@
 import { SortAlphabetAscIcon, SortAlphabetDescIcon, SortIcon } from "@/components/icons";
 import { SORT_LABELS, type SortOption } from "@/components/settings/lib/sort";
 import { cn } from "@/lib/utils";
+
 import { Select, type SelectOption } from "./Select";
 import { Tooltip } from "./Tooltip";
 

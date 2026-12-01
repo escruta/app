@@ -1,5 +1,5 @@
-import { TextField, Button, Modal, Spinner } from "@/components/ui";
 import { EditIcon } from "@/components/icons";
+import { TextField, Button, Modal, Spinner } from "@/components/ui";
 
 interface RenameNotebookModalProps {
   isOpen: boolean;

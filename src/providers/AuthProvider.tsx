@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { useCookie, useFetch } from "@/hooks";
+
 import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
-import { appFetch } from "@/lib/http";
 import { AuthContext } from "@/contexts";
+import { useCookie, useFetch } from "@/hooks";
 import type { Token, User } from "@/interfaces";
+import { appFetch } from "@/lib/http";
 
 const DEFAULT_SESSION_EXPIRY = 7 * 24 * 60 * 60 * 1000;
 

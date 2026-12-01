@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+
 import { TextField } from "@/components/ui";
 import {
   formatShortcutKeys,
@@ -7,6 +8,7 @@ import {
   SHORTCUTS,
   type ShortcutDefinition,
 } from "@/lib/shortcuts";
+
 import { SettingsGroup, SettingsSection } from "../shared/SettingsSection";
 
 function KeyCaps({ keys, isMac }: { keys: readonly string[]; isMac: boolean }) {

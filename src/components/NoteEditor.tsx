@@ -1,8 +1,6 @@
 import { lazy } from "react";
 import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
-import { useFetch, useShortcut } from "@/hooks";
-import type { Note } from "@/interfaces";
+
 import { DeleteIcon, DotsVerticalIcon } from "@/components/icons";
 import {
   Alert,
@@ -17,6 +15,9 @@ import {
   MenuItem,
   ViewerFrame,
 } from "@/components/ui";
+import { useFetch, useShortcut } from "@/hooks";
+import type { Note } from "@/interfaces";
+import { cn } from "@/lib/utils";
 const Editor = lazy(() => import("./Editor").then((module) => ({ default: module.Editor })));
 
 interface NoteEditorProps {
@@ -154,7 +155,7 @@ export function NoteEditor({
             </span>
             <input
               className={cn(
-                "w-full truncate bg-transparent p-0 text-lg font-semibold transition-colors duration-200 focus:outline-none focus:ring-0 border-none",
+                "w-full truncate border-none bg-transparent p-0 text-lg font-semibold transition-colors duration-200 focus:ring-0 focus:outline-none",
                 {
                   "text-blue-600 dark:text-blue-400": updatingNote,
                 },

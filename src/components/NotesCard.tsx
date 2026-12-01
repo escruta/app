@@ -1,7 +1,7 @@
-import type { Note, NoteGroup } from "@/interfaces";
+import { useEffect, useMemo, useState } from "react";
+
 import { AddIcon, EditIcon, FolderAddIcon } from "@/components/icons";
-import { NoteChip } from "./NoteChip";
-import { NoteGroupSection } from "./NoteGroupSection";
+import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
 import {
   Button,
   IconButton,
@@ -15,9 +15,11 @@ import {
   SortMenu,
 } from "@/components/ui";
 import { useCookie, useFetch } from "@/hooks";
+import type { Note, NoteGroup } from "@/interfaces";
 import { cn } from "@/lib/utils";
-import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
-import { useEffect, useMemo, useState } from "react";
+
+import { NoteChip } from "./NoteChip";
+import { NoteGroupSection } from "./NoteGroupSection";
 
 interface NotesCardProps {
   notebookId: string;

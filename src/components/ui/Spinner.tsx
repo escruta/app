@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
-import { cn } from "@/lib/utils";
+
 import { LoadingIcon } from "@/components/icons";
+import { cn } from "@/lib/utils";
 
 type SpinnerProps = {
   size?: number;

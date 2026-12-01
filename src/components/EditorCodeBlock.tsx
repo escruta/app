@@ -1,6 +1,8 @@
-import { useState } from "react";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
+import { useState } from "react";
+
 import { cn } from "@/lib/utils";
+
 import { CopyButton, Dropdown, Tooltip } from "./ui";
 
 interface Language {

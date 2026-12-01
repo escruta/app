@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+
 import { CheckIcon, SearchIcon } from "@/components/icons";
 import { Button, Checkbox, Modal, TextField } from "@/components/ui";
-import { cn, getSourceIcon } from "@/lib/utils";
 import type { Source } from "@/interfaces";
+import { cn, getSourceIcon } from "@/lib/utils";
 
 interface SelectSourcesModalProps {
   isOpen: boolean;

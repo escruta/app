@@ -1,4 +1,5 @@
-import type { Source, SourceGroup } from "@/interfaces";
+import { useState, useEffect, useMemo } from "react";
+
 import {
   AddIcon,
   UploadIcon,
@@ -9,8 +10,7 @@ import {
   NoteIcon,
   CompressIcon,
 } from "@/components/icons";
-import { SourceChip } from "./SourceChip";
-import { SourceGroupSection } from "./SourceGroupSection";
+import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
 import {
   Button,
   MenuLabel,
@@ -30,11 +30,13 @@ import {
   PanelListItem,
   SortMenu,
 } from "@/components/ui";
-import { useState, useEffect, useMemo } from "react";
 import { useCookie, useFetch } from "@/hooks";
-import { cn } from "@/lib/utils";
-import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
+import type { Source, SourceGroup } from "@/interfaces";
 import type { SourceType } from "@/interfaces";
+import { cn } from "@/lib/utils";
+
+import { SourceChip } from "./SourceChip";
+import { SourceGroupSection } from "./SourceGroupSection";
 
 interface SourcesCardProps {
   notebookId: string;

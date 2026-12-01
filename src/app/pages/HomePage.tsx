@@ -1,31 +1,7 @@
+import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { motion } from "motion/react";
-import {
-  useAccessibility,
-  useAuth,
-  useCookie,
-  useFetch,
-  useGreeting,
-  useMediaQuery,
-  useSettings,
-} from "@/hooks";
-import { BREAKPOINTS } from "@/hooks/useBreakpoint";
-import { panelSwitchTransition } from "@/lib/motion";
-import { cn } from "@/lib/utils";
-import {
-  Button,
-  CardSkeleton,
-  IconButton,
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuTrigger,
-  Select,
-  SORT_SELECT_OPTIONS,
-  TextField,
-  Tooltip,
-} from "@/components/ui";
+
 import {
   DitherHalftoneBackground,
   FolderCard,
@@ -47,7 +23,6 @@ import {
   SearchIcon,
   SettingsIcon,
 } from "@/components/icons";
-import type { Folder, Notebook, NotebooksPageResponse } from "@/interfaces";
 import {
   DEFAULT_SHOW_FOLDER_NOTEBOOKS,
   getSortedItems,
@@ -57,6 +32,33 @@ import {
   type ViewMode,
   VIEW_MODE_COOKIE_KEY,
 } from "@/components/settings";
+import {
+  Button,
+  CardSkeleton,
+  IconButton,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+  Select,
+  SORT_SELECT_OPTIONS,
+  TextField,
+  Tooltip,
+} from "@/components/ui";
+import {
+  useAccessibility,
+  useAuth,
+  useCookie,
+  useFetch,
+  useGreeting,
+  useMediaQuery,
+  useSettings,
+} from "@/hooks";
+import { BREAKPOINTS } from "@/hooks/useBreakpoint";
+import type { Folder, Notebook, NotebooksPageResponse } from "@/interfaces";
+import { panelSwitchTransition } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
 import { CreateNotebookModal, DeleteFolderModal, FolderModal } from "./home/HomeModals";
 
 const SEARCH_PAGE_SIZE = 20;

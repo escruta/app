@@ -1,5 +1,6 @@
 import { lazy } from "react";
 import { type RouteObject } from "react-router";
+
 import { AppLayout } from "./AppLayout";
 
 const HomePage = lazy(() => import("./pages/HomePage"));

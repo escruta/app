@@ -1,5 +1,6 @@
 import { useDensity } from "@/hooks";
 import { cn } from "@/lib/utils";
+
 import { SettingsGroup } from "../shared/SettingsSection";
 import { PreferenceOptionButton, SelectionIndicator } from "./PreferenceCard";
 

@@ -1,5 +1,10 @@
 import { useEffect, useId, useMemo, useState } from "react";
+
 import { FileTextIcon, RestartIcon, StarsIcon } from "@/components/icons";
+import {
+  PreferenceOptionButton,
+  SelectionIndicator,
+} from "@/components/settings/preferences/PreferenceCard";
 import {
   Button,
   Checkbox,
@@ -10,11 +15,6 @@ import {
   TextField,
   type SelectOption,
 } from "@/components/ui";
-import {
-  PreferenceOptionButton,
-  SelectionIndicator,
-} from "@/components/settings/preferences/PreferenceCard";
-import { cn } from "@/lib/utils";
 import type {
   GenerationOptions,
   GenerationRequestPayload,
@@ -25,6 +25,8 @@ import type {
   ToolDetailLevel,
   ToolDifficulty,
 } from "@/interfaces";
+import { cn } from "@/lib/utils";
+
 import { SelectSourcesModal } from "./SelectSourcesModal";
 import {
   ALL_QUESTION_TYPES,

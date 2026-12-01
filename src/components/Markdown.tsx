@@ -1,12 +1,13 @@
 import { memo, useMemo, type ReactElement } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
-import remarkMath from "remark-math";
-import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+
 import "katex/dist/katex.min.css";
 import { cn } from "../lib/utils";
-import { CodeBlock } from "./CodeBlock";
 import { type CitedSource } from "./chat/ChatMessage";
+import { CodeBlock } from "./CodeBlock";
 import { Tooltip, Chip } from "./ui";
 
 const REMARK_EMPTY: [] = [];
@@ -81,7 +82,7 @@ const STATIC_COMPONENTS: Partial<Components> = {
     </ul>
   ),
   ol: ({ className, children }) => (
-    <ol className={cn("list-decimal my-4 pl-6", className)}>{children}</ol>
+    <ol className={cn("my-4 list-decimal pl-6", className)}>{children}</ol>
   ),
   li: ({ className, children }) => (
     <li

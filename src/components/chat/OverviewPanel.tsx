@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { Markdown } from "../Markdown";
-import { useFetch, useRealtimeEvent, useAccessibility, useCookie } from "@/hooks";
+import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from "react";
+
+import { RestartIcon, StarsIcon, StudyIcon } from "@/components/icons";
+import { AI_AUTO_OVERVIEW_COOKIE_KEY, DEFAULT_AI_SETTINGS } from "@/components/settings/lib/ai";
 import {
   Alert,
   Button,
@@ -15,11 +16,12 @@ import {
   PanelList,
   PanelListItem,
 } from "@/components/ui";
-import { RestartIcon, StarsIcon, StudyIcon } from "@/components/icons";
-import { getHttpErrorMessage } from "@/lib/utils";
-import { panelSwitchTransition } from "@/lib/motion";
-import { AI_AUTO_OVERVIEW_COOKIE_KEY, DEFAULT_AI_SETTINGS } from "@/components/settings/lib/ai";
+import { useFetch, useRealtimeEvent, useAccessibility, useCookie } from "@/hooks";
 import type { GenerationJob, Source } from "@/interfaces";
+import { panelSwitchTransition } from "@/lib/motion";
+import { getHttpErrorMessage } from "@/lib/utils";
+
+import { Markdown } from "../Markdown";
 import { LearningMemoryModal } from "./LearningMemoryModal";
 
 interface OverviewPanelProps {

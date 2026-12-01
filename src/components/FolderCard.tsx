@@ -1,4 +1,4 @@
-import type { Folder } from "@/interfaces";
+import { DotsVerticalIcon, EditIcon, DeleteIcon, FolderIcon } from "@/components/icons";
 import {
   ContextMenu,
   ContextMenuTrigger,
@@ -12,8 +12,8 @@ import {
   MenuContent,
   MenuItem,
 } from "@/components/ui";
-import { DotsVerticalIcon, EditIcon, DeleteIcon, FolderIcon } from "@/components/icons";
 import { useShortcut } from "@/hooks";
+import type { Folder } from "@/interfaces";
 import { cn } from "@/lib/utils";
 
 interface FolderCardProps {

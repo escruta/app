@@ -1,10 +1,11 @@
-import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { useState } from "react";
+
+import { ChevronIcon } from "@/components/icons";
 import { useAccessibility } from "@/hooks";
+import type { StudyGuideResponse } from "@/interfaces";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { ChevronIcon } from "@/components/icons";
-import type { StudyGuideResponse } from "@/interfaces";
 
 interface StudyGuideViewerProps {
   data: StudyGuideResponse;
@@ -73,7 +74,7 @@ export function StudyGuideViewer({ data, className }: StudyGuideViewerProps) {
   const { overview, keyConcepts, importantDetails, connections, reviewQuestions } = data;
 
   return (
-    <div className={cn("flex flex-col gap-4 p-6 max-w-3xl mx-auto", className)}>
+    <div className={cn("mx-auto flex max-w-3xl flex-col gap-4 p-6", className)}>
       <div className="rounded-xs border border-blue-200 bg-blue-50 p-4 dark:border-blue-700 dark:bg-blue-900/20">
         <p className="mb-2 text-xs font-medium tracking-wider text-blue-600 uppercase dark:text-blue-400">
           Overview

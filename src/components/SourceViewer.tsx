@@ -1,3 +1,4 @@
+import { motion, AnimatePresence } from "motion/react";
 import {
   memo,
   type RefObject,
@@ -9,9 +10,7 @@ import {
   useState,
   useCallback,
 } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import { useFetch, useRealtimeEvent, useAccessibility } from "@/hooks";
-import type { Source } from "@/interfaces";
+
 import {
   DeleteIcon,
   LinkIcon,
@@ -35,8 +34,11 @@ import {
   MenuItem,
   ViewerFrame,
 } from "@/components/ui";
+import { useFetch, useRealtimeEvent, useAccessibility } from "@/hooks";
+import type { Source } from "@/interfaces";
 import { writeClipboardText } from "@/lib/clipboard";
 import { getHttpErrorMessage } from "@/lib/utils";
+
 import { Markdown, prewarmMarkdownChunk } from "./Markdown";
 
 const TARGET_CHUNK_SIZE = 1500;

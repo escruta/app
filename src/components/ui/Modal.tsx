@@ -1,11 +1,13 @@
+import { motion, AnimatePresence, useAnimate } from "motion/react";
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence, useAnimate } from "motion/react";
-import { IconButton } from "./IconButton";
+
 import { CloseIcon } from "@/components/icons";
-import { cn } from "@/lib/utils";
-import { EASE_OUT } from "@/lib/motion";
 import { useIsMobile, useVisualViewportHeight, useShortcut, useAccessibility } from "@/hooks";
+import { EASE_OUT } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
+import { IconButton } from "./IconButton";
 import { Tooltip } from "./Tooltip";
 
 const modalListeners = new Set<() => void>();

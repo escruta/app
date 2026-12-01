@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import { MindMapIcon, StudyIcon, CardIcon, QuestionnaireIcon } from "@/components/icons";
 import type {
   GenerationJob,

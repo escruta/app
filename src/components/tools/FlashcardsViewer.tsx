@@ -1,14 +1,15 @@
-import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { useShortcuts, useAccessibility, useCookie, useLearningSignal } from "@/hooks";
+import { useState, useEffect, useRef } from "react";
+
+import { ChevronIcon, CheckIcon, RestartIcon } from "@/components/icons";
 import {
   AI_AUTO_ADVANCE_FLASHCARDS_COOKIE_KEY,
   DEFAULT_AI_SETTINGS,
 } from "@/components/settings/lib/ai";
-import { cn } from "@/lib/utils";
 import { IconButton, Tooltip, Button } from "@/components/ui";
-import { ChevronIcon, CheckIcon, RestartIcon } from "@/components/icons";
+import { useShortcuts, useAccessibility, useCookie, useLearningSignal } from "@/hooks";
 import type { FlashcardsResponse } from "@/interfaces";
+import { cn } from "@/lib/utils";
 
 interface FlashcardsViewerProps {
   data: FlashcardsResponse;
@@ -170,7 +171,7 @@ export function FlashcardsViewer({ data, notebookId, className }: FlashcardsView
     <div
       role="application"
       aria-label="Flashcards viewer"
-      className={cn("flex flex-col h-full focus:outline-none", className)}
+      className={cn("flex h-full flex-col focus:outline-none", className)}
       ref={containerRef}
       onKeyDown={handleKeyDown}
       tabIndex={0}
@@ -316,7 +317,7 @@ export function FlashcardsViewer({ data, notebookId, className }: FlashcardsView
 
                 <div
                   className={cn(
-                    "absolute inset-0 rotate-y-180 rounded-xs border p-6 backface-hidden shadow-xs",
+                    "absolute inset-0 rotate-y-180 rounded-xs border p-6 shadow-xs backface-hidden",
                     "border-blue-300 bg-blue-50 dark:border-blue-600 dark:bg-blue-950/30",
                     "flex flex-col items-center justify-center text-center",
                   )}
@@ -407,15 +408,15 @@ export function FlashcardsViewer({ data, notebookId, className }: FlashcardsView
                   "size-1.25 rounded-full transition-all duration-200",
                   idx === currentIndex
                     ? knownCards.has(idx)
-                      ? "bg-green-500 scale-125 ring-2 ring-green-500/30"
+                      ? "scale-125 bg-green-500 ring-2 ring-green-500/30"
                       : reviewCards.has(idx)
-                        ? "bg-orange-500 scale-125 ring-2 ring-orange-500/30"
-                        : "bg-blue-500 scale-125 ring-2 ring-blue-500/30"
+                        ? "scale-125 bg-orange-500 ring-2 ring-orange-500/30"
+                        : "scale-125 bg-blue-500 ring-2 ring-blue-500/30"
                     : knownCards.has(idx)
                       ? "bg-green-500"
                       : reviewCards.has(idx)
                         ? "bg-orange-500"
-                        : "bg-gray-300 dark:bg-gray-600 group-hover:bg-gray-400 dark:group-hover:bg-gray-500",
+                        : "bg-gray-300 group-hover:bg-gray-400 dark:bg-gray-600 dark:group-hover:bg-gray-500",
                 )}
               />
             </button>

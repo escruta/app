@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect } from "react";
+
 import { DensityContext, DensityOptions } from "@/contexts";
 import { useCookie } from "@/hooks";
 
