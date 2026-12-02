@@ -46,6 +46,31 @@ function WindowRevealer() {
   return null;
 }
 
+function PreventExternalFileDrop() {
+  useEffect(() => {
+    const handleDragOver = (e: DragEvent) => {
+      if (e.defaultPrevented || !e.dataTransfer?.types.includes("Files")) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "none";
+    };
+
+    const handleDrop = (e: DragEvent) => {
+      if (e.defaultPrevented || !e.dataTransfer?.types.includes("Files")) return;
+      e.preventDefault();
+    };
+
+    window.addEventListener("dragover", handleDragOver);
+    window.addEventListener("drop", handleDrop);
+
+    return () => {
+      window.removeEventListener("dragover", handleDragOver);
+      window.removeEventListener("drop", handleDrop);
+    };
+  }, []);
+
+  return null;
+}
+
 const root = document.getElementById("root");
 
 if (!root) {
@@ -61,6 +86,7 @@ createRoot(root).render(
             <RouterProvider router={router} />
             <WindowChrome />
             <WindowRevealer />
+            <PreventExternalFileDrop />
           </AccessibilityProvider>
         </DensityProvider>
       </ThemeProvider>
