@@ -21,7 +21,7 @@ Built with React, TypeScript, Tailwind CSS, Vite, and Tauri.
 
 ### Environment Variables
 
-- `VITE_ESCRUTA_CORE_URL`: Core API URL (defaults to `http://localhost:8080`).
+- `VITE_ESCRUTA_CORE_URL`: Core API URL (defaults to `http://localhost:8787`).
 
 > [!NOTE]
 > It can be set using a `.env` file in the app root directory.
