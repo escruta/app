@@ -16,7 +16,7 @@ tauri-build = { version = "2", features = [] }
 os_info = "3"
 tauri = { version = "2", features = [] }
 tauri-plugin-clipboard-manager = "2.5.0"
-tauri-plugin-http = "2.8.3"
+tauri-plugin-http = { version = "2.8.3", features = ["gzip", "brotli", "deflate"] }
 tauri-plugin-opener = "2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
