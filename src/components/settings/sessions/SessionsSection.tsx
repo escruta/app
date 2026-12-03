@@ -1,4 +1,6 @@
-import { DevicesIcon } from "@/components/icons";
+import { useState } from "react";
+
+import { DevicesIcon, RestartIcon } from "@/components/icons";
 import { Alert, Button, Spinner } from "@/components/ui";
 import { useFetch } from "@/hooks";
 import type { Session } from "@/interfaces";
@@ -51,13 +53,24 @@ function formatTimestamp(value: string | null): string {
   return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-function SessionRow({ session, onRevoked }: { session: Session; onRevoked: () => void }) {
+function SessionRow({
+  session,
+  onRevoked,
+  onError,
+}: {
+  session: Session;
+  onRevoked: () => void;
+  onError: (message: string) => void;
+}) {
   const { loading: isRevoking, refetch: revokeSession } = useFetch<void>(
     session.sessionId ? `/sessions/${session.sessionId}` : "",
     {
       method: "DELETE",
       onSuccess: () => onRevoked(),
-      onError: (error) => console.error("Error revoking session:", error.message),
+      onError: (error) => {
+        console.error("Error revoking session:", error.message);
+        onError(error.message || "We couldn't revoke this session.");
+      },
     },
     false,
   );
@@ -104,6 +117,8 @@ function SessionRow({ session, onRevoked }: { session: Session; onRevoked: () =>
 }
 
 export function SessionsSection() {
+  const [actionError, setActionError] = useState<string | null>(null);
+
   const {
     data: sessions,
     loading,
@@ -117,8 +132,14 @@ export function SessionsSection() {
     "/sessions",
     {
       method: "DELETE",
-      onSuccess: () => refetch(true, false),
-      onError: (fetchError) => console.error("Error revoking sessions:", fetchError.message),
+      onSuccess: () => {
+        setActionError(null);
+        void refetch(true, false);
+      },
+      onError: (fetchError) => {
+        console.error("Error revoking sessions:", fetchError.message);
+        setActionError(fetchError.message || "We couldn't sign out your other sessions.");
+      },
     },
     false,
   );
@@ -131,12 +152,27 @@ export function SessionsSection() {
       description="Devices and browsers currently signed in to your account. Revoke any session you don't recognize."
       className="gap-6"
     >
+      {actionError && (
+        <div onClick={() => setActionError(null)} className="cursor-pointer">
+          <Alert variant="danger" message={actionError} />
+        </div>
+      )}
       {loading ? (
         <div className="flex items-center justify-center py-10">
           <Spinner aria-label="Loading sessions" />
         </div>
       ) : error ? (
-        <Alert variant="danger" message={error.message || "We couldn't load your sessions."} />
+        <div className="flex flex-col items-start gap-3">
+          <Alert variant="danger" message={error.message || "We couldn't load your sessions."} />
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<RestartIcon className="size-4" />}
+            onClick={() => void refetch(true, true)}
+          >
+            Try again
+          </Button>
+        </div>
       ) : !sessions || sessions.length === 0 ? (
         <div className="rounded-xs border border-dashed border-gray-300 bg-gray-50/60 px-6 py-8 text-center dark:border-gray-700 dark:bg-gray-900/30">
           <p className="text-sm text-gray-500 dark:text-gray-400">No active sessions found.</p>
@@ -149,7 +185,11 @@ export function SessionsSection() {
                 <SessionRow
                   key={session.sessionId ?? `session-${index}`}
                   session={session}
-                  onRevoked={() => refetch(true, false)}
+                  onRevoked={() => {
+                    setActionError(null);
+                    void refetch(true, false);
+                  }}
+                  onError={setActionError}
                 />
               ))}
             </div>

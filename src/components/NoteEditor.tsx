@@ -1,7 +1,6 @@
-import { lazy } from "react";
-import { useEffect, useState } from "react";
+import { lazy, useCallback, useEffect, useRef, useState } from "react";
 
-import { DeleteIcon, DotsVerticalIcon } from "@/components/icons";
+import { DeleteIcon, DotsVerticalIcon, RestartIcon } from "@/components/icons";
 import {
   Alert,
   Button,
@@ -28,13 +27,7 @@ interface NoteEditorProps {
   className?: string;
 }
 
-export function NoteEditor({
-  note,
-  handleCloseNote,
-  className,
-  onNoteDeleted,
-  onNoteUpdated,
-}: NoteEditorProps) {
+export function NoteEditor({ note, className, onNoteDeleted, onNoteUpdated }: NoteEditorProps) {
   const {
     data: fullNote,
     loading,
@@ -46,24 +39,35 @@ export function NoteEditor({
   const [content, setContent] = useState<string>("");
   const [originalContent, setOriginalContent] = useState<string>("");
   const [isSaving, setIsSaving] = useState<boolean>(false);
-  const [currentNoteId, setCurrentNoteId] = useState<string>(note.id);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (note.id !== currentNoteId) {
-      setContent("");
-      setOriginalContent("");
-      setCurrentNoteId(note.id);
-    }
-  }, [note.id, currentNoteId]);
+  const hydratedNoteIdRef = useRef<string | null>(null);
+  const savingSnapshotRef = useRef<string>("");
 
   useEffect(() => {
-    if (fullNote?.content !== undefined) {
+    setNewTitle(note.title);
+  }, [note.title]);
+
+  useEffect(() => {
+    hydratedNoteIdRef.current = null;
+    setContent("");
+    setOriginalContent("");
+    setIsSaving(false);
+    setSaveError(null);
+  }, [note.id]);
+
+  useEffect(() => {
+    if (fullNote && fullNote.id === note.id && hydratedNoteIdRef.current !== note.id) {
+      hydratedNoteIdRef.current = note.id;
       const noteContent = fullNote.content || "";
       setContent(noteContent);
       setOriginalContent(noteContent);
+      if (fullNote.title) {
+        setNewTitle(fullNote.title);
+      }
     }
-  }, [fullNote?.content]);
+  }, [fullNote, note.id]);
 
   const { loading: updatingNote, refetch: updateNote } = useFetch<Note>(
     `/notes`,
@@ -71,17 +75,22 @@ export function NoteEditor({
       method: "PUT",
       data: {
         id: note.id,
-        title: newTitle,
-        content: fullNote?.content || null,
+        title: newTitle.trim(),
       },
       onSuccess: (updatedNote) => {
-        useFetch.clearCache();
-        note.title = newTitle;
-        setNewTitle(note.title);
-        if (updatedNote && onNoteUpdated) onNoteUpdated(updatedNote);
+        useFetch.clearCache(`/notes/${note.id}`);
+        useFetch.clearCache(`/notes?notebookId=${note.notebookId}`);
+        const savedTitle = updatedNote?.title?.trim() || newTitle.trim();
+        setNewTitle(savedTitle);
+        setSaveError(null);
+        if (updatedNote && onNoteUpdated) {
+          onNoteUpdated(updatedNote);
+        }
       },
-      onError: (error) => {
-        console.error("Error updating note:", error.message);
+      onError: (err) => {
+        console.error("Error updating note:", err.message);
+        setNewTitle(note.title);
+        setSaveError("Couldn't save title");
       },
     },
     false,
@@ -93,49 +102,62 @@ export function NoteEditor({
       method: "PUT",
       data: {
         id: note.id,
-        content: content,
+        content,
       },
       onSuccess: () => {
-        useFetch.clearCache();
+        useFetch.clearCache(`/notes/${note.id}`);
         setIsSaving(false);
-        setOriginalContent(content);
-        refetchNote(true, false);
+        setSaveError(null);
+        setOriginalContent(savingSnapshotRef.current);
       },
-      onError: (error) => {
-        console.error("Error saving note content:", error.message);
+      onError: (err) => {
+        console.error("Error saving note content:", err.message);
         setIsSaving(false);
+        setSaveError(err.message || "Couldn't save changes");
       },
     },
     false,
   );
 
+  const triggerSaveContent = useCallback(() => {
+    savingSnapshotRef.current = content;
+    setIsSaving(true);
+    setSaveError(null);
+    void saveNoteContent(true, false);
+  }, [content, saveNoteContent]);
+
   useEffect(() => {
-    if (content === originalContent || !fullNote || isSaving) return;
+    if (content === originalContent || !fullNote || isSaving || saveError) return;
 
     const timeoutId = setTimeout(() => {
-      setIsSaving(true);
-      saveNoteContent(false, false);
+      triggerSaveContent();
     }, 1000);
 
     return () => clearTimeout(timeoutId);
-  }, [content, originalContent, fullNote, isSaving, saveNoteContent]);
+  }, [content, originalContent, fullNote, isSaving, saveError, triggerSaveContent]);
+
+  const handleContentChange = useCallback((nextContent: string) => {
+    setSaveError(null);
+    setContent(nextContent);
+  }, []);
 
   const {
     loading: deletingNote,
     error: deleteError,
+    clearError: clearDeleteError,
     refetch: deleteNote,
   } = useFetch<Note>(
     `/notes/${note.id}`,
     {
       method: "DELETE",
       onSuccess: () => {
-        useFetch.clearCache();
+        useFetch.clearCache(`/notes/${note.id}`);
+        useFetch.clearCache(`/notes?notebookId=${note.notebookId}`);
         setIsDeleteModalOpen(false);
         onNoteDeleted();
-        handleCloseNote();
       },
-      onError: (error) => {
-        console.error("Error deleting note:", error.message);
+      onError: (err) => {
+        console.error("Error deleting note:", err.message);
       },
     },
     false,
@@ -144,6 +166,17 @@ export function NoteEditor({
   const handleTitleKeyDown = useShortcut("dialog-confirm", (event) => {
     (event.currentTarget as HTMLInputElement).blur();
   });
+
+  const handleTitleBlur = () => {
+    const trimmed = newTitle.trim();
+    if (!trimmed) {
+      setNewTitle(note.title);
+      return;
+    }
+    if (trimmed !== note.title) {
+      void updateNote(true);
+    }
+  };
 
   return (
     <>
@@ -162,25 +195,35 @@ export function NoteEditor({
               )}
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              onBlur={() => {
-                if (newTitle.trim() && newTitle !== note.title) {
-                  updateNote();
-                }
-              }}
+              onBlur={handleTitleBlur}
               onKeyDown={handleTitleKeyDown}
               disabled={updatingNote}
               placeholder="Give your note a title..."
             />
           </div>
           <div className="flex items-center gap-1">
-            {(isSaving || content !== originalContent) && (
-              <Tooltip
-                text="Saving..."
-                position="top"
-                className="flex items-center justify-center text-gray-600 dark:text-gray-400"
-              >
-                <Spinner />
+            {saveError ? (
+              <Tooltip text={`${saveError} — click to retry`} position="bottom">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={triggerSaveContent}
+                  icon={<RestartIcon className="size-3.5" />}
+                  className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+                >
+                  Retry save
+                </Button>
               </Tooltip>
+            ) : (
+              (isSaving || content !== originalContent) && (
+                <Tooltip
+                  text="Saving..."
+                  position="top"
+                  className="flex items-center justify-center text-gray-600 dark:text-gray-400"
+                >
+                  <Spinner />
+                </Tooltip>
+              )
             )}
             <Menu>
               <MenuTrigger>
@@ -196,7 +239,10 @@ export function NoteEditor({
                   icon={<DeleteIcon />}
                   label="Delete note"
                   variant="danger"
-                  onClick={() => setIsDeleteModalOpen(true)}
+                  onClick={() => {
+                    clearDeleteError();
+                    setIsDeleteModalOpen(true);
+                  }}
                 />
               </MenuContent>
             </Menu>
@@ -209,15 +255,24 @@ export function NoteEditor({
           </div>
         )}
         {error && (
-          <div className="p-4">
+          <div className="flex flex-col items-start gap-3 p-4">
             <Alert variant="danger" message={`We couldn't load this note: ${error.message}`} />
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<RestartIcon className="h-4 w-4" />}
+              onClick={() => void refetchNote(true)}
+            >
+              Try again
+            </Button>
           </div>
         )}
         {fullNote && !loading && !error && (
           <div className="flex flex-1 flex-col overflow-hidden">
             <Editor
+              key={fullNote.id}
               initialContent={fullNote.content || ""}
-              onContentChange={setContent}
+              onContentChange={handleContentChange}
               placeholder="Write your note content here..."
               autoFocus
             />
@@ -227,11 +282,24 @@ export function NoteEditor({
 
       <Modal
         isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
+        onClose={() => {
+          if (deletingNote) return;
+          setIsDeleteModalOpen(false);
+          clearDeleteError();
+        }}
+        closeOnOutsideClick={!deletingNote}
+        closeOnEscape={!deletingNote}
         title="Delete note"
         actions={
           <>
-            <Button variant="secondary" onClick={() => setIsDeleteModalOpen(false)}>
+            <Button
+              variant="secondary"
+              disabled={deletingNote}
+              onClick={() => {
+                setIsDeleteModalOpen(false);
+                clearDeleteError();
+              }}
+            >
               Cancel
             </Button>
             <Button

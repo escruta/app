@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 
 import { TOOL_DEFINITIONS, isLegacyToolTabRef } from "@/components/tools/toolConfig";
 import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
-import { useFetch, useAuth, useCookie, useRealtimeEvent } from "@/hooks";
 import type {
   GenerationJob,
   GenerationOptions,
@@ -12,6 +11,11 @@ import type {
   Token,
 } from "@/interfaces";
 import { appFetch } from "@/lib/http";
+
+import { useAuth } from "./useAuth";
+import { useCookie } from "./useCookie";
+import { useFetch } from "./useFetch";
+import { useRealtimeEvent, useRealtimeReconnect } from "./useRealtimeEvent";
 
 interface JobStartedResponse {
   jobId: string;
@@ -146,10 +150,13 @@ export function useToolGenerations(notebookId: string) {
   const [jobs, setJobs] = useState<GenerationJob[]>([]);
   const [startingTypes, setStartingTypes] = useState<Partial<Record<JobType, boolean>>>({});
   const [error, setError] = useState<string | null>(null);
+  const jobsRef = useRef<GenerationJob[]>([]);
+  jobsRef.current = jobs;
 
   const {
     data: fetchedJobs,
     loading: isFetching,
+    error: fetchError,
     refetch: refetchJobs,
   } = useFetch<GenerationJob[]>(
     `/notebooks/${notebookId}/tools/jobs`,
@@ -165,6 +172,12 @@ export function useToolGenerations(notebookId: string) {
       setJobs(fetchedJobs);
     }
   }, [fetchedJobs]);
+
+  useRealtimeReconnect(() => {
+    if (jobsRef.current.some((j) => j.status === "PENDING" || j.status === "PROCESSING")) {
+      void refetchJobs(true, false);
+    }
+  });
 
   const upsertJob = useCallback((incoming: GenerationJob) => {
     setJobs((prev) => {
@@ -244,16 +257,22 @@ export function useToolGenerations(notebookId: string) {
       }
 
       setError(null);
-      const updated = await callToolsApi<GenerationJob>(
-        `/notebooks/${notebookId}/tools/jobs/${jobId}/retry`,
-        bearerToken,
-        {
-          method: "POST",
-          body: options ?? undefined,
-        },
-      );
-      upsertJob(updated);
-      return updated;
+      try {
+        const updated = await callToolsApi<GenerationJob>(
+          `/notebooks/${notebookId}/tools/jobs/${jobId}/retry`,
+          bearerToken,
+          {
+            method: "POST",
+            body: options ?? undefined,
+          },
+        );
+        upsertJob(updated);
+        return updated;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to retry generation";
+        setError(message);
+        throw err;
+      }
     },
     [bearerToken, notebookId, upsertJob],
   );
@@ -290,6 +309,7 @@ export function useToolGenerations(notebookId: string) {
   return {
     jobs,
     isLoading: isFetching && jobs.length === 0,
+    fetchError,
     startingTypes,
     error,
     clearError: () => setError(null),
@@ -297,7 +317,7 @@ export function useToolGenerations(notebookId: string) {
     retryGeneration,
     renameGeneration,
     deleteGeneration,
-    refetch: () => refetchJobs(true, false),
+    refetch: (showLoading = false) => refetchJobs(true, showLoading),
   };
 }
 
@@ -329,10 +349,19 @@ export function useGenerationJob(
   const [isDeleted, setIsDeleted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isMutating, setIsMutating] = useState(false);
+  const jobRef = useRef<GenerationJob | null>(null);
+  jobRef.current = job;
+
+  useEffect(() => {
+    setJob(null);
+    setIsDeleted(false);
+    setError(null);
+  }, [notebookId, jobIdOrType]);
 
   const {
     data: fetchedJob,
     loading: isCheckingJob,
+    error: fetchError,
     refetch: refetchJob,
   } = useFetch<GenerationJob>(endpoint, { skipCache: true }, Boolean(notebookId && jobIdOrType));
 
@@ -340,6 +369,11 @@ export function useGenerationJob(
     if (fetchedJob) {
       setJob(fetchedJob);
       setIsDeleted(false);
+      if (fetchedJob.status === "FAILED") {
+        setError(fetchedJob.errorMessage || "Generation failed");
+      } else {
+        setError(null);
+      }
     }
   }, [fetchedJob]);
 
@@ -351,22 +385,25 @@ export function useGenerationJob(
       if (activeJobId && event.jobId !== activeJobId) return;
       if (isLegacy && event.type && event.type !== jobIdOrType) return;
 
-      setJob((prev) => {
-        const merged = mergeJobFromEvent(prev, event, notebookId);
-        if (merged) {
-          callbacksRef.current.onUpdated?.(merged);
-          if (merged.status === "COMPLETED") {
-            callbacksRef.current.onCompleted?.(merged);
-          } else if (merged.status === "FAILED") {
-            setError(merged.errorMessage || "Generation failed");
-            callbacksRef.current.onFailed?.(merged);
-          }
+      const merged = mergeJobFromEvent(jobRef.current, event, notebookId);
+      if (!merged) return;
+
+      jobRef.current = merged;
+      setJob(merged);
+
+      if (merged.status === "FAILED") {
+        setError(merged.errorMessage || "Generation failed");
+        callbacksRef.current.onFailed?.(merged);
+      } else {
+        setError(null);
+        if (merged.status === "COMPLETED") {
+          callbacksRef.current.onCompleted?.(merged);
         }
-        return merged;
-      });
+      }
+      callbacksRef.current.onUpdated?.(merged);
 
       if (event.status === "COMPLETED" && !event.result) {
-        refetchJob(true, false);
+        void refetchJob(true, false);
       }
     },
     [notebookId, activeJobId, isLegacy, jobIdOrType, refetchJob],
@@ -385,6 +422,13 @@ export function useGenerationJob(
 
   useRealtimeEvent("tool.updated", handleToolUpdated);
   useRealtimeEvent("tool.deleted", handleToolDeleted);
+
+  useRealtimeReconnect(() => {
+    const current = jobRef.current;
+    if (current && (current.status === "PENDING" || current.status === "PROCESSING")) {
+      void refetchJob(true, false);
+    }
+  });
 
   const retryGeneration = useCallback(
     async (overrideOptions?: GenerationOptions | null): Promise<GenerationJob | null> => {
@@ -488,11 +532,12 @@ export function useGenerationJob(
     isCompleted,
     isFailed,
     error,
+    fetchError,
     result: job?.result ?? null,
     retryGeneration,
     createNewGeneration,
     renameGeneration,
     deleteGeneration,
-    refetch: () => refetchJob(true, false),
+    refetch: (showLoading = true) => refetchJob(true, showLoading),
   };
 }

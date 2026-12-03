@@ -1,5 +1,5 @@
 import { AddIcon, FolderIcon } from "@/components/icons";
-import { Button, Modal, Spinner, TextField } from "@/components/ui";
+import { Alert, Button, Modal, Spinner, TextField } from "@/components/ui";
 import type { Folder } from "@/interfaces";
 
 interface CreateNotebookModalProps {
@@ -26,7 +26,11 @@ export function CreateNotebookModal({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => {
+        if (!creating) onClose();
+      }}
+      closeOnOutsideClick={!creating}
+      closeOnEscape={!creating}
       title="New notebook"
       onSubmit={() => {
         if (title.trim() && !creating) onCreate();
@@ -84,6 +88,7 @@ interface FolderModalProps {
   title: string;
   onTitleChange: (value: string) => void;
   saving: boolean;
+  error?: { message: string } | null;
   onClose: () => void;
   onSave: () => void;
 }
@@ -94,13 +99,18 @@ export function FolderModal({
   title,
   onTitleChange,
   saving,
+  error,
   onClose,
   onSave,
 }: FolderModalProps) {
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => {
+        if (!saving) onClose();
+      }}
+      closeOnOutsideClick={!saving}
+      closeOnEscape={!saving}
       title={isEditing ? "Rename folder" : "New folder"}
       onSubmit={() => {
         if (title.trim() && !saving) onSave();
@@ -134,6 +144,12 @@ export function FolderModal({
           placeholder="e.g., Ideas, Thesis, Travel…"
           autoFocus
         />
+        {error && (
+          <Alert
+            variant="danger"
+            message={error.message || "Something went wrong while saving the folder."}
+          />
+        )}
       </div>
     </Modal>
   );
@@ -142,6 +158,7 @@ export function FolderModal({
 interface DeleteFolderModalProps {
   folder: Folder | null;
   deleting: boolean;
+  error?: { message: string } | null;
   onClose: () => void;
   onConfirm: () => void;
 }
@@ -149,13 +166,18 @@ interface DeleteFolderModalProps {
 export function DeleteFolderModal({
   folder,
   deleting,
+  error,
   onClose,
   onConfirm,
 }: DeleteFolderModalProps) {
   return (
     <Modal
       isOpen={Boolean(folder)}
-      onClose={onClose}
+      onClose={() => {
+        if (!deleting) onClose();
+      }}
+      closeOnOutsideClick={!deleting}
+      closeOnEscape={!deleting}
       title="Delete folder"
       actions={
         <>
@@ -175,10 +197,18 @@ export function DeleteFolderModal({
         </>
       }
     >
-      <p className="text-gray-600 dark:text-gray-300">
-        You're about to delete <span className="font-semibold">{folder?.title}</span>. This can't be
-        undone, any notebooks inside will stay in your library, just moved out of the folder.
-      </p>
+      <div className="space-y-4">
+        <p className="text-gray-600 dark:text-gray-300">
+          You're about to delete <span className="font-semibold">{folder?.title}</span>. This can't
+          be undone, any notebooks inside will stay in your library, just moved out of the folder.
+        </p>
+        {error && (
+          <Alert
+            variant="danger"
+            message={error.message || "Something went wrong while deleting the folder."}
+          />
+        )}
+      </div>
     </Modal>
   );
 }

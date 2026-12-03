@@ -34,7 +34,7 @@ import {
   MenuItem,
   ViewerFrame,
 } from "@/components/ui";
-import { useFetch, useRealtimeEvent, useAccessibility } from "@/hooks";
+import { useFetch, useRealtimeEvent, useRealtimeReconnect, useAccessibility } from "@/hooks";
 import type { Source } from "@/interfaces";
 import { writeClipboardText } from "@/lib/clipboard";
 import { getHttpErrorMessage } from "@/lib/utils";
@@ -596,13 +596,15 @@ interface SourceViewerProps {
 export const SourceViewer = memo(function SourceViewer({
   notebookId,
   source,
-  handleCloseSource,
   onSourceDelete,
   isActive = true,
   className,
 }: SourceViewerProps) {
   const [summaryGenerateError, setSummaryGenerateError] = useState<FetchError | null>(null);
+  const [summaryDeleteError, setSummaryDeleteError] = useState<FetchError | null>(null);
   const [isSummaryGenerating, setIsSummaryGenerating] = useState(false);
+  const isSummaryGeneratingRef = useRef(false);
+  isSummaryGeneratingRef.current = isSummaryGenerating;
 
   const {
     data: fullSource,
@@ -623,6 +625,7 @@ export const SourceViewer = memo(function SourceViewer({
   const {
     loading: deletingSource,
     error: deleteError,
+    clearError: clearDeleteError,
     refetch: deleteSource,
   } = useFetch<Source>(
     `notebooks/${notebookId}/sources/${source.id}`,
@@ -631,7 +634,6 @@ export const SourceViewer = memo(function SourceViewer({
       onSuccess: () => {
         setIsDeleteModalOpen(false);
         onSourceDelete();
-        handleCloseSource();
       },
       onError: (error) => {
         console.error("Error deleting source:", error.message);
@@ -643,6 +645,7 @@ export const SourceViewer = memo(function SourceViewer({
   const {
     data: sourceSummaryData,
     loading: isSummaryLoading,
+    error: summaryFetchError,
     refetch: refetchSummary,
   } = useFetch<{ summary: string }>(
     `notebooks/${notebookId}/sources/${source.id}/summary`,
@@ -658,18 +661,56 @@ export const SourceViewer = memo(function SourceViewer({
   const sourceSummary = sourceSummaryData?.summary;
 
   const handleSourceUpdated = useCallback(
-    (event: { notebookId?: string; sourceId?: string; status?: string }) => {
+    async (event: {
+      notebookId?: string;
+      sourceId?: string;
+      status?: string;
+      summary?: string;
+      error?: string;
+    }) => {
       if (event?.sourceId !== source.id) return;
-      setIsSummaryGenerating(false);
+
+      const summaryFailed =
+        Boolean(event.error?.trim()) || (isSummaryGeneratingRef.current && !event.summary?.trim());
+
+      if (summaryFailed) {
+        setIsSummaryGenerating(false);
+        const message =
+          event.error?.trim() || "We couldn't generate the summary. Please try again.";
+        setSummaryGenerateError(
+          Object.assign(new Error(message), { status: 500, message }) as FetchError,
+        );
+        if (event.status === "FAILED") {
+          void refetchSource(true, false);
+        }
+        return;
+      }
+
       setSummaryGenerateError(null);
+      setSummaryDeleteError(null);
       useFetch.clearCache(`notebooks/${notebookId}/sources/${source.id}/summary`);
-      refetchSummary(true);
-      refetchSource(true);
+      const result = await refetchSummary(true);
+      setIsSummaryGenerating(false);
+      if (!result.ok && result.error) {
+        setSummaryGenerateError(result.error);
+      }
+      void refetchSource(true, false);
     },
     [source.id, notebookId, refetchSummary, refetchSource],
   );
 
   useRealtimeEvent("source.updated", handleSourceUpdated);
+
+  useRealtimeReconnect(() => {
+    if (!isSummaryGeneratingRef.current) return;
+    useFetch.clearCache(`notebooks/${notebookId}/sources/${source.id}/summary`);
+    void refetchSummary(true, false).then((result) => {
+      if (result.ok && result.data?.summary?.trim()) {
+        setIsSummaryGenerating(false);
+        setSummaryGenerateError(null);
+      }
+    });
+  });
 
   const { loading: isRegeneratingSummary, refetch: regenerateSummary } = useFetch<{
     summary: string;
@@ -679,14 +720,13 @@ export const SourceViewer = memo(function SourceViewer({
       method: "POST",
       onSuccess: () => {
         setSummaryGenerateError(null);
+        setSummaryDeleteError(null);
         setIsSummaryGenerating(true);
         useFetch.clearCache(`notebooks/${notebookId}/sources/${source.id}/summary`);
       },
       onError: (error) => {
         console.error("Error regenerating source summary:", error.message);
         setIsSummaryGenerating(false);
-        useFetch.clearCache(`notebooks/${notebookId}/sources/${source.id}/summary`);
-        refetchSummary(true);
         setSummaryGenerateError(error);
       },
     },
@@ -698,18 +738,39 @@ export const SourceViewer = memo(function SourceViewer({
     {
       method: "DELETE",
       onSuccess: () => {
-        refetchSummary(true);
+        setSummaryDeleteError(null);
+        useFetch.clearCache(`notebooks/${notebookId}/sources/${source.id}/summary`);
+        void refetchSummary(true);
       },
       onError: (error) => {
         console.error("Error deleting source summary:", error.message);
+        setSummaryDeleteError(error);
       },
     },
     false,
   );
 
+  const handleRegenerateSummary = useCallback(() => {
+    setSummaryGenerateError(null);
+    setSummaryDeleteError(null);
+    void regenerateSummary(true);
+  }, [regenerateSummary]);
+
+  const handleDeleteSummary = useCallback(() => {
+    setSummaryDeleteError(null);
+    void deleteSummary(true);
+  }, [deleteSummary]);
+
   useEffect(() => {
-    refetchSummary(true);
-  }, [source.id]);
+    setSummaryGenerateError(null);
+    setSummaryDeleteError(null);
+    setIsSummaryGenerating(false);
+    void refetchSummary(true);
+  }, [source.id, refetchSummary]);
+
+  const isSummaryBusy =
+    isSummaryLoading || isRegeneratingSummary || isSummaryGenerating || isDeletingSummary;
+  const activeSummaryError = summaryGenerateError ?? summaryFetchError;
 
   return (
     <>
@@ -770,8 +831,16 @@ export const SourceViewer = memo(function SourceViewer({
           </div>
         )}
         {error && (
-          <div className="p-4">
+          <div className="flex flex-col items-start gap-3 p-4">
             <Alert variant="danger" message={`We couldn't load this source: ${error.message}`} />
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<RestartIcon className="h-4 w-4" />}
+              onClick={() => void refetchSource(true)}
+            >
+              Try again
+            </Button>
           </div>
         )}
         {fullSource && !loading && !error && (
@@ -784,7 +853,7 @@ export const SourceViewer = memo(function SourceViewer({
                       Summary of this source
                     </h3>
                     <div className="flex gap-2">
-                      {sourceSummary && (
+                      {sourceSummary && !isSummaryBusy && !activeSummaryError && (
                         <Menu>
                           <MenuTrigger>
                             <IconButton
@@ -803,42 +872,40 @@ export const SourceViewer = memo(function SourceViewer({
                                   console.warn("Clipboard write failed:", err);
                                 });
                               }}
-                              disabled={
-                                isSummaryLoading || isRegeneratingSummary || isSummaryGenerating
-                              }
+                              disabled={isSummaryBusy}
                             />
                             <MenuItem
-                              icon={
-                                isRegeneratingSummary || isSummaryGenerating ? (
-                                  <Spinner size={16} />
-                                ) : (
-                                  <RestartIcon />
-                                )
-                              }
+                              icon={<RestartIcon />}
                               label="Regenerate summary"
-                              onClick={regenerateSummary}
-                              disabled={isRegeneratingSummary || isSummaryGenerating}
+                              onClick={handleRegenerateSummary}
+                              disabled={isSummaryBusy}
                             />
                             <MenuItem
                               icon={<DeleteIcon />}
                               label="Delete summary"
                               variant="danger"
-                              onClick={deleteSummary}
-                              disabled={
-                                isDeletingSummary || isSummaryLoading || isRegeneratingSummary
-                              }
+                              onClick={handleDeleteSummary}
+                              disabled={isSummaryBusy}
                             />
                           </MenuContent>
                         </Menu>
                       )}
                     </div>
                   </div>
+                  {summaryDeleteError && (
+                    <div className="mb-3">
+                      <Alert
+                        message={getHttpErrorMessage(summaryDeleteError.status)}
+                        variant="danger"
+                      />
+                    </div>
+                  )}
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                       key={
-                        isSummaryLoading || isRegeneratingSummary || isSummaryGenerating
+                        isSummaryBusy
                           ? "loading"
-                          : summaryGenerateError
+                          : activeSummaryError
                             ? "generateError"
                             : sourceSummary?.trim()
                               ? "summary"
@@ -853,22 +920,26 @@ export const SourceViewer = memo(function SourceViewer({
                           : { duration: 0.15, ease: "easeInOut" }
                       }
                     >
-                      {isSummaryLoading || isRegeneratingSummary || isSummaryGenerating ? (
+                      {isSummaryBusy ? (
                         <Skeleton lines={6} />
-                      ) : summaryGenerateError ? (
-                        <div className="flex flex-col gap-3">
+                      ) : activeSummaryError ? (
+                        <div className="flex flex-col items-start gap-3">
                           <Alert
-                            message={getHttpErrorMessage(summaryGenerateError.status)}
+                            message={getHttpErrorMessage(activeSummaryError.status)}
                             variant="danger"
                           />
                           <Button
-                            onClick={regenerateSummary}
-                            disabled={isRegeneratingSummary || isSummaryGenerating}
+                            onClick={
+                              summaryGenerateError
+                                ? handleRegenerateSummary
+                                : () => void refetchSummary(true)
+                            }
+                            disabled={isSummaryBusy}
                             variant="ghost"
                             size="sm"
                             icon={<RestartIcon className="h-4 w-4" />}
                           >
-                            Regenerate summary
+                            {summaryGenerateError ? "Regenerate summary" : "Try again"}
                           </Button>
                         </div>
                       ) : sourceSummary?.trim() ? (
@@ -879,7 +950,7 @@ export const SourceViewer = memo(function SourceViewer({
                           />
                         </div>
                       ) : (
-                        <Button onClick={regenerateSummary} icon={<StarsIcon />}>
+                        <Button onClick={handleRegenerateSummary} icon={<StarsIcon />}>
                           Generate summary
                         </Button>
                       )}
@@ -897,11 +968,20 @@ export const SourceViewer = memo(function SourceViewer({
                         scrollContainerRef={scrollContainerRef}
                         isActive={isActive}
                       />
-                    ) : (
+                    ) : fullSource.status === "PENDING" ? (
                       <Skeleton
                         lines={10}
                         className="[&>div]:bg-gray-200! dark:[&>div]:bg-gray-800!"
                       />
+                    ) : fullSource.status === "FAILED" ? (
+                      <Alert
+                        variant="danger"
+                        message="We couldn't extract readable content from this source."
+                      />
+                    ) : (
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        No readable content is available for this source.
+                      </p>
                     )}
                   </div>
                 </div>
@@ -913,11 +993,24 @@ export const SourceViewer = memo(function SourceViewer({
 
       <Modal
         isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
+        onClose={() => {
+          if (deletingSource) return;
+          setIsDeleteModalOpen(false);
+          clearDeleteError();
+        }}
+        closeOnOutsideClick={!deletingSource}
+        closeOnEscape={!deletingSource}
         title="Delete source"
         actions={
           <>
-            <Button variant="secondary" onClick={() => setIsDeleteModalOpen(false)}>
+            <Button
+              variant="secondary"
+              disabled={deletingSource}
+              onClick={() => {
+                setIsDeleteModalOpen(false);
+                clearDeleteError();
+              }}
+            >
               Cancel
             </Button>
             <Button

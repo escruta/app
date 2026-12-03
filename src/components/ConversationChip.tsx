@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { DeleteIcon, DotsVerticalIcon, EditIcon } from "@/components/icons";
 import {
+  Alert,
   Button,
   IconButton,
   Menu,
@@ -69,7 +70,12 @@ export function ConversationChip({
     setDisplayTitle(conversation.title);
   }, [conversation.title]);
 
-  const { loading: isRenaming, refetch: renameConversation } = useFetch<Conversation>(
+  const {
+    loading: isRenaming,
+    error: renameError,
+    clearError: clearRenameError,
+    refetch: renameConversation,
+  } = useFetch<Conversation>(
     `notebooks/${notebookId}/conversations/${conversation.id}`,
     {
       method: "PATCH",
@@ -91,7 +97,12 @@ export function ConversationChip({
     false,
   );
 
-  const { loading: isDeleting, refetch: deleteConversation } = useFetch<void>(
+  const {
+    loading: isDeleting,
+    error: deleteError,
+    clearError: clearDeleteError,
+    refetch: deleteConversation,
+  } = useFetch<void>(
     `notebooks/${notebookId}/conversations/${conversation.id}`,
     {
       method: "DELETE",
@@ -112,6 +123,7 @@ export function ConversationChip({
 
   function handleOpenRenameModal() {
     setNewTitle(displayTitle);
+    clearRenameError();
     setIsRenameModalOpen(true);
   }
 
@@ -207,7 +219,10 @@ export function ConversationChip({
                 icon={<DeleteIcon className="size-4" />}
                 label="Delete conversation"
                 variant="danger"
-                onClick={() => setIsDeleteModalOpen(true)}
+                onClick={() => {
+                  clearDeleteError();
+                  setIsDeleteModalOpen(true);
+                }}
               />
             </MenuContent>
           </Menu>
@@ -217,12 +232,16 @@ export function ConversationChip({
       <Modal
         isOpen={isRenameModalOpen}
         onClose={() => {
+          if (isRenaming) return;
           setIsRenameModalOpen(false);
           setNewTitle(displayTitle);
+          clearRenameError();
         }}
+        closeOnOutsideClick={!isRenaming}
+        closeOnEscape={!isRenaming}
         title="Rename conversation"
         onSubmit={() => {
-          if (newTitle.trim() && !isRenaming) handleRenameConversation();
+          if (newTitle.trim() && !isRenaming) void handleRenameConversation();
         }}
         actions={
           <>
@@ -231,6 +250,7 @@ export function ConversationChip({
               onClick={() => {
                 setIsRenameModalOpen(false);
                 setNewTitle(displayTitle);
+                clearRenameError();
               }}
               disabled={isRenaming}
             >
@@ -247,33 +267,50 @@ export function ConversationChip({
           </>
         }
       >
-        <TextField
-          id={`conversation-rename-${conversation.id}`}
-          label="Name your conversation"
-          value={newTitle}
-          onChange={(e) => setNewTitle(e.target.value)}
-          placeholder="Give your conversation a title..."
-          autoFocus
-        />
+        <div className="space-y-3">
+          <TextField
+            id={`conversation-rename-${conversation.id}`}
+            label="Name your conversation"
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            placeholder="Give your conversation a title..."
+            autoFocus
+          />
+          {renameError && (
+            <Alert
+              variant="danger"
+              message={renameError.message || "We couldn't rename this conversation."}
+            />
+          )}
+        </div>
       </Modal>
 
       {isDeleteModalOpen && (
         <Modal
           isOpen={isDeleteModalOpen}
-          onClose={() => setIsDeleteModalOpen(false)}
+          onClose={() => {
+            if (isDeleting) return;
+            setIsDeleteModalOpen(false);
+            clearDeleteError();
+          }}
+          closeOnOutsideClick={!isDeleting}
+          closeOnEscape={!isDeleting}
           title="Delete conversation"
           actions={
             <>
               <Button
                 variant="secondary"
-                onClick={() => setIsDeleteModalOpen(false)}
+                onClick={() => {
+                  setIsDeleteModalOpen(false);
+                  clearDeleteError();
+                }}
                 disabled={isDeleting}
               >
                 Cancel
               </Button>
               <Button
                 variant="danger"
-                onClick={() => deleteConversation()}
+                onClick={() => void deleteConversation()}
                 disabled={isDeleting}
                 icon={isDeleting ? <Spinner className="size-4" /> : undefined}
               >
@@ -282,10 +319,18 @@ export function ConversationChip({
             </>
           }
         >
-          <p className="text-gray-600 dark:text-gray-300">
-            You&apos;re about to delete <span className="font-semibold">{displayTitle}</span>. This
-            can&apos;t be undone.
-          </p>
+          <div className="space-y-3">
+            <p className="text-gray-600 dark:text-gray-300">
+              You&apos;re about to delete <span className="font-semibold">{displayTitle}</span>.
+              This can&apos;t be undone.
+            </p>
+            {deleteError && (
+              <Alert
+                variant="danger"
+                message={deleteError.message || "We couldn't delete this conversation."}
+              />
+            )}
+          </div>
         </Modal>
       )}
     </>

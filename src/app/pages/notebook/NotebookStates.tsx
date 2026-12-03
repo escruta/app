@@ -1,13 +1,15 @@
 import { motion } from "motion/react";
 
-import { NotebookIcon, FireIcon } from "@/components/icons";
+import { NotebookIcon, FireIcon, RestartIcon } from "@/components/icons";
+import { Button } from "@/components/ui";
 import { useAccessibility } from "@/hooks";
 
 interface ErrorProps {
   error: any;
+  onRetry?: () => void;
 }
 
-export function NotebookErrorState({ error }: ErrorProps) {
+export function NotebookErrorState({ error, onRetry }: ErrorProps) {
   const { effectiveReducedMotion } = useAccessibility();
 
   if (error.status === 404) {
@@ -89,6 +91,17 @@ export function NotebookErrorState({ error }: ErrorProps) {
             <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-400">
               {error.message}
             </p>
+            {onRetry && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mt-4"
+                icon={<RestartIcon className="size-4" />}
+                onClick={onRetry}
+              >
+                Try again
+              </Button>
+            )}
           </div>
         </motion.div>
       </div>

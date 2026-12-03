@@ -66,7 +66,7 @@ export function useLearningSignal(notebookId?: string) {
   return { recordSignal };
 }
 
-export function useLearningMemory(notebookId: string) {
+export function useLearningMemory(notebookId: string, enabled = true) {
   const { value: token } = useCookie<Token>(AUTH_TOKEN_KEY);
   const endpoint = `notebooks/${notebookId}/learning-memory`;
   const [memory, setMemory] = useState<LearningMemory | null>(null);
@@ -86,7 +86,12 @@ export function useLearningMemory(notebookId: string) {
     [],
   );
 
-  const { data, loading, refetch } = useFetch<LearningMemory>(endpoint, fetchOptions);
+  const {
+    data,
+    loading,
+    error: fetchError,
+    refetch,
+  } = useFetch<LearningMemory>(endpoint, fetchOptions, enabled && Boolean(notebookId));
 
   useEffect(() => {
     if (data) {
@@ -160,6 +165,7 @@ export function useLearningMemory(notebookId: string) {
     isLoading: loading && !memory,
     isSaving,
     error: mutationError,
+    fetchError,
     clearError: () => setMutationError(null),
     refetch,
     updateMemory,

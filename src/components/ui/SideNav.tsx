@@ -15,6 +15,7 @@ export type SideNavItem = {
   icon?: React.ReactNode;
   content: React.ReactNode;
   badge?: number | undefined;
+  eagerMount?: boolean;
 };
 
 type SideNavProps = {
@@ -51,9 +52,28 @@ export const SideNav = memo(
       const [activeTabId, setActiveTabId] = useState<string>(
         defaultActiveTab || (items.length > 0 ? items[0].id : ""),
       );
+      const [mountedTabIds, setMountedTabIds] = useState<Set<string>>(() => {
+        const initial = new Set<string>();
+        const startId = defaultActiveTab || (items.length > 0 ? items[0].id : "");
+        if (startId) initial.add(startId);
+        for (const item of items) {
+          if (item.eagerMount) initial.add(item.id);
+        }
+        return initial;
+      });
+
+      const markMounted = (tabId: string) => {
+        setMountedTabIds((prev) => {
+          if (prev.has(tabId)) return prev;
+          const next = new Set(prev);
+          next.add(tabId);
+          return next;
+        });
+      };
 
       useImperativeHandle(ref, () => ({
         setActiveTab: (tabId: string) => {
+          markMounted(tabId);
           setActiveTabId(tabId);
           if (onChange) {
             onChange(tabId);
@@ -75,6 +95,7 @@ export const SideNav = memo(
           return;
         }
 
+        markMounted(tabId);
         setActiveTabId(tabId);
         if (onChange) {
           onChange(tabId);
@@ -169,18 +190,29 @@ export const SideNav = memo(
               collapsed && "pointer-events-none",
             )}
           >
-            <motion.div
-              key={activeTab.id}
-              initial={effectiveReducedMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={effectiveReducedMotion ? { duration: 0 } : panelSwitchTransition}
-              className={cn(
-                "flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden",
-                collapsed && "invisible",
-              )}
-            >
-              {activeTab.content}
-            </motion.div>
+            {items.map((tab) => {
+              const isTabActive = tab.id === activeTab.id;
+              if (!isTabActive && !tab.eagerMount && !mountedTabIds.has(tab.id)) {
+                return null;
+              }
+
+              return (
+                <motion.div
+                  key={tab.id}
+                  initial={false}
+                  animate={{ opacity: isTabActive ? 1 : 0 }}
+                  transition={effectiveReducedMotion ? { duration: 0 } : panelSwitchTransition}
+                  aria-hidden={!isTabActive || collapsed}
+                  className={cn(
+                    "flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden",
+                    !isTabActive && "hidden",
+                    collapsed && "invisible",
+                  )}
+                >
+                  {tab.content}
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       );

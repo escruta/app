@@ -1,9 +1,11 @@
 import { AnimatePresence } from "motion/react";
 import { useMemo, useCallback, useState, useEffect, useRef } from "react";
 
-import { ChatNewIcon, ChatIcon, SearchIcon } from "@/components/icons";
+import { ChatNewIcon, ChatIcon, RestartIcon, SearchIcon } from "@/components/icons";
 import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
 import {
+  Alert,
+  Button,
   Skeleton,
   IconButton,
   TextField,
@@ -14,7 +16,7 @@ import {
   PanelListItem,
   SortMenu,
 } from "@/components/ui";
-import { useCookie, useFetch, useRealtimeEvent } from "@/hooks";
+import { useCookie, useFetch, useRealtimeEvent, useRealtimeReconnect } from "@/hooks";
 import type { UseFetchOptions } from "@/hooks/useFetch";
 import type { ChatMode, Conversation, ConversationStatus, ConversationsPage } from "@/interfaces";
 import { cn } from "@/lib/utils";
@@ -28,6 +30,7 @@ interface ConversationHistoryProps {
   seenConversationId?: string | null;
   onSelectConversation: (conversationId: string, title: string) => void;
   onConversationRenamed?: (conversation: Conversation) => void;
+  onConversationDeleted?: (conversation: Conversation) => void;
   onNewConversation: () => void;
 }
 
@@ -40,6 +43,7 @@ export function ConversationHistory({
   seenConversationId,
   onSelectConversation,
   onConversationRenamed,
+  onConversationDeleted,
   onNewConversation,
 }: ConversationHistoryProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -56,6 +60,10 @@ export function ConversationHistory({
   const [isSortChanging, setIsSortChanging] = useState<boolean>(false);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLElement | null>(null);
+  const conversationsRef = useRef<Conversation[]>([]);
+  conversationsRef.current = conversations;
+  const prevSearchRef = useRef(debouncedSearch);
+  const prevRefreshTriggerRef = useRef(refreshTrigger);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -65,17 +73,20 @@ export function ConversationHistory({
   }, [searchQuery]);
 
   useEffect(() => {
+    if (prevSearchRef.current === debouncedSearch) return;
+    prevSearchRef.current = debouncedSearch;
     setOffset(0);
     setConversations([]);
   }, [debouncedSearch]);
 
   useEffect(() => {
-    if (refreshTrigger === undefined) return;
-    setSearchQuery("");
-    setDebouncedSearch("");
+    if (refreshTrigger === undefined || refreshTrigger === prevRefreshTriggerRef.current) {
+      return;
+    }
+    prevRefreshTriggerRef.current = refreshTrigger;
+    if (refreshTrigger === 0) return;
     setOffset(0);
-    setConversations([]);
-    refetchRef.current();
+    refetchRef.current(false);
   }, [refreshTrigger]);
 
   useEffect(() => {
@@ -167,7 +178,11 @@ export function ConversationHistory({
         if (offset === 0) {
           setConversations(data.conversations);
         } else {
-          setConversations((prev) => [...prev, ...data.conversations]);
+          setConversations((prev) => {
+            const seen = new Set(prev.map((c) => c.id));
+            const uniqueNew = data.conversations.filter((c) => !seen.has(c.id));
+            return [...prev, ...uniqueNew];
+          });
         }
         setHasMore(data.hasMore);
         setTotal(data.total);
@@ -180,13 +195,21 @@ export function ConversationHistory({
     [debouncedSearch, offset, sortBy],
   );
 
-  const { loading, refetch } = useFetch<ConversationsPage>(
+  const { loading, error, refetch } = useFetch<ConversationsPage>(
     `notebooks/${notebookId}/conversations`,
     fetchOptions,
   );
 
-  const refetchRef = useRef<() => void>(() => {});
-  refetchRef.current = () => refetch(true);
+  const refetchRef = useRef<(showLoading?: boolean) => void>(() => {});
+  refetchRef.current = (showLoading = true) => {
+    void refetch(true, showLoading);
+  };
+
+  useRealtimeReconnect(() => {
+    if (conversationsRef.current.some((c) => c.status === "GENERATING")) {
+      void refetch(true, false);
+    }
+  });
 
   const loadMore = useCallback(() => {
     if (!loading && hasMore) {
@@ -258,10 +281,14 @@ export function ConversationHistory({
     [onConversationRenamed],
   );
 
-  const handleDeleteConversation = useCallback((conversation: Conversation) => {
-    setConversations((prev) => prev.filter((c) => c.id !== conversation.id));
-    setTotal((prev) => prev - 1);
-  }, []);
+  const handleDeleteConversation = useCallback(
+    (conversation: Conversation) => {
+      setConversations((prev) => prev.filter((c) => c.id !== conversation.id));
+      setTotal((prev) => Math.max(0, prev - 1));
+      onConversationDeleted?.(conversation);
+    },
+    [onConversationDeleted],
+  );
 
   const handleSortChange = useCallback(
     (nextSort: SortOption) => {
@@ -324,6 +351,21 @@ export function ConversationHistory({
           <Skeleton variant="rectangle" height={48} />
           <Skeleton variant="rectangle" height={48} />
         </>
+      ) : error && conversations.length === 0 ? (
+        <div className="flex flex-col items-start gap-3 py-2">
+          <Alert
+            variant="danger"
+            message={error.message || "We couldn't load your conversations."}
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<RestartIcon className="size-4" />}
+            onClick={() => void refetch(true, true)}
+          >
+            Try again
+          </Button>
+        </div>
       ) : conversations.length === 0 ? (
         debouncedSearch ? (
           <div className="flex size-full flex-col items-center justify-start pt-12 text-center">

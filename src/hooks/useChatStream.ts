@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 
 import type { CitedSource } from "@/components/chat/ChatMessage";
 import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
@@ -65,6 +65,7 @@ export function useChatStream(endpoint: string, callbacks: ChatStreamCallbacks) 
 
       let currentEvent = "message";
       let dataLines: string[] = [];
+      let receivedTerminalEvent = false;
 
       const dispatch = () => {
         const payload = dataLines.join("\n");
@@ -117,6 +118,7 @@ export function useChatStream(endpoint: string, callbacks: ChatStreamCallbacks) 
             } catch {}
             break;
           case "done": {
+            receivedTerminalEvent = true;
             let result: ChatStreamDonePayload | undefined;
             if (payload) {
               try {
@@ -142,6 +144,7 @@ export function useChatStream(endpoint: string, callbacks: ChatStreamCallbacks) 
             break;
           }
           case "error":
+            receivedTerminalEvent = true;
             cb.onError?.(0, payload);
             break;
           default:
@@ -204,17 +207,33 @@ export function useChatStream(endpoint: string, callbacks: ChatStreamCallbacks) 
 
         buffer += decoder.decode();
         if (buffer.trim()) processFrame(buffer);
+
+        if (!controller.signal.aborted && !receivedTerminalEvent) {
+          callbacksRef.current.onError?.(
+            0,
+            "The connection ended unexpectedly before the response completed.",
+          );
+        }
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") return;
         const message = err instanceof Error ? err.message : "Streaming error";
         callbacksRef.current.onError?.(0, message);
       } finally {
-        setIsStreaming(false);
-        abortControllerRef.current = null;
+        if (abortControllerRef.current === controller) {
+          setIsStreaming(false);
+          abortControllerRef.current = null;
+        }
       }
     },
     [endpoint, token?.token],
   );
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+    };
+  }, []);
 
   const abort = useCallback(() => {
     abortControllerRef.current?.abort();

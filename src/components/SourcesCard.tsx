@@ -12,6 +12,7 @@ import {
 } from "@/components/icons";
 import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
 import {
+  Alert,
   Button,
   MenuLabel,
   Modal,
@@ -93,15 +94,20 @@ export function SourcesCard({
     refetch: refetchGroups,
   } = useFetch<SourceGroup[]>(`notebooks/${notebookId}/source-groups`);
 
-  const { loading: creatingGroup, refetch: createGroup } = useFetch<SourceGroup>(
+  const {
+    loading: creatingGroup,
+    error: createGroupError,
+    clearError: clearCreateGroupError,
+    refetch: createGroup,
+  } = useFetch<SourceGroup>(
     `notebooks/${notebookId}/source-groups`,
     {
       method: "POST",
-      data: { title: newGroupTitle },
+      data: { title: newGroupTitle.trim() },
       onSuccess: () => {
         setNewGroupTitle("");
         setIsNewGroupModalOpen(false);
-        refetchGroups(true);
+        void refetchGroups(true, false);
       },
       onError: (error) => {
         console.error("Error creating source group:", error.message);
@@ -187,7 +193,8 @@ export function SourcesCard({
           }
         : undefined,
       onSuccess: () => {
-        useFetch.clearCache();
+        useFetch.clearCache(`/notebooks/${notebookId}`);
+        useFetch.clearCache(`notebooks/${notebookId}/source-groups`);
         setMoveTarget(null);
         handleGroupsChanged();
       },
@@ -285,14 +292,15 @@ export function SourcesCard({
     }
   }
 
+  const readySources = useMemo(() => sources.filter((s) => s.status === "READY"), [sources]);
   const isAllSelected =
-    sources && sources.length > 0 && selectedSourceIds.length === sources.length;
+    readySources.length > 0 && readySources.every((s) => selectedSourceIds.includes(s.id));
 
   const handleSelectAllToggle = () => {
     if (isAllSelected) {
       onClearSelection?.();
-    } else if (sources) {
-      onSelectAll?.(sources.map((s) => s.id));
+    } else if (readySources.length > 0) {
+      onSelectAll?.(readySources.map((s) => s.id));
     }
   };
 
@@ -430,7 +438,7 @@ export function SourcesCard({
         loading={isInitialLoading}
       >
         {(() => {
-          if (sources && sources.length > 0) {
+          if ((sources && sources.length > 0) || hasGroups) {
             return (
               <PanelList
                 className="flex flex-col gap-2 py-4"
@@ -438,11 +446,13 @@ export function SourcesCard({
                 onDragLeave={hasGroups ? handleGroupDragLeave : undefined}
                 onDrop={hasGroups ? (e) => handleGroupDrop(e, null) : undefined}
               >
-                <PanelListItem>
-                  <Button variant="secondary" size="sm" onClick={handleSelectAllToggle}>
-                    {isAllSelected ? "Deselect all sources" : "Select all sources"}
-                  </Button>
-                </PanelListItem>
+                {readySources.length > 0 && (
+                  <PanelListItem>
+                    <Button variant="secondary" size="sm" onClick={handleSelectAllToggle}>
+                      {isAllSelected ? "Deselect all sources" : "Select all sources"}
+                    </Button>
+                  </PanelListItem>
+                )}
                 {hasGroups ? (
                   <>
                     {groupedSources.map(({ group, sources: groupSources }) => (
@@ -633,12 +643,16 @@ export function SourcesCard({
         <Modal
           isOpen={isNewGroupModalOpen}
           onClose={() => {
+            if (creatingGroup) return;
             setIsNewGroupModalOpen(false);
             setNewGroupTitle("");
+            clearCreateGroupError();
           }}
+          closeOnOutsideClick={!creatingGroup}
+          closeOnEscape={!creatingGroup}
           title="New group"
           onSubmit={() => {
-            if (newGroupTitle.trim() && !creatingGroup) handleCreateGroup();
+            if (newGroupTitle.trim() && !creatingGroup) void handleCreateGroup();
           }}
           actions={
             <div className="flex w-full justify-end gap-3">
@@ -647,6 +661,7 @@ export function SourcesCard({
                 onClick={() => {
                   setIsNewGroupModalOpen(false);
                   setNewGroupTitle("");
+                  clearCreateGroupError();
                 }}
                 disabled={creatingGroup}
               >
@@ -663,16 +678,27 @@ export function SourcesCard({
             </div>
           }
         >
-          <TextField
-            id="source-group-title"
-            label="Name your group"
-            type="text"
-            value={newGroupTitle}
-            onChange={(e) => setNewGroupTitle(e.target.value)}
-            placeholder="e.g., Background, Methods, Results…"
-            autoFocus
-            className="mb-0"
-          />
+          <div className="space-y-3">
+            <TextField
+              id="source-group-title"
+              label="Name your group"
+              type="text"
+              value={newGroupTitle}
+              onChange={(e) => {
+                setNewGroupTitle(e.target.value);
+                if (createGroupError) clearCreateGroupError();
+              }}
+              placeholder="e.g., Background, Methods, Results…"
+              autoFocus
+              className="mb-0"
+            />
+            {createGroupError && (
+              <Alert
+                variant="danger"
+                message={createGroupError.message || "We couldn't create this group."}
+              />
+            )}
+          </div>
         </Modal>
       )}
     </>

@@ -110,8 +110,17 @@ export function LearningMemoryModal({
   const notesId = useId();
 
   const { value: token } = useCookie<Token>(AUTH_TOKEN_KEY);
-  const { memory, isLoading, isSaving, error, clearError, updateMemory, resetMemory } =
-    useLearningMemory(notebookId);
+  const {
+    memory,
+    isLoading,
+    isSaving,
+    error,
+    fetchError,
+    clearError,
+    refetch,
+    updateMemory,
+    resetMemory,
+  } = useLearningMemory(notebookId, isOpen);
 
   const [activeTab, setActiveTab] = useState<ModalTab>("concepts");
   const [goalDraft, setGoalDraft] = useState("");
@@ -259,8 +268,10 @@ export function LearningMemoryModal({
   };
 
   const handleConfirmReset = async () => {
-    await resetMemory();
-    setIsResetModalOpen(false);
+    const cleared = await resetMemory();
+    if (cleared) {
+      setIsResetModalOpen(false);
+    }
   };
 
   const handleOpenPracticeModal = (toolType: "QUESTIONNAIRE" | "FLASHCARDS") => {
@@ -332,9 +343,20 @@ export function LearningMemoryModal({
         {isLoading ? (
           <Skeleton lines={5} className="w-full" />
         ) : !memory ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Could not load learning memory for this notebook.
-          </p>
+          <div className="flex flex-col items-start gap-3">
+            <Alert
+              variant="danger"
+              message={fetchError?.message || "Could not load learning memory for this notebook."}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<RestartIcon className="size-4" />}
+              onClick={() => void refetch(true)}
+            >
+              Try again
+            </Button>
+          </div>
         ) : (
           <div className="flex flex-col gap-5">
             {combinedError && (
@@ -903,7 +925,12 @@ export function LearningMemoryModal({
           initialOptions={practiceModalState.initialOptions}
           initialTitle={practiceModalState.initialTitle}
           isSubmitting={isGeneratingPractice}
-          onClose={() => setPracticeModalState(null)}
+          error={practiceError}
+          onClose={() => {
+            if (isGeneratingPractice) return;
+            setPracticeModalState(null);
+            setPracticeError(null);
+          }}
           onGenerate={handlePracticeSubmit}
         />
       )}

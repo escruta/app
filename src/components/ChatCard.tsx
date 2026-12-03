@@ -1,14 +1,15 @@
 import { motion, AnimatePresence } from "motion/react";
 import { useEffect, useState, useRef, useMemo, useCallback, useLayoutEffect } from "react";
 
-import { FileIcon, SendIcon, StudyIcon } from "@/components/icons";
-import { Divider, TextField, IconButton, Tooltip, Spinner } from "@/components/ui";
+import { FileIcon, RestartIcon, SendIcon, StudyIcon } from "@/components/icons";
+import { Alert, Button, Divider, TextField, IconButton, Tooltip, Spinner } from "@/components/ui";
 import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
 import {
   useFetch,
   useCookie,
   useChatStream,
   useRealtimeEvent,
+  useRealtimeReconnect,
   useShortcut,
   useAccessibility,
 } from "@/hooks";
@@ -44,6 +45,7 @@ interface ChatCardProps {
   notebookId: string;
   sources: Source[];
   selectedSourceIds?: string[];
+  isOverviewGenerating?: boolean;
   onSourceSelect?: (sourceId: string) => void;
   autoFocus?: boolean;
   initialConversationId?: string | null;
@@ -112,6 +114,7 @@ export function ChatCard({
   notebookId,
   sources,
   selectedSourceIds = [],
+  isOverviewGenerating = false,
   onSourceSelect,
   autoFocus = true,
   initialConversationId,
@@ -157,59 +160,19 @@ export function ChatCard({
   );
 
   const sourcesCount = sources.length;
-  const readySourcesCount = sources.filter((s) => s.status === "READY").length;
-
-  const { value: cachedExampleQuestions, setValue: setCachedExampleQuestions } = useCookie<{
-    questions: string[];
-    count: number;
-  }>(`notebookExampleQuestions-${notebookId}`);
-
-  const exampleQuestionsOptions = useMemo(
-    () => ({
-      method: "GET" as const,
-      onSuccess: (data: { questions: string[] }) => {
-        setCachedExampleQuestions({ questions: data.questions, count: readySourcesCount });
-      },
-      onError: (error: FetchError) => {
-        console.error("Error fetching example questions:", error.message);
-      },
-    }),
-    [notebookId, readySourcesCount, setCachedExampleQuestions],
+  const readySourceIds = useMemo(
+    () => new Set(sources.filter((s) => s.status === "READY").map((s) => s.id)),
+    [sources],
   );
-
-  const {
-    data: fetchedExampleQuestions,
-    loading: isExampleQuestionsLoading,
-    error: exampleQuestionsError,
-    refetch: refetchExampleQuestions,
-  } = useFetch<{
-    questions: string[];
-  }>(
-    `notebooks/${notebookId}/example-questions`,
-    exampleQuestionsOptions,
-    showExampleQuestions &&
-      readySourcesCount > 0 &&
-      (!cachedExampleQuestions || cachedExampleQuestions.count !== readySourcesCount),
+  const readySourcesCount = readySourceIds.size;
+  const pendingSourcesCount = useMemo(
+    () => sources.filter((s) => s.status === "PENDING").length,
+    [sources],
   );
-
-  const exampleQuestions =
-    cachedExampleQuestions?.count === readySourcesCount
-      ? cachedExampleQuestions
-      : fetchedExampleQuestions;
-
-  const handleSummaryUpdated = useCallback(
-    (event: { notebookId?: string }) => {
-      if (event?.notebookId !== notebookId) return;
-      setCachedExampleQuestions(undefined);
-      useFetch.clearCache(`notebooks/${notebookId}/example-questions`);
-      if (showExampleQuestions) {
-        refetchExampleQuestions(true);
-      }
-    },
-    [notebookId, refetchExampleQuestions, setCachedExampleQuestions, showExampleQuestions],
+  const readySelectedSourceIds = useMemo(
+    () => selectedSourceIds.filter((id) => readySourceIds.has(id)),
+    [selectedSourceIds, readySourceIds],
   );
-
-  useRealtimeEvent("summary.updated", handleSummaryUpdated);
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState<string>(initialPrompt?.trim() ?? "");
@@ -223,11 +186,93 @@ export function ChatCard({
   );
   const [conversationToLoadId, setConversationToLoadId] = useState<string | null>(null);
   const [pendingConversationTitle, setPendingConversationTitle] = useState<string | null>(null);
+  const [loadConversationError, setLoadConversationError] = useState<FetchError | null>(null);
   const [isBackendGenerating, setIsBackendGenerating] = useState<boolean>(false);
   const [isSwitchingVersion, setIsSwitchingVersion] = useState<boolean>(false);
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const isBackendGeneratingRef = useRef(false);
+  isBackendGeneratingRef.current = isBackendGenerating;
+  const hasUnseenReplyRef = useRef(false);
+  const lastStreamFinishedAtRef = useRef(0);
   const autoFocusRef = useRef(autoFocus);
   autoFocusRef.current = autoFocus;
+
+  const { value: cachedExampleQuestions, setValue: setCachedExampleQuestions } = useCookie<{
+    questions: string[];
+    count: number;
+  }>(`notebookExampleQuestions-${notebookId}`);
+
+  const canShowExampleQuestions =
+    showExampleQuestions &&
+    !initialConversationId &&
+    !conversationId &&
+    messages.length === 0 &&
+    !loadConversationError;
+
+  const exampleQuestionsOptions = useMemo(
+    () => ({
+      method: "GET" as const,
+      onSuccess: (data: { questions: string[] }) => {
+        if (data.questions?.length > 0) {
+          setCachedExampleQuestions({ questions: data.questions, count: readySourcesCount });
+        }
+      },
+      onError: (error: FetchError) => {
+        console.error("Error fetching example questions:", error.message);
+      },
+    }),
+    [readySourcesCount, setCachedExampleQuestions],
+  );
+
+  const hasValidCachedQuestions =
+    Boolean(cachedExampleQuestions?.questions?.length) &&
+    cachedExampleQuestions?.count === readySourcesCount;
+
+  const {
+    data: fetchedExampleQuestions,
+    loading: isExampleQuestionsLoading,
+    error: exampleQuestionsError,
+    refetch: refetchExampleQuestions,
+  } = useFetch<{
+    questions: string[];
+  }>(
+    `notebooks/${notebookId}/example-questions`,
+    exampleQuestionsOptions,
+    canShowExampleQuestions && readySourcesCount > 0 && !hasValidCachedQuestions,
+  );
+
+  const exampleQuestions = hasValidCachedQuestions
+    ? cachedExampleQuestions
+    : fetchedExampleQuestions;
+
+  const cachedExampleQuestionsRef = useRef(cachedExampleQuestions);
+  cachedExampleQuestionsRef.current = cachedExampleQuestions;
+  const canShowExampleQuestionsRef = useRef(canShowExampleQuestions);
+  canShowExampleQuestionsRef.current = canShowExampleQuestions;
+  const readySourcesCountRef = useRef(readySourcesCount);
+  readySourcesCountRef.current = readySourcesCount;
+
+  const handleSummaryUpdated = useCallback(
+    (event: { notebookId?: string; summary?: string; error?: string }) => {
+      if (event?.notebookId !== notebookId) return;
+      // Ignore failed summary notifications so we don't spam or clobber example questions.
+      if (event.error?.trim() || !event.summary?.trim()) return;
+
+      useFetch.clearCache(`notebooks/${notebookId}/example-questions`);
+      const hadCache = Boolean(cachedExampleQuestionsRef.current);
+      if (hadCache) {
+        setCachedExampleQuestions(undefined);
+      }
+
+      // If there was no cached value, `immediate` didn't flip false->true, so trigger refetch explicitly.
+      if (!hadCache && canShowExampleQuestionsRef.current && readySourcesCountRef.current > 0) {
+        void refetchExampleQuestions(true);
+      }
+    },
+    [notebookId, refetchExampleQuestions, setCachedExampleQuestions],
+  );
+
+  useRealtimeEvent("summary.updated", handleSummaryUpdated);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const pendingMessageRef = useRef<string | null>(null);
   const chatInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -317,6 +362,7 @@ export function ChatCard({
       onSuccess: (data: ConversationMessages) => {
         const loadedMessages = mapConversationMessages(conversationToLoadId, data);
 
+        setLoadConversationError(null);
         setExtraBottomSpacer(0);
         setPendingAlign(false);
         savedScrollTopRef.current = null;
@@ -331,6 +377,7 @@ export function ChatCard({
         }
         setMode(data.mode ?? defaultChatMode ?? "NORMAL");
         setIsBackendGenerating(data.status === "GENERATING");
+        hasUnseenReplyRef.current = Boolean(data.hasUnseenReply);
         if (conversationToLoadId) {
           onConversationStateChange?.(conversationToLoadId, {
             status: data.status ?? "IDLE",
@@ -338,6 +385,7 @@ export function ChatCard({
           });
         }
         if (data.hasUnseenReply && autoFocusRef.current && conversationToLoadId) {
+          hasUnseenReplyRef.current = false;
           markConversationSeen(conversationToLoadId);
         }
         setConversationToLoadId(null);
@@ -345,6 +393,7 @@ export function ChatCard({
       },
       onError: (error: FetchError) => {
         console.error("Error loading conversation:", error.message);
+        setLoadConversationError(error);
         setConversationToLoadId(null);
         setPendingConversationTitle(null);
       },
@@ -352,18 +401,20 @@ export function ChatCard({
     [
       conversationToLoadId,
       pendingConversationTitle,
+      defaultChatMode,
       markConversationSeen,
       onConversationStateChange,
     ],
   );
 
   const { loading: isLoadingConversation } = useFetch<ConversationMessages>(
-    `notebooks/${notebookId}/conversations/${conversationToLoadId}`,
+    conversationToLoadId ? `notebooks/${notebookId}/conversations/${conversationToLoadId}` : "",
     loadConversationOptions,
     conversationToLoadId !== null,
   );
 
   const loadConversation = useCallback((selectedConversationId: string, title: string) => {
+    setLoadConversationError(null);
     setConversationToLoadId(selectedConversationId);
     setPendingConversationTitle(title);
   }, []);
@@ -379,7 +430,7 @@ export function ChatCard({
   }, []);
 
   const handleSourceClick = (sourceId: string) => {
-    if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(sourceId)) {
+    if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(sourceId)) {
       console.warn("Invalid source ID format:", sourceId);
       return;
     }
@@ -542,19 +593,22 @@ export function ChatCard({
       pendingMessageRef.current = null;
       streamingMessageIdRef.current = null;
       streamingUserMessageIdRef.current = null;
+      lastStreamFinishedAtRef.current = Date.now();
       setIsBackendGenerating(false);
       onConversationCompleted?.();
     },
     onError: (status, message) => {
       console.error("Error streaming chat:", status, message);
       const id = streamingMessageIdRef.current;
+      const errorText =
+        status === 0 && message?.trim() ? message.trim() : getHttpErrorMessage(status);
       if (id) {
         setMessages((prev) =>
           prev.map((m) =>
             m.id === id
               ? {
                   ...m,
-                  text: getHttpErrorMessage(status) || message,
+                  text: errorText,
                   error: true,
                   isStreaming: false,
                 }
@@ -564,6 +618,7 @@ export function ChatCard({
       }
       streamingMessageIdRef.current = null;
       streamingUserMessageIdRef.current = null;
+      lastStreamFinishedAtRef.current = Date.now();
       setIsBackendGenerating(false);
     },
   });
@@ -592,14 +647,26 @@ export function ChatCard({
       }
 
       if (event.status === "IDLE") {
+        const wasBackgroundGenerating = isBackendGeneratingRef.current && !isChatLoading;
+        const recentlyFinishedOwnStream = Date.now() - lastStreamFinishedAtRef.current < 3000;
         setIsBackendGenerating(false);
-        if (!isChatLoading) {
+
+        if (event.hasUnseenReply) {
+          hasUnseenReplyRef.current = true;
+        }
+
+        if (wasBackgroundGenerating && !recentlyFinishedOwnStream) {
           loadConversation(conversationId, event.title ?? conversationTitle ?? "");
         } else if (event.hasUnseenReply && autoFocusRef.current) {
+          hasUnseenReplyRef.current = false;
           markConversationSeen(conversationId);
         }
       } else if (event.status === "FAILED") {
+        const wasBackgroundGenerating = isBackendGeneratingRef.current && !isChatLoading;
         setIsBackendGenerating(false);
+        if (wasBackgroundGenerating) {
+          loadConversation(conversationId, event.title ?? conversationTitle ?? "");
+        }
       }
     },
     [
@@ -615,8 +682,21 @@ export function ChatCard({
 
   useRealtimeEvent("conversation.updated", handleConversationUpdated);
 
+  useRealtimeReconnect(() => {
+    if (isBackendGeneratingRef.current && !isChatLoading && conversationId) {
+      loadConversation(conversationId, conversationTitle ?? "");
+    }
+  });
+
   useEffect(() => {
-    if (autoFocus && conversationId && !isBusy && !isLoadingConversation) {
+    if (
+      autoFocus &&
+      conversationId &&
+      hasUnseenReplyRef.current &&
+      !isBusy &&
+      !isLoadingConversation
+    ) {
+      hasUnseenReplyRef.current = false;
       markConversationSeen(conversationId);
     }
   }, [autoFocus, conversationId, isBusy, isLoadingConversation, markConversationSeen]);
@@ -663,13 +743,13 @@ export function ChatCard({
       await streamChat({
         userInput: pendingMessageRef.current || "",
         conversationId: overrideConversationId,
-        selectedSourceIds,
+        selectedSourceIds: readySelectedSourceIds,
         mode,
         responseDetail: responseDetail !== "balanced" ? responseDetail : undefined,
         customInstructions: customInstructions?.trim() ? customInstructions.trim() : undefined,
       });
     },
-    [conversationId, selectedSourceIds, streamChat, mode, responseDetail, customInstructions],
+    [conversationId, readySelectedSourceIds, streamChat, mode, responseDetail, customInstructions],
   );
 
   const handleStopStream = useCallback(() => {
@@ -677,33 +757,39 @@ export function ChatCard({
     const id = streamingMessageIdRef.current;
     if (id) {
       setMessages((prev) =>
-        prev.map((m) =>
-          m.id === id
-            ? {
-                ...m,
-                isStreaming: false,
-                thinkingSteps: m.thinkingSteps?.map((s) =>
-                  s.status === "running" ? { ...s, status: "done" } : s,
-                ),
-              }
-            : m,
-        ),
+        prev.flatMap((m) => {
+          if (m.id !== id) return [m];
+          const hasContent = Boolean(m.text.trim()) || Boolean(m.thinkingSteps?.length);
+          if (!hasContent) return [];
+          return [
+            {
+              ...m,
+              isStreaming: false,
+              thinkingSteps: m.thinkingSteps?.map((s) =>
+                s.status === "running" ? { ...s, status: "done" } : s,
+              ),
+            },
+          ];
+        }),
       );
     }
     streamingMessageIdRef.current = null;
     streamingUserMessageIdRef.current = null;
+    lastStreamFinishedAtRef.current = Date.now();
     setIsBackendGenerating(false);
   }, [abortChatStream]);
 
   const handleSendMessage = async () => {
-    if (!input.trim()) return;
+    if (!input.trim() || isBusy || isLoadingConversation || readySelectedSourceIds.length === 0) {
+      return;
+    }
 
     const userText = input.trim();
     const userMessage: Message = {
       id: Date.now().toString(),
       text: userText,
       sender: "user",
-      selectedSourcesCount: selectedSourceIds.length,
+      selectedSourcesCount: readySelectedSourceIds.length,
     };
 
     setEditingMessageId(null);
@@ -737,7 +823,12 @@ export function ChatCard({
       void handleSendMessage();
     },
     {
-      enabled: !isBusy && input.trim().length > 0,
+      enabled:
+        !isBusy &&
+        !isLoadingConversation &&
+        !loadConversationError &&
+        readySelectedSourceIds.length > 0 &&
+        input.trim().length > 0,
     },
   );
 
@@ -765,8 +856,8 @@ export function ChatCard({
       setEditingMessageId(null);
 
       const effectiveSelectedCount =
-        selectedSourceIds.length > 0
-          ? selectedSourceIds.length
+        readySelectedSourceIds.length > 0
+          ? readySelectedSourceIds.length
           : targetUserMessage.selectedSourcesCount;
       const updatedUserMessage: Message = {
         ...targetUserMessage,
@@ -804,7 +895,7 @@ export function ChatCard({
         await streamChat(
           {
             userInput: trimmed,
-            selectedSourceIds,
+            selectedSourceIds: readySelectedSourceIds,
             mode,
             ...preferences,
           },
@@ -817,7 +908,7 @@ export function ChatCard({
         await streamChat({
           userInput: trimmed,
           conversationId,
-          selectedSourceIds,
+          selectedSourceIds: readySelectedSourceIds,
           mode,
           ...preferences,
         });
@@ -826,7 +917,7 @@ export function ChatCard({
     [
       isBusy,
       messages,
-      selectedSourceIds,
+      readySelectedSourceIds,
       responseDetail,
       customInstructions,
       conversationId,
@@ -855,7 +946,9 @@ export function ChatCard({
       setEditingMessageId(null);
 
       const effectiveSelectedCount =
-        selectedSourceIds.length > 0 ? selectedSourceIds.length : userMessage.selectedSourcesCount;
+        readySelectedSourceIds.length > 0
+          ? readySelectedSourceIds.length
+          : userMessage.selectedSourcesCount;
       const updatedUserMessage: Message = {
         ...userMessage,
         selectedSourcesCount: effectiveSelectedCount,
@@ -890,7 +983,7 @@ export function ChatCard({
       if (conversationId && targetBackendMessageId !== undefined) {
         await streamChat(
           {
-            selectedSourceIds,
+            selectedSourceIds: readySelectedSourceIds,
             mode,
             ...preferences,
           },
@@ -903,7 +996,7 @@ export function ChatCard({
         await streamChat({
           userInput: userMessage.text,
           conversationId,
-          selectedSourceIds,
+          selectedSourceIds: readySelectedSourceIds,
           mode,
           ...preferences,
         });
@@ -912,7 +1005,7 @@ export function ChatCard({
     [
       isBusy,
       messages,
-      selectedSourceIds,
+      readySelectedSourceIds,
       responseDetail,
       customInstructions,
       conversationId,
@@ -1100,20 +1193,33 @@ export function ChatCard({
 
   const isLearningMode = mode === "LEARNING";
 
+  const isInputDisabled =
+    isBusy ||
+    isLoadingConversation ||
+    Boolean(loadConversationError) ||
+    readySelectedSourceIds.length === 0;
+
+  const isExampleQuestionsAutoRegenerating = Boolean(
+    isOverviewGenerating && (exampleQuestionsError || !exampleQuestions?.questions?.length),
+  );
+
   const inputField = (
     <div
       ref={inputContainerRef}
       className="pointer-events-auto relative mx-auto my-6 flex w-[calc(100%-2rem)] max-w-2xl flex-col"
     >
-      {showExampleQuestions && !isBusy && sourcesCount > 0 && messages.length === 0 && (
+      {canShowExampleQuestions && !isBusy && !isLoadingConversation && sourcesCount > 0 && (
         <ExampleQuestions
           exampleQuestionsError={exampleQuestionsError}
           skipExampleQuestionsFetch={false}
           isExampleQuestionsLoading={isExampleQuestionsLoading}
-          isAutoRegenerating={false}
+          isAutoRegenerating={isExampleQuestionsAutoRegenerating}
           readySourcesCount={readySourcesCount}
+          pendingSourcesCount={pendingSourcesCount}
           exampleQuestions={exampleQuestions}
-          refetchExampleQuestions={refetchExampleQuestions}
+          refetchExampleQuestions={(forced) => {
+            void refetchExampleQuestions(forced);
+          }}
           onQuestionSelect={(q) => {
             setInput(q);
             focusInputAfterRender();
@@ -1130,14 +1236,18 @@ export function ChatCard({
             placeholder={
               sourcesCount === 0
                 ? "Add sources to start chatting..."
-                : selectedSourceIds.length > 0
-                  ? isLearningMode
-                    ? `Ask to learn (${selectedSourceIds.length} source${selectedSourceIds.length !== 1 ? "s" : ""} selected)...`
-                    : `Ask a question (${selectedSourceIds.length} source${selectedSourceIds.length !== 1 ? "s" : ""} selected)...`
-                  : "Select sources to start chatting..."
+                : readySourcesCount === 0
+                  ? pendingSourcesCount > 0
+                    ? "Waiting for sources to finish processing..."
+                    : "Add a valid source to start chatting..."
+                  : readySelectedSourceIds.length > 0
+                    ? isLearningMode
+                      ? `Ask to learn (${readySelectedSourceIds.length} source${readySelectedSourceIds.length !== 1 ? "s" : ""} selected)...`
+                      : `Ask a question (${readySelectedSourceIds.length} source${readySelectedSourceIds.length !== 1 ? "s" : ""} selected)...`
+                    : "Select sources to start chatting..."
             }
             className="my-0.75 min-h-0! min-w-0 flex-1 rounded-xs border-0 bg-transparent p-0 text-base leading-6 shadow-none transition-none focus:border-transparent focus:ring-0 dark:bg-transparent dark:focus:ring-0"
-            disabled={isBusy || selectedSourceIds.length === 0}
+            disabled={isInputDisabled}
             autoFocus={autoFocus}
             minRows={1}
             maxRows={8}
@@ -1216,7 +1326,7 @@ export function ChatCard({
             <IconButton
               icon={<SendIcon className="size-4.5" />}
               onClick={handleSendMessage}
-              disabled={isBusy || !input.trim() || selectedSourceIds.length === 0}
+              disabled={isInputDisabled || !input.trim()}
               ariaLabel="Send your question"
               size="md"
               className="size-11 disabled:border-blue-300 disabled:bg-blue-300 disabled:text-white disabled:opacity-100 dark:disabled:border-blue-800 dark:disabled:bg-blue-900 dark:disabled:text-blue-400"
@@ -1285,6 +1395,39 @@ export function ChatCard({
               )}
             </div>
             <div style={{ height: inputHeight + extraBottomSpacer + 48 }} className="shrink-0" />
+          </div>
+        ) : isLoadingConversation ? (
+          <div className="flex size-full items-center justify-center">
+            <Spinner />
+          </div>
+        ) : loadConversationError ? (
+          <div className="flex size-full items-center justify-center px-6">
+            <div className="flex w-full max-w-md flex-col items-start gap-3">
+              <Alert
+                variant="danger"
+                message={
+                  loadConversationError.status === 404
+                    ? "This conversation couldn't be found. It may have been deleted."
+                    : getHttpErrorMessage(loadConversationError.status)
+                }
+              />
+              {loadConversationError.status !== 404 &&
+                (conversationId || initialConversationId) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={<RestartIcon className="size-4" />}
+                    onClick={() =>
+                      loadConversation(
+                        (conversationId || initialConversationId)!,
+                        conversationTitle ?? initialConversationTitle ?? "",
+                      )
+                    }
+                  >
+                    Try again
+                  </Button>
+                )}
+            </div>
           </div>
         ) : (
           <div

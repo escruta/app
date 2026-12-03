@@ -20,12 +20,16 @@ interface RealtimeEnvelope {
 interface RealtimeContextValue {
   subscribe: (eventName: string, handler: RealtimeEventHandler) => () => void;
   connected: boolean;
+  reconnectCount: number;
 }
 
 const RealtimeContext = createContext<RealtimeContextValue>({
   subscribe: () => () => {},
   connected: false,
+  reconnectCount: 0,
 });
+
+const PING_INTERVAL_MS = 30_000;
 
 function buildWebSocketUrl(baseUrl: string, wsPath: string, ticket: string): string {
   const url = new URL(wsPath, baseUrl);
@@ -37,11 +41,14 @@ function buildWebSocketUrl(baseUrl: string, wsPath: string, ticket: string): str
 export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const { token } = useAuth();
   const [connected, setConnected] = useState(false);
+  const [reconnectCount, setReconnectCount] = useState(0);
   const listenersRef = useRef<Map<string, Set<RealtimeEventHandler>>>(new Map());
   const reconnectTimerRef = useRef<number | null>(null);
+  const pingTimerRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const retryRef = useRef(0);
+  const hasConnectedOnceRef = useRef(false);
 
   const subscribe = useCallback((eventName: string, handler: RealtimeEventHandler) => {
     const set = listenersRef.current.get(eventName) ?? new Set<RealtimeEventHandler>();
@@ -58,10 +65,18 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!token) {
       setConnected(false);
+      hasConnectedOnceRef.current = false;
       return;
     }
 
     let active = true;
+
+    const clearPingTimer = () => {
+      if (pingTimerRef.current !== null) {
+        window.clearInterval(pingTimerRef.current);
+        pingTimerRef.current = null;
+      }
+    };
 
     const scheduleReconnect = () => {
       if (!active) return;
@@ -109,7 +124,21 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
             return;
           }
           setConnected(true);
+          if (hasConnectedOnceRef.current) {
+            setReconnectCount((c) => c + 1);
+          } else {
+            hasConnectedOnceRef.current = true;
+          }
           retryRef.current = 0;
+
+          clearPingTimer();
+          pingTimerRef.current = window.setInterval(() => {
+            if (ws.readyState === WebSocket.OPEN) {
+              try {
+                ws.send("ping");
+              } catch {}
+            }
+          }, PING_INTERVAL_MS);
         });
 
         ws.addEventListener("message", (event) => {
@@ -128,6 +157,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
         });
 
         ws.addEventListener("close", () => {
+          clearPingTimer();
           if (socketRef.current === ws) {
             socketRef.current = null;
           }
@@ -153,6 +183,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       active = false;
+      clearPingTimer();
       if (reconnectTimerRef.current !== null) {
         window.clearTimeout(reconnectTimerRef.current);
         reconnectTimerRef.current = null;
@@ -168,17 +199,35 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   }, [token]);
 
   return (
-    <RealtimeContext.Provider value={{ subscribe, connected }}>{children}</RealtimeContext.Provider>
+    <RealtimeContext.Provider value={{ subscribe, connected, reconnectCount }}>
+      {children}
+    </RealtimeContext.Provider>
   );
 }
 
-function useRealtime() {
+export function useRealtime() {
   return useContext(RealtimeContext);
 }
 
 export function useRealtimeEvent(eventName: string, handler: RealtimeEventHandler) {
   const { subscribe } = useRealtime();
+  const handlerRef = useRef(handler);
+  handlerRef.current = handler;
+
   useEffect(() => {
-    return subscribe(eventName, handler);
-  }, [eventName, handler, subscribe]);
+    const stableHandler: RealtimeEventHandler = (data) => handlerRef.current(data);
+    return subscribe(eventName, stableHandler);
+  }, [eventName, subscribe]);
+}
+
+export function useRealtimeReconnect(onReconnect: () => void) {
+  const { reconnectCount } = useRealtime();
+  const callbackRef = useRef(onReconnect);
+  callbackRef.current = onReconnect;
+
+  useEffect(() => {
+    if (reconnectCount > 0) {
+      callbackRef.current();
+    }
+  }, [reconnectCount]);
 }

@@ -1,10 +1,11 @@
 import { AnimatePresence } from "motion/react";
 import { useMemo, useState } from "react";
 
-import { AddIcon, FilterIcon, SearchIcon, ToolsIcon } from "@/components/icons";
+import { AddIcon, FilterIcon, RestartIcon, SearchIcon, ToolsIcon } from "@/components/icons";
 import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
 import {
   Alert,
+  Button,
   IconButton,
   Menu,
   MenuContent,
@@ -67,12 +68,14 @@ export function ToolsCard({
   const {
     jobs,
     isLoading,
+    fetchError,
     error,
     clearError,
     startGeneration,
     retryGeneration,
     renameGeneration,
     deleteGeneration,
+    refetch,
   } = useToolGenerations(notebookId);
 
   const { value: sortPreference, setValue: setSortPreference } = useCookie<SortOption>(
@@ -89,6 +92,7 @@ export function ToolsCard({
     initialTitle?: string;
   } | null>(null);
   const [isCustomSubmitting, setIsCustomSubmitting] = useState(false);
+  const [customError, setCustomError] = useState<string | null>(null);
 
   const readySources = useMemo(() => sources.filter((s) => s.status === "READY"), [sources]);
   const readySourceIds = useMemo(() => readySources.map((s) => s.id), [readySources]);
@@ -115,6 +119,7 @@ export function ToolsCard({
 
   const handleCustomizeSubmit = async (payload: GenerationRequestPayload) => {
     setIsCustomSubmitting(true);
+    setCustomError(null);
     try {
       const created = await startGeneration(payload);
       setCustomizeState(null);
@@ -123,6 +128,7 @@ export function ToolsCard({
       }
     } catch (err) {
       console.error("Failed to start customized generation:", err);
+      setCustomError(err instanceof Error ? err.message : "Failed to start generation");
     } finally {
       setIsCustomSubmitting(false);
     }
@@ -253,6 +259,21 @@ export function ToolsCard({
             <Skeleton variant="rectangle" height={48} />
             <Skeleton variant="rectangle" height={48} />
           </>
+        ) : fetchError && jobs.length === 0 ? (
+          <div className="flex flex-col items-start gap-3 py-2">
+            <Alert
+              variant="danger"
+              message={fetchError.message || "We couldn't load your study tools."}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<RestartIcon className="size-4" />}
+              onClick={() => void refetch(true)}
+            >
+              Try again
+            </Button>
+          </div>
         ) : jobs.length === 0 ? (
           <div className="flex size-full flex-col items-center justify-start pt-12 text-center">
             <div className="mb-5 flex size-20 items-center justify-center rounded-xs border border-blue-300 bg-blue-50 shadow-sm dark:border-blue-700 dark:bg-blue-950/30">
@@ -319,7 +340,12 @@ export function ToolsCard({
           initialOptions={customizeState.initialOptions}
           initialTitle={customizeState.initialTitle}
           isSubmitting={isCustomSubmitting}
-          onClose={() => setCustomizeState(null)}
+          error={customError}
+          onClose={() => {
+            if (isCustomSubmitting) return;
+            setCustomizeState(null);
+            setCustomError(null);
+          }}
           onGenerate={handleCustomizeSubmit}
         />
       )}

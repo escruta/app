@@ -37,7 +37,14 @@ import {
 } from "@/components/settings";
 import { ToolResultTab } from "@/components/tools";
 import { Spinner, ChromeTabs, SideNav, ContextMenuItem } from "@/components/ui";
-import { useFetch, useCookie, useRealtimeEvent, useShortcut, useShortcuts } from "@/hooks";
+import {
+  useFetch,
+  useCookie,
+  useRealtimeEvent,
+  useRealtimeReconnect,
+  useShortcut,
+  useShortcuts,
+} from "@/hooks";
 import type {
   ChatMode,
   Note,
@@ -168,7 +175,9 @@ interface NotebookSidebarProps {
   onSourcesChange: () => void;
   onReviewWithTutor: (concepts: string[]) => void;
   onOpenToolJob: (job: GenerationJob) => void;
+  onOverviewGeneratingChange: (isGenerating: boolean) => void;
   onConversationRenamed: (conversation: Conversation) => void;
+  onConversationDeleted: (conversation: Conversation) => void;
   onNoteRenamed: (note: Note) => void;
   onNoteDeleted: (note: Note) => void;
   onToolJobRenamed: (job: GenerationJob) => void;
@@ -198,7 +207,9 @@ const NotebookSidebar = memo(function NotebookSidebar({
   onSourcesChange,
   onReviewWithTutor,
   onOpenToolJob,
+  onOverviewGeneratingChange,
   onConversationRenamed,
+  onConversationDeleted,
   onNoteRenamed,
   onNoteDeleted,
   onToolJobRenamed,
@@ -218,9 +229,18 @@ const NotebookSidebar = memo(function NotebookSidebar({
         selectedSourceIds={selectedSourceIds}
         onReviewWithTutor={onReviewWithTutor}
         onOpenToolJob={onOpenToolJob}
+        onGeneratingChange={onOverviewGeneratingChange}
       />
     ),
-    [notebookId, readySourcesCount, sources, selectedSourceIds, onReviewWithTutor, onOpenToolJob],
+    [
+      notebookId,
+      readySourcesCount,
+      sources,
+      selectedSourceIds,
+      onReviewWithTutor,
+      onOpenToolJob,
+      onOverviewGeneratingChange,
+    ],
   );
 
   const conversationsContent = useMemo(
@@ -232,6 +252,7 @@ const NotebookSidebar = memo(function NotebookSidebar({
         seenConversationId={seenConversationId}
         onSelectConversation={onSelectConversation}
         onConversationRenamed={onConversationRenamed}
+        onConversationDeleted={onConversationDeleted}
         onNewConversation={onNewChat}
       />
     ),
@@ -242,6 +263,7 @@ const NotebookSidebar = memo(function NotebookSidebar({
       seenConversationId,
       onSelectConversation,
       onConversationRenamed,
+      onConversationDeleted,
       onNewChat,
     ],
   );
@@ -316,6 +338,7 @@ const NotebookSidebar = memo(function NotebookSidebar({
         label: "Overview",
         icon: <BookOpenIcon />,
         content: overviewContent,
+        eagerMount: true,
       },
       {
         id: "conversations",
@@ -370,6 +393,7 @@ interface TabPaneContentProps {
   isVisible: boolean;
   sources: Source[];
   selectedSourceIds: string[];
+  isOverviewGenerating: boolean;
   onSourceSelectFromChat: (sourceId: string) => void;
   onConversationCreated: (tabKeyStr: string, conversationId: string) => void;
   onTabTitleChange: (tabKeyStr: string, title: string) => void;
@@ -379,6 +403,7 @@ interface TabPaneContentProps {
     id: string,
     state: { status: ConversationStatus; hasUnseenReply: boolean },
   ) => void;
+  onToolJobStatusChange: (jobId: string, status: JobStatus) => void;
   onCloseTab: (tabKeyStr: string) => void;
   onSourceDeleted: (tabKeyStr: string) => void;
   onNoteUpdated: (tabKeyStr: string, updatedNote: Note) => void;
@@ -396,12 +421,14 @@ const TabPaneContent = memo(
     isVisible,
     sources,
     selectedSourceIds,
+    isOverviewGenerating,
     onSourceSelectFromChat,
     onConversationCreated,
     onTabTitleChange,
     onConversationCompleted,
     onConversationSeen,
     onConversationStateChange,
+    onToolJobStatusChange,
     onCloseTab,
     onSourceDeleted,
     onNoteUpdated,
@@ -438,6 +465,7 @@ const TabPaneContent = memo(
             notebookId={notebookId}
             sources={sources}
             selectedSourceIds={selectedSourceIds}
+            isOverviewGenerating={isOverviewGenerating}
             onSourceSelect={onSourceSelectFromChat}
             autoFocus={isActive}
             initialConversationId={tab.refId === NEW_CHAT_ID ? null : tab.refId}
@@ -487,6 +515,7 @@ const TabPaneContent = memo(
             selectedSourceIds={selectedSourceIds}
             onClose={handleClose}
             onTitleChange={handleTitleChange}
+            onStatusChange={onToolJobStatusChange}
             onOpenNewJob={onOpenToolJob}
           />
         );
@@ -524,7 +553,8 @@ const TabPaneContent = memo(
           prev.isVisible === next.isVisible &&
           prev.tab === next.tab &&
           prev.sources === next.sources &&
-          prev.selectedSourceIds === next.selectedSourceIds
+          prev.selectedSourceIds === next.selectedSourceIds &&
+          prev.isOverviewGenerating === next.isOverviewGenerating
         );
     }
   },
@@ -532,6 +562,10 @@ const TabPaneContent = memo(
 
 export default function NotebookPage() {
   const notebookId: string = useLoaderData();
+  return <NotebookPageContent key={notebookId} notebookId={notebookId} />;
+}
+
+function NotebookPageContent({ notebookId }: { notebookId: string }) {
   const validNotebookId = notebookId !== "null" && notebookId !== "undefined" ? notebookId : null;
   const {
     data: notebook,
@@ -558,6 +592,7 @@ export default function NotebookPage() {
     Record<string, { status: ConversationStatus; hasUnseenReply: boolean }>
   >({});
   const [toolJobStates, setToolJobStates] = useState<Record<string, JobStatus>>({});
+  const [isOverviewGenerating, setIsOverviewGenerating] = useState<boolean>(false);
   const { value: restoreOpenTabs } = useCookie<boolean>(
     WORKSPACE_RESTORE_TABS_COOKIE_KEY,
     DEFAULT_WORKSPACE_SETTINGS.restoreOpenTabs,
@@ -679,7 +714,7 @@ export default function NotebookPage() {
   const handleSourceUpdated = useCallback(
     (event: { notebookId?: string; sourceId?: string; status?: string }) => {
       if (event?.notebookId === notebookId) {
-        refetchNotebook(true, false);
+        void refetchNotebook(true, false);
       }
     },
     [notebookId, refetchNotebook],
@@ -687,27 +722,32 @@ export default function NotebookPage() {
 
   useRealtimeEvent("source.updated", handleSourceUpdated);
 
-  const prevSourcesRef = useRef<string[]>([]);
+  useRealtimeReconnect(() => {
+    if (sourcesRef.current?.some((s) => s.status === "PENDING")) {
+      void refetchNotebook(true, false);
+    }
+  });
+
+  const prevReadySourcesRef = useRef<string[]>([]);
 
   useEffect(() => {
     if (notebook?.sources) {
-      const currentIds = notebook.sources.map((s) => s.id);
+      const readyIds = notebook.sources.filter((s) => s.status === "READY").map((s) => s.id);
       if (initialLoadRef.current) {
-        setSelectedSourceIds(currentIds);
-        prevSourcesRef.current = currentIds;
+        setSelectedSourceIds(readyIds);
+        prevReadySourcesRef.current = readyIds;
         initialLoadRef.current = false;
       } else {
         setSelectedSourceIds((prev) => {
-          const newSources = currentIds.filter((id) => !prevSourcesRef.current.includes(id));
+          const newlyReady = readyIds.filter((id) => !prevReadySourcesRef.current.includes(id));
+          const validPrev = prev.filter((id) => readyIds.includes(id));
 
-          const validPrev = prev.filter((id) => currentIds.includes(id));
-
-          if (newSources.length > 0 || validPrev.length !== prev.length) {
-            return [...validPrev, ...newSources];
+          if (newlyReady.length > 0 || validPrev.length !== prev.length) {
+            return [...validPrev, ...newlyReady];
           }
           return prev;
         });
-        prevSourcesRef.current = currentIds;
+        prevReadySourcesRef.current = readyIds;
       }
     }
   }, [notebook]);
@@ -1184,7 +1224,11 @@ export default function NotebookPage() {
             changed = true;
             return null;
           }
-          if (fresh.title !== t.title) {
+          if (
+            fresh.title !== t.title ||
+            fresh.status !== t.source.status ||
+            fresh.updatedAt !== t.source.updatedAt
+          ) {
             changed = true;
             return { ...t, title: fresh.title, source: fresh };
           }
@@ -1347,6 +1391,15 @@ export default function NotebookPage() {
         t.kind === "chat" && t.refId === conversation.id ? { ...t, title: conversation.title } : t,
       ),
     );
+  }, []);
+
+  const handleConversationDeletedFromList = useCallback((conversation: Conversation) => {
+    const convTab = tabsRef.current.find((t) => t.kind === "chat" && t.refId === conversation.id);
+    if (convTab) closeTabRef.current(tabKey(convTab));
+  }, []);
+
+  const handleToolJobStatusChange = useCallback((jobId: string, status: JobStatus) => {
+    setToolJobStates((prev) => (prev[jobId] === status ? prev : { ...prev, [jobId]: status }));
   }, []);
 
   const handleOpenToolJob = useCallback((job: GenerationJob) => {
@@ -1680,6 +1733,7 @@ export default function NotebookPage() {
   const {
     loading: renamingNotebook,
     error: renameError,
+    clearError: clearRenameError,
     refetch: renameNotebook,
   } = useFetch<Notebook>(
     "/notebooks",
@@ -1687,20 +1741,27 @@ export default function NotebookPage() {
       method: "PUT",
       data: {
         id: notebookId,
-        title: newTitle,
+        title: newTitle.trim(),
       },
     },
     false,
   );
 
   async function handleRenameNotebook() {
-    if (!newTitle.trim()) return;
-    try {
-      await renameNotebook();
-      if (notebook) notebook.title = newTitle;
+    const trimmed = newTitle.trim();
+    if (!trimmed) {
+      setNewTitle(notebook?.title ?? "");
+      return;
+    }
+    const result = await renameNotebook();
+    if (result.ok) {
+      useFetch.clearCache("/notebooks");
+      useFetch.clearCache(`/notebooks/${notebookId}`);
+      setNewTitle(trimmed);
       setIsRenameModalOpen(false);
-    } catch (error) {
-      console.error("Error renaming notebook:", error);
+      void refetchNotebook(true, false);
+    } else if (!isRenameModalOpen) {
+      setNewTitle(notebook?.title ?? "");
     }
   }
 
@@ -1823,7 +1884,7 @@ export default function NotebookPage() {
     );
   }
 
-  if (error) {
+  if (error && !notebook) {
     return (
       <div className="flex h-screen max-h-full w-full flex-col">
         <TopBar
@@ -1839,14 +1900,14 @@ export default function NotebookPage() {
         <div className="relative flex-1 overflow-hidden">
           <DitherHalftoneBackground />
           <div className="relative z-10 h-full">
-            <NotebookErrorState error={error} />
+            <NotebookErrorState error={error} onRetry={() => void refetchNotebook(true, true)} />
           </div>
         </div>
       </div>
     );
   }
 
-  if (loading) {
+  if (loading || !notebook) {
     return (
       <div className="flex h-screen max-h-full w-full flex-col">
         <TopBar
@@ -1982,12 +2043,14 @@ export default function NotebookPage() {
                 isVisible={isVisible}
                 sources={notebook?.sources ?? EMPTY_SOURCES}
                 selectedSourceIds={selectedSourceIds}
+                isOverviewGenerating={isOverviewGenerating}
                 onSourceSelectFromChat={handleSourceSelectFromChat}
                 onConversationCreated={handleConversationCreated}
                 onTabTitleChange={handleTabTitleChange}
                 onConversationCompleted={handleConversationCompleted}
                 onConversationSeen={handleConversationSeen}
                 onConversationStateChange={handleConversationStateChange}
+                onToolJobStatusChange={handleToolJobStatusChange}
                 onCloseTab={closeTab}
                 onSourceDeleted={handleSourceDeleted}
                 onNoteUpdated={handleNoteUpdated}
@@ -2040,8 +2103,13 @@ export default function NotebookPage() {
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               onBlur={() => {
-                if (newTitle.trim() && newTitle !== notebook?.title) {
-                  handleRenameNotebook();
+                const trimmed = newTitle.trim();
+                if (!trimmed) {
+                  setNewTitle(notebook?.title ?? "");
+                  return;
+                }
+                if (trimmed !== notebook?.title) {
+                  void handleRenameNotebook();
                 }
               }}
               onKeyDown={handleRenameNotebookKeyDown}
@@ -2090,7 +2158,9 @@ export default function NotebookPage() {
                 onSourcesChange={handleRefreshSources}
                 onReviewWithTutor={handleReviewWithTutor}
                 onOpenToolJob={handleOpenToolJob}
+                onOverviewGeneratingChange={setIsOverviewGenerating}
                 onConversationRenamed={handleConversationRenamed}
+                onConversationDeleted={handleConversationDeletedFromList}
                 onNoteRenamed={handleNoteRenamedFromList}
                 onNoteDeleted={handleNoteDeletedFromList}
                 onToolJobRenamed={handleToolJobRenamed}
@@ -2123,7 +2193,11 @@ export default function NotebookPage() {
 
       <RenameNotebookModal
         isOpen={isRenameModalOpen}
-        onClose={() => setIsRenameModalOpen(false)}
+        onClose={() => {
+          setIsRenameModalOpen(false);
+          setNewTitle(notebook?.title ?? "");
+          clearRenameError();
+        }}
         newTitle={newTitle}
         setNewTitle={setNewTitle}
         handleRenameNotebook={handleRenameNotebook}

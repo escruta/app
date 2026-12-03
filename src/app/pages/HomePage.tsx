@@ -129,6 +129,7 @@ export default function HomePage() {
   const {
     loading: creatingNotebook,
     error: createNotebookError,
+    clearError: clearCreateNotebookError,
     refetch: createNotebook,
   } = useFetch<Notebook>(
     "/notebooks",
@@ -150,14 +151,19 @@ export default function HomePage() {
     false,
   );
 
-  const { loading: creatingFolder, refetch: createFolder } = useFetch<Folder>(
+  const {
+    loading: creatingFolder,
+    error: createFolderError,
+    clearError: clearCreateFolderError,
+    refetch: createFolder,
+  } = useFetch<Folder>(
     "/folders",
     {
       method: "POST",
-      data: { title: folderTitle },
+      data: { title: folderTitle.trim() },
       onSuccess: () => {
-        useFetch.clearCache();
-        refetchFolders(true, false);
+        useFetch.clearCache("/folders");
+        void refetchFolders(true, false);
         setIsFolderModalOpen(false);
         setFolderTitle("");
       },
@@ -165,14 +171,19 @@ export default function HomePage() {
     false,
   );
 
-  const { loading: updatingFolder, refetch: updateFolder } = useFetch<Folder>(
-    `/folders/${editingFolderId}`,
+  const {
+    loading: updatingFolder,
+    error: updateFolderError,
+    clearError: clearUpdateFolderError,
+    refetch: updateFolder,
+  } = useFetch<Folder>(
+    editingFolderId ? `/folders/${editingFolderId}` : "",
     {
       method: "PATCH",
-      data: { title: folderTitle },
+      data: { title: folderTitle.trim() },
       onSuccess: () => {
-        useFetch.clearCache();
-        refetchFolders(true, false);
+        useFetch.clearCache("/folders");
+        void refetchFolders(true, false);
         setIsFolderModalOpen(false);
         setFolderTitle("");
         setEditingFolderId(null);
@@ -181,14 +192,20 @@ export default function HomePage() {
     false,
   );
 
-  const { loading: deletingFolder, refetch: executeDeleteFolder } = useFetch(
-    `/folders/${folderToDelete?.id}`,
+  const {
+    loading: deletingFolder,
+    error: deleteFolderError,
+    clearError: clearDeleteFolderError,
+    refetch: executeDeleteFolder,
+  } = useFetch(
+    folderToDelete ? `/folders/${folderToDelete.id}` : "",
     {
       method: "DELETE",
       onSuccess: () => {
-        useFetch.clearCache();
-        refetchFolders(true, false);
-        refetchNotebooks(true, false);
+        useFetch.clearCache("/folders");
+        useFetch.clearCache("/notebooks");
+        void refetchFolders(true, false);
+        void refetchNotebooks(true, false);
         if (folderToDelete && activeFolderId === folderToDelete.id) {
           setActiveFolderId(null);
         }
@@ -483,12 +500,19 @@ export default function HomePage() {
     return params;
   }, [searchPage, sortBy, debouncedQuery]);
 
-  const { loading: searchLoading, error: searchError } = useFetch<NotebooksPageResponse>(
+  const {
+    loading: searchLoading,
+    error: searchError,
+    refetch: refetchSearch,
+  } = useFetch<NotebooksPageResponse>(
     "/notebooks/page",
     {
       params: searchParams,
       skipCache: true,
       onSuccess: (data) => searchOnSuccessRef.current?.(data),
+      onError: () => {
+        setIsSearching(false);
+      },
     },
     Boolean(debouncedQuery),
   );
@@ -575,12 +599,16 @@ export default function HomePage() {
   const handleCreateFolder = () => {
     setEditingFolderId(null);
     setFolderTitle("");
+    clearCreateFolderError();
+    clearUpdateFolderError();
     setIsFolderModalOpen(true);
   };
 
   const handleEditFolder = (folder: Folder) => {
     setEditingFolderId(folder.id);
     setFolderTitle(folder.title);
+    clearCreateFolderError();
+    clearUpdateFolderError();
     setIsFolderModalOpen(true);
   };
 
@@ -588,6 +616,8 @@ export default function HomePage() {
     setIsFolderModalOpen(false);
     setEditingFolderId(null);
     setFolderTitle("");
+    clearCreateFolderError();
+    clearUpdateFolderError();
   };
 
   const hasFolders = folderItems.length > 0;
@@ -741,6 +771,15 @@ export default function HomePage() {
                     <p className="max-w-sm text-sm leading-relaxed text-gray-500 dark:text-gray-400">
                       {searchError.message}
                     </p>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="mt-2"
+                      icon={<RestartIcon className="size-4" />}
+                      onClick={() => void refetchSearch(true, true)}
+                    >
+                      Try again
+                    </Button>
                   </div>
                 ) : searchItems.length > 0 ? (
                   <>
@@ -756,7 +795,11 @@ export default function HomePage() {
                               ? foldersById.get(notebook.folderId)?.title
                               : undefined
                           }
-                          onChange={() => refetchNotebooks(true, false)}
+                          onChange={() => {
+                            void refetchNotebooks(true, false);
+                            setSearchPage(0);
+                            void refetchSearch(true, false);
+                          }}
                         />
                       ))}
                     </div>
@@ -942,7 +985,10 @@ export default function HomePage() {
                         size="sm"
                         className="mt-2"
                         icon={<RestartIcon className="size-4" />}
-                        onClick={() => refetchNotebooks(true, false)}
+                        onClick={() => {
+                          void refetchNotebooks(true, true);
+                          void refetchFolders(true, false);
+                        }}
                       >
                         Try again
                       </Button>
@@ -1049,21 +1095,30 @@ export default function HomePage() {
           onClose={() => {
             setIsCreateNotebookOpen(false);
             setNewNotebookTitle("");
+            clearCreateNotebookError();
           }}
           title={newNotebookTitle}
-          onTitleChange={setNewNotebookTitle}
+          onTitleChange={(val) => {
+            setNewNotebookTitle(val);
+            if (createNotebookError) clearCreateNotebookError();
+          }}
           activeFolder={activeFolder}
           creating={creatingNotebook}
           error={createNotebookError}
-          onCreate={() => createNotebook()}
+          onCreate={() => void createNotebook()}
         />
 
         <FolderModal
           isOpen={isFolderModalOpen}
           isEditing={Boolean(editingFolderId)}
           title={folderTitle}
-          onTitleChange={setFolderTitle}
+          onTitleChange={(val) => {
+            setFolderTitle(val);
+            if (createFolderError) clearCreateFolderError();
+            if (updateFolderError) clearUpdateFolderError();
+          }}
           saving={creatingFolder || updatingFolder}
+          error={editingFolderId ? updateFolderError : createFolderError}
           onClose={handleCloseFolderModal}
           onSave={handleSaveFolder}
         />
@@ -1071,8 +1126,12 @@ export default function HomePage() {
         <DeleteFolderModal
           folder={folderToDelete}
           deleting={deletingFolder}
-          onClose={() => setFolderToDelete(null)}
-          onConfirm={() => executeDeleteFolder()}
+          error={deleteFolderError}
+          onClose={() => {
+            setFolderToDelete(null);
+            clearDeleteFolderError();
+          }}
+          onConfirm={() => void executeDeleteFolder()}
         />
 
         {dragGhost}

@@ -36,12 +36,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (response.ok) {
           const data = await response.json();
           setCurrentUser(data);
-        } else {
+        } else if (response.status === 401 || response.status === 403) {
           setCurrentUser(null);
         }
       } catch (err) {
         console.error("Error fetching user data:", err);
-        setCurrentUser(null);
       }
     },
     [tokenCookie?.token, setCurrentUser],

@@ -1,1 +1,1 @@
-export { useRealtimeEvent } from "@/providers/RealtimeProvider";
+export { useRealtime, useRealtimeEvent, useRealtimeReconnect } from "@/providers/RealtimeProvider";

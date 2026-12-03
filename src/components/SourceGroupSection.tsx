@@ -8,6 +8,7 @@ import {
   FolderIcon,
 } from "@/components/icons";
 import {
+  Alert,
   Button,
   IconButton,
   Menu,
@@ -54,13 +55,18 @@ export function SourceGroupSection({
 
   const groupEndpoint = `notebooks/${notebookId}/source-groups/${group.id}`;
 
-  const { loading: renamingGroup, refetch: renameGroup } = useFetch<SourceGroup>(
+  const {
+    loading: renamingGroup,
+    error: renameError,
+    clearError: clearRenameError,
+    refetch: renameGroup,
+  } = useFetch<SourceGroup>(
     groupEndpoint,
     {
       method: "PATCH",
-      data: { title: newTitle },
+      data: { title: newTitle.trim() },
       onSuccess: () => {
-        useFetch.clearCache();
+        useFetch.clearCache(`notebooks/${notebookId}/source-groups`);
         setIsRenameModalOpen(false);
         onChanged?.();
       },
@@ -71,12 +77,18 @@ export function SourceGroupSection({
     false,
   );
 
-  const { loading: deletingGroup, refetch: deleteGroup } = useFetch<void>(
+  const {
+    loading: deletingGroup,
+    error: deleteError,
+    clearError: clearDeleteError,
+    refetch: deleteGroup,
+  } = useFetch<void>(
     groupEndpoint,
     {
       method: "DELETE",
       onSuccess: () => {
-        useFetch.clearCache();
+        useFetch.clearCache(`notebooks/${notebookId}/source-groups`);
+        useFetch.clearCache(`/notebooks/${notebookId}`);
         setIsDeleteModalOpen(false);
         onChanged?.();
       },
@@ -143,6 +155,7 @@ export function SourceGroupSection({
                 label="Rename group"
                 onClick={() => {
                   setNewTitle(group.title);
+                  clearRenameError();
                   setIsRenameModalOpen(true);
                 }}
               />
@@ -150,7 +163,10 @@ export function SourceGroupSection({
                 icon={<DeleteIcon className="size-4" />}
                 label="Delete group"
                 variant="danger"
-                onClick={() => setIsDeleteModalOpen(true)}
+                onClick={() => {
+                  clearDeleteError();
+                  setIsDeleteModalOpen(true);
+                }}
               />
             </MenuContent>
           </Menu>
@@ -162,12 +178,16 @@ export function SourceGroupSection({
       <Modal
         isOpen={isRenameModalOpen}
         onClose={() => {
+          if (renamingGroup) return;
           setIsRenameModalOpen(false);
           setNewTitle(group.title);
+          clearRenameError();
         }}
+        closeOnOutsideClick={!renamingGroup}
+        closeOnEscape={!renamingGroup}
         title="Rename group"
         onSubmit={() => {
-          if (newTitle.trim() && !renamingGroup) handleRenameGroup();
+          if (newTitle.trim() && !renamingGroup) void handleRenameGroup();
         }}
         actions={
           <>
@@ -176,6 +196,7 @@ export function SourceGroupSection({
               onClick={() => {
                 setIsRenameModalOpen(false);
                 setNewTitle(group.title);
+                clearRenameError();
               }}
               disabled={renamingGroup}
             >
@@ -192,28 +213,49 @@ export function SourceGroupSection({
           </>
         }
       >
-        <TextField
-          id={`source-group-rename-${group.id}`}
-          label="Name your group"
-          value={newTitle}
-          onChange={(e) => setNewTitle(e.target.value)}
-          placeholder="e.g., Background, Methods, Results…"
-          autoFocus
-        />
+        <div className="space-y-3">
+          <TextField
+            id={`source-group-rename-${group.id}`}
+            label="Name your group"
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            placeholder="e.g., Background, Methods, Results…"
+            autoFocus
+          />
+          {renameError && (
+            <Alert
+              variant="danger"
+              message={renameError.message || "We couldn't rename this group."}
+            />
+          )}
+        </div>
       </Modal>
 
       <Modal
         isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
+        onClose={() => {
+          if (deletingGroup) return;
+          setIsDeleteModalOpen(false);
+          clearDeleteError();
+        }}
+        closeOnOutsideClick={!deletingGroup}
+        closeOnEscape={!deletingGroup}
         title="Delete group"
         actions={
           <>
-            <Button variant="secondary" onClick={() => setIsDeleteModalOpen(false)}>
+            <Button
+              variant="secondary"
+              disabled={deletingGroup}
+              onClick={() => {
+                setIsDeleteModalOpen(false);
+                clearDeleteError();
+              }}
+            >
               Cancel
             </Button>
             <Button
               variant="danger"
-              onClick={() => deleteGroup()}
+              onClick={() => void deleteGroup()}
               disabled={deletingGroup}
               icon={deletingGroup ? <Spinner className="size-4" /> : undefined}
             >
@@ -222,10 +264,18 @@ export function SourceGroupSection({
           </>
         }
       >
-        <p className="text-gray-600 dark:text-gray-300">
-          You&apos;re about to delete <span className="font-semibold">{group.title}</span>. This
-          can&apos;t be undone, any sources inside will stay in your notebook, just ungrouped.
-        </p>
+        <div className="space-y-3">
+          <p className="text-gray-600 dark:text-gray-300">
+            You&apos;re about to delete <span className="font-semibold">{group.title}</span>. This
+            can&apos;t be undone, any sources inside will stay in your notebook, just ungrouped.
+          </p>
+          {deleteError && (
+            <Alert
+              variant="danger"
+              message={deleteError.message || "We couldn't delete this group."}
+            />
+          )}
+        </div>
       </Modal>
     </div>
   );

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { DeleteIcon, DotsVerticalIcon, EditIcon, FolderIcon } from "@/components/icons";
 import {
+  Alert,
   Button,
   Checkbox,
   IconButton,
@@ -145,12 +146,18 @@ export function SourceChip({
     dragPreviewSizeRef.current = { width, height: rect.height };
   }
 
-  const { loading: deletingSource, refetch: deleteSource } = useFetch<Source>(
+  const {
+    loading: deletingSource,
+    error: deleteError,
+    clearError: clearDeleteError,
+    refetch: deleteSource,
+  } = useFetch<Source>(
     `notebooks/${notebookId}/sources/${source.id}`,
     {
       method: "DELETE",
       onSuccess: () => {
-        useFetch.clearCache();
+        useFetch.clearCache(`/notebooks/${notebookId}`);
+        useFetch.clearCache(`notebooks/${notebookId}/sources/${source.id}`);
         setIsDeleteModalOpen(false);
         onDelete?.();
       },
@@ -158,7 +165,12 @@ export function SourceChip({
     false,
   );
 
-  const { loading: renamingSource, refetch: renameSource } = useFetch<Source>(
+  const {
+    loading: renamingSource,
+    error: renameError,
+    clearError: clearRenameError,
+    refetch: renameSource,
+  } = useFetch<Source>(
     `notebooks/${notebookId}/sources`,
     {
       method: "PUT",
@@ -167,7 +179,8 @@ export function SourceChip({
         title: newTitle.trim(),
       },
       onSuccess: (updatedSource) => {
-        useFetch.clearCache();
+        useFetch.clearCache(`/notebooks/${notebookId}`);
+        useFetch.clearCache(`notebooks/${notebookId}/sources/${source.id}`);
         setIsRenameModalOpen(false);
         onRename?.(updatedSource);
       },
@@ -178,7 +191,12 @@ export function SourceChip({
     false,
   );
 
-  const { loading: movingSource, refetch: moveSource } = useFetch<Source>(
+  const {
+    loading: movingSource,
+    error: moveError,
+    clearError: clearMoveError,
+    refetch: moveSource,
+  } = useFetch<Source>(
     `notebooks/${notebookId}/sources`,
     {
       method: "PUT",
@@ -188,7 +206,8 @@ export function SourceChip({
         removeGroup: selectedGroupId === null,
       },
       onSuccess: () => {
-        useFetch.clearCache();
+        useFetch.clearCache(`/notebooks/${notebookId}`);
+        useFetch.clearCache(`notebooks/${notebookId}/source-groups`);
         setIsMoveModalOpen(false);
         onMove?.();
       },
@@ -201,11 +220,13 @@ export function SourceChip({
 
   function handleOpenMoveModal() {
     setSelectedGroupId(source.groupId ?? null);
+    clearMoveError();
     setIsMoveModalOpen(true);
   }
 
   function handleOpenRenameModal() {
     setNewTitle(source.title);
+    clearRenameError();
     setIsRenameModalOpen(true);
   }
 
@@ -352,7 +373,10 @@ export function SourceChip({
                         icon={<DeleteIcon className="size-4" />}
                         label="Delete source"
                         variant="danger"
-                        onClick={() => setIsDeleteModalOpen(true)}
+                        onClick={() => {
+                          clearDeleteError();
+                          setIsDeleteModalOpen(true);
+                        }}
                       />
                     </MenuContent>
                   </Menu>
@@ -375,11 +399,24 @@ export function SourceChip({
       {isMoveModalOpen && (
         <Modal
           isOpen={isMoveModalOpen}
-          onClose={() => setIsMoveModalOpen(false)}
+          onClose={() => {
+            if (movingSource) return;
+            setIsMoveModalOpen(false);
+            clearMoveError();
+          }}
+          closeOnOutsideClick={!movingSource}
+          closeOnEscape={!movingSource}
           title={`Move "${source.title}"`}
           actions={
             <>
-              <Button variant="secondary" onClick={() => setIsMoveModalOpen(false)}>
+              <Button
+                variant="secondary"
+                disabled={movingSource}
+                onClick={() => {
+                  setIsMoveModalOpen(false);
+                  clearMoveError();
+                }}
+              >
                 Cancel
               </Button>
               <Button
@@ -410,6 +447,12 @@ export function SourceChip({
                 This will remove the source from its current group.
               </p>
             )}
+            {moveError && (
+              <Alert
+                variant="danger"
+                message={moveError.message || "We couldn't move this source."}
+              />
+            )}
           </div>
         </Modal>
       )}
@@ -417,12 +460,16 @@ export function SourceChip({
       <Modal
         isOpen={isRenameModalOpen}
         onClose={() => {
+          if (renamingSource) return;
           setIsRenameModalOpen(false);
           setNewTitle(source.title);
+          clearRenameError();
         }}
+        closeOnOutsideClick={!renamingSource}
+        closeOnEscape={!renamingSource}
         title="Rename source"
         onSubmit={() => {
-          if (newTitle.trim() && !renamingSource) handleRenameSource();
+          if (newTitle.trim() && !renamingSource) void handleRenameSource();
         }}
         actions={
           <>
@@ -431,6 +478,7 @@ export function SourceChip({
               onClick={() => {
                 setIsRenameModalOpen(false);
                 setNewTitle(source.title);
+                clearRenameError();
               }}
               disabled={renamingSource}
             >
@@ -447,32 +495,49 @@ export function SourceChip({
           </>
         }
       >
-        <TextField
-          id={`source-rename-${source.id}`}
-          label="Name your source"
-          value={newTitle}
-          onChange={(e) => setNewTitle(e.target.value)}
-          placeholder="Give your source a title..."
-          autoFocus
-        />
+        <div className="space-y-3">
+          <TextField
+            id={`source-rename-${source.id}`}
+            label="Name your source"
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            placeholder="Give your source a title..."
+            autoFocus
+          />
+          {renameError && (
+            <Alert
+              variant="danger"
+              message={renameError.message || "We couldn't rename this source."}
+            />
+          )}
+        </div>
       </Modal>
 
       <Modal
         isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
+        onClose={() => {
+          if (deletingSource) return;
+          setIsDeleteModalOpen(false);
+          clearDeleteError();
+        }}
+        closeOnOutsideClick={!deletingSource}
+        closeOnEscape={!deletingSource}
         title="Delete source"
         actions={
           <>
             <Button
               variant="secondary"
-              onClick={() => setIsDeleteModalOpen(false)}
+              onClick={() => {
+                setIsDeleteModalOpen(false);
+                clearDeleteError();
+              }}
               disabled={deletingSource}
             >
               Cancel
             </Button>
             <Button
               variant="danger"
-              onClick={() => deleteSource()}
+              onClick={() => void deleteSource()}
               disabled={deletingSource}
               icon={deletingSource ? <Spinner className="size-4" /> : undefined}
             >
@@ -481,10 +546,18 @@ export function SourceChip({
           </>
         }
       >
-        <p className="text-gray-600 dark:text-gray-300">
-          You&apos;re about to delete <span className="font-semibold">{source.title}</span>. This
-          can&apos;t be undone.
-        </p>
+        <div className="space-y-3">
+          <p className="text-gray-600 dark:text-gray-300">
+            You&apos;re about to delete <span className="font-semibold">{source.title}</span>. This
+            can&apos;t be undone.
+          </p>
+          {deleteError && (
+            <Alert
+              variant="danger"
+              message={deleteError.message || "We couldn't delete this source."}
+            />
+          )}
+        </div>
       </Modal>
     </>
   );

@@ -10,6 +10,7 @@ import {
   StarsIcon,
 } from "@/components/icons";
 import {
+  Alert,
   Button,
   IconButton,
   Menu,
@@ -79,6 +80,8 @@ export function ToolGenerationChip({
   const [newTitle, setNewTitle] = useState(job.title);
   const [isRenaming, setIsRenaming] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     setNewTitle(job.title);
@@ -95,12 +98,16 @@ export function ToolGenerationChip({
     if (!trimmed || trimmed === job.title) {
       setIsRenameModalOpen(false);
       setNewTitle(job.title);
+      setRenameError(null);
       return;
     }
     setIsRenaming(true);
+    setRenameError(null);
     try {
       await onRename(job.id, trimmed);
       setIsRenameModalOpen(false);
+    } catch (err) {
+      setRenameError(err instanceof Error ? err.message : "Could not rename this generation.");
     } finally {
       setIsRenaming(false);
     }
@@ -108,9 +115,12 @@ export function ToolGenerationChip({
 
   const handleConfirmDelete = async () => {
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       await onDelete(job.id);
       setIsDeleteModalOpen(false);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Could not delete this generation.");
     } finally {
       setIsDeleting(false);
     }
@@ -234,12 +244,16 @@ export function ToolGenerationChip({
       <Modal
         isOpen={isRenameModalOpen}
         onClose={() => {
+          if (isRenaming) return;
           setIsRenameModalOpen(false);
           setNewTitle(job.title);
+          setRenameError(null);
         }}
+        closeOnOutsideClick={!isRenaming}
+        closeOnEscape={!isRenaming}
         title={`Rename ${toolDef.title.toLowerCase()}`}
         onSubmit={() => {
-          if (newTitle.trim() && !isRenaming) handleSaveRename();
+          if (newTitle.trim() && !isRenaming) void handleSaveRename();
         }}
         actions={
           <>
@@ -248,6 +262,7 @@ export function ToolGenerationChip({
               onClick={() => {
                 setIsRenameModalOpen(false);
                 setNewTitle(job.title);
+                setRenameError(null);
               }}
               disabled={isRenaming}
             >
@@ -255,7 +270,7 @@ export function ToolGenerationChip({
             </Button>
             <Button
               variant="primary"
-              onClick={handleSaveRename}
+              onClick={() => void handleSaveRename()}
               disabled={!newTitle.trim() || isRenaming || newTitle.trim() === job.title}
               icon={isRenaming ? <Spinner className="size-4" /> : undefined}
             >
@@ -264,33 +279,45 @@ export function ToolGenerationChip({
           </>
         }
       >
-        <TextField
-          id={`tool-rename-${job.id}`}
-          label="Title"
-          value={newTitle}
-          onChange={(e) => setNewTitle(e.target.value)}
-          placeholder="Enter a title..."
-          autoFocus
-        />
+        <div className="space-y-3">
+          <TextField
+            id={`tool-rename-${job.id}`}
+            label="Title"
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            placeholder="Enter a title..."
+            autoFocus
+          />
+          {renameError && <Alert variant="danger" message={renameError} />}
+        </div>
       </Modal>
 
       {isDeleteModalOpen && (
         <Modal
           isOpen={isDeleteModalOpen}
-          onClose={() => setIsDeleteModalOpen(false)}
+          onClose={() => {
+            if (isDeleting) return;
+            setIsDeleteModalOpen(false);
+            setDeleteError(null);
+          }}
+          closeOnOutsideClick={!isDeleting}
+          closeOnEscape={!isDeleting}
           title={`Delete ${toolDef.title.toLowerCase()}`}
           actions={
             <>
               <Button
                 variant="secondary"
-                onClick={() => setIsDeleteModalOpen(false)}
+                onClick={() => {
+                  setIsDeleteModalOpen(false);
+                  setDeleteError(null);
+                }}
                 disabled={isDeleting}
               >
                 Cancel
               </Button>
               <Button
                 variant="danger"
-                onClick={handleConfirmDelete}
+                onClick={() => void handleConfirmDelete()}
                 disabled={isDeleting}
                 icon={isDeleting ? <Spinner className="size-4" /> : undefined}
               >
@@ -299,10 +326,13 @@ export function ToolGenerationChip({
             </>
           }
         >
-          <p className="text-gray-600 dark:text-gray-300">
-            You&apos;re about to delete <span className="font-semibold">{job.title}</span>. This
-            can&apos;t be undone.
-          </p>
+          <div className="space-y-3">
+            <p className="text-gray-600 dark:text-gray-300">
+              You&apos;re about to delete <span className="font-semibold">{job.title}</span>. This
+              can&apos;t be undone.
+            </p>
+            {deleteError && <Alert variant="danger" message={deleteError} />}
+          </div>
         </Modal>
       )}
     </>

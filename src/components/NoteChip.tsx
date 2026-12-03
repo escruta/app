@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { DeleteIcon, DotsVerticalIcon, EditIcon, FolderIcon, NoteIcon } from "@/components/icons";
 import {
+  Alert,
   Button,
   IconButton,
   Menu,
@@ -141,7 +142,12 @@ export function NoteChip({
     dragPreviewSizeRef.current = { width, height: rect.height };
   }
 
-  const { loading: movingNote, refetch: moveNote } = useFetch<Note>(
+  const {
+    loading: movingNote,
+    error: moveError,
+    clearError: clearMoveError,
+    refetch: moveNote,
+  } = useFetch<Note>(
     "/notes",
     {
       method: "PUT",
@@ -151,7 +157,8 @@ export function NoteChip({
         removeGroup: selectedGroupId === null,
       },
       onSuccess: () => {
-        useFetch.clearCache();
+        useFetch.clearCache(`/notes?notebookId=${note.notebookId}`);
+        useFetch.clearCache(`/notes/${note.id}`);
         setIsMoveModalOpen(false);
         onMove?.();
       },
@@ -162,7 +169,12 @@ export function NoteChip({
     false,
   );
 
-  const { loading: renamingNote, refetch: renameNote } = useFetch<Note>(
+  const {
+    loading: renamingNote,
+    error: renameError,
+    clearError: clearRenameError,
+    refetch: renameNote,
+  } = useFetch<Note>(
     "/notes",
     {
       method: "PUT",
@@ -172,7 +184,8 @@ export function NoteChip({
       },
       onSuccess: (updatedNote) => {
         const updatedTitle = updatedNote?.title?.trim() || newTitle.trim();
-        useFetch.clearCache();
+        useFetch.clearCache(`/notes?notebookId=${note.notebookId}`);
+        useFetch.clearCache(`/notes/${note.id}`);
         setDisplayTitle(updatedTitle);
         setNewTitle(updatedTitle);
         setIsRenameModalOpen(false);
@@ -185,12 +198,18 @@ export function NoteChip({
     false,
   );
 
-  const { loading: deletingNote, refetch: deleteNote } = useFetch<Note>(
+  const {
+    loading: deletingNote,
+    error: deleteError,
+    clearError: clearDeleteError,
+    refetch: deleteNote,
+  } = useFetch<Note>(
     `/notes/${note.id}`,
     {
       method: "DELETE",
       onSuccess: () => {
-        useFetch.clearCache();
+        useFetch.clearCache(`/notes?notebookId=${note.notebookId}`);
+        useFetch.clearCache(`/notes/${note.id}`);
         setIsDeleteModalOpen(false);
         onDelete?.(note);
       },
@@ -205,11 +224,13 @@ export function NoteChip({
 
   function handleOpenMoveModal() {
     setSelectedGroupId(note.groupId ?? null);
+    clearMoveError();
     setIsMoveModalOpen(true);
   }
 
   function handleOpenRenameModal() {
     setNewTitle(displayTitle);
+    clearRenameError();
     setIsRenameModalOpen(true);
   }
 
@@ -314,7 +335,10 @@ export function NoteChip({
                     icon={<DeleteIcon className="size-4" />}
                     label="Delete note"
                     variant="danger"
-                    onClick={() => setIsDeleteModalOpen(true)}
+                    onClick={() => {
+                      clearDeleteError();
+                      setIsDeleteModalOpen(true);
+                    }}
                   />
                 </MenuContent>
               </Menu>
@@ -326,11 +350,24 @@ export function NoteChip({
       {isMoveModalOpen && (
         <Modal
           isOpen={isMoveModalOpen}
-          onClose={() => setIsMoveModalOpen(false)}
+          onClose={() => {
+            if (movingNote) return;
+            setIsMoveModalOpen(false);
+            clearMoveError();
+          }}
+          closeOnOutsideClick={!movingNote}
+          closeOnEscape={!movingNote}
           title={`Move "${displayTitle}"`}
           actions={
             <>
-              <Button variant="secondary" onClick={() => setIsMoveModalOpen(false)}>
+              <Button
+                variant="secondary"
+                disabled={movingNote}
+                onClick={() => {
+                  setIsMoveModalOpen(false);
+                  clearMoveError();
+                }}
+              >
                 Cancel
               </Button>
               <Button
@@ -361,6 +398,12 @@ export function NoteChip({
                 This will remove the note from its current group.
               </p>
             )}
+            {moveError && (
+              <Alert
+                variant="danger"
+                message={moveError.message || "We couldn't move this note."}
+              />
+            )}
           </div>
         </Modal>
       )}
@@ -368,12 +411,16 @@ export function NoteChip({
       <Modal
         isOpen={isRenameModalOpen}
         onClose={() => {
+          if (renamingNote) return;
           setIsRenameModalOpen(false);
           setNewTitle(displayTitle);
+          clearRenameError();
         }}
+        closeOnOutsideClick={!renamingNote}
+        closeOnEscape={!renamingNote}
         title="Rename note"
         onSubmit={() => {
-          if (newTitle.trim() && !renamingNote) handleRenameNote();
+          if (newTitle.trim() && !renamingNote) void handleRenameNote();
         }}
         actions={
           <>
@@ -382,6 +429,7 @@ export function NoteChip({
               onClick={() => {
                 setIsRenameModalOpen(false);
                 setNewTitle(displayTitle);
+                clearRenameError();
               }}
               disabled={renamingNote}
             >
@@ -398,32 +446,49 @@ export function NoteChip({
           </>
         }
       >
-        <TextField
-          id={`note-rename-${note.id}`}
-          label="Name your note"
-          value={newTitle}
-          onChange={(e) => setNewTitle(e.target.value)}
-          placeholder="e.g., Key ideas, Summary, To review…"
-          autoFocus
-        />
+        <div className="space-y-3">
+          <TextField
+            id={`note-rename-${note.id}`}
+            label="Name your note"
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            placeholder="e.g., Key ideas, Summary, To review…"
+            autoFocus
+          />
+          {renameError && (
+            <Alert
+              variant="danger"
+              message={renameError.message || "We couldn't rename this note."}
+            />
+          )}
+        </div>
       </Modal>
 
       <Modal
         isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
+        onClose={() => {
+          if (deletingNote) return;
+          setIsDeleteModalOpen(false);
+          clearDeleteError();
+        }}
+        closeOnOutsideClick={!deletingNote}
+        closeOnEscape={!deletingNote}
         title="Delete note"
         actions={
           <>
             <Button
               variant="secondary"
-              onClick={() => setIsDeleteModalOpen(false)}
+              onClick={() => {
+                setIsDeleteModalOpen(false);
+                clearDeleteError();
+              }}
               disabled={deletingNote}
             >
               Cancel
             </Button>
             <Button
               variant="danger"
-              onClick={() => deleteNote()}
+              onClick={() => void deleteNote()}
               disabled={deletingNote}
               icon={deletingNote ? <Spinner className="size-4" /> : undefined}
             >
@@ -432,10 +497,18 @@ export function NoteChip({
           </>
         }
       >
-        <p className="text-gray-600 dark:text-gray-300">
-          You&apos;re about to delete <span className="font-semibold">{displayTitle}</span>. This
-          can&apos;t be undone.
-        </p>
+        <div className="space-y-3">
+          <p className="text-gray-600 dark:text-gray-300">
+            You&apos;re about to delete <span className="font-semibold">{displayTitle}</span>. This
+            can&apos;t be undone.
+          </p>
+          {deleteError && (
+            <Alert
+              variant="danger"
+              message={deleteError.message || "We couldn't delete this note."}
+            />
+          )}
+        </div>
       </Modal>
     </>
   );

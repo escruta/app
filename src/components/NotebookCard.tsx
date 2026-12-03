@@ -91,6 +91,7 @@ export function NotebookCard({
   const {
     loading: deletingNotebook,
     error: deleteError,
+    clearError: clearDeleteError,
     refetch: deleteNotebook,
   } = useFetch<Notebook>(
     "/notebooks",
@@ -103,6 +104,10 @@ export function NotebookCard({
         useFetch.clearCache(`/notebooks/${notebook.id}`);
         useFetch.clearCache(`/notebooks`);
         useFetch.clearCache(`/notes`);
+        setIsDeleted(true);
+        setIsDeleteModalOpen(false);
+        setDeleteConfirmation("");
+        onChange?.();
       },
     },
     false,
@@ -111,6 +116,7 @@ export function NotebookCard({
   const {
     loading: renamingNotebook,
     error: renameError,
+    clearError: clearRenameError,
     refetch: renameNotebook,
   } = useFetch<Notebook>(
     "/notebooks",
@@ -118,33 +124,30 @@ export function NotebookCard({
       method: "PUT",
       data: {
         id: notebook.id,
-        title: newTitle,
+        title: newTitle.trim(),
       },
       onSuccess: () => {
         useFetch.clearCache(`/notebooks/${notebook.id}`);
         useFetch.clearCache(`/notebooks`);
         useFetch.clearCache(`/notes`);
+        setIsRenameModalOpen(false);
+        onChange?.();
       },
     },
     false,
   );
 
   async function handleRenameNotebook() {
-    try {
-      await renameNotebook();
-      setIsRenameModalOpen(false);
-      useFetch.clearCache(`/notebooks`);
-      useFetch.clearCache(`/notebooks/${notebook.id}`);
-      onChange?.();
-    } catch (error) {
-      console.error("Error renaming notebook:", error);
-      useFetch.clearCache(`/notebooks`);
-      useFetch.clearCache(`/notebooks/${notebook.id}`);
-      onChange?.();
-    }
+    if (!newTitle.trim()) return;
+    await renameNotebook();
   }
 
-  const { loading: movingNotebook, refetch: moveNotebook } = useFetch<Notebook>(
+  const {
+    loading: movingNotebook,
+    error: moveError,
+    clearError: clearMoveError,
+    refetch: moveNotebook,
+  } = useFetch<Notebook>(
     "/notebooks",
     {
       method: "PUT",
@@ -164,7 +167,20 @@ export function NotebookCard({
 
   function handleOpenMoveModal() {
     setSelectedFolderId(notebook.folderId ?? null);
+    clearMoveError();
     setIsMoveModalOpen(true);
+  }
+
+  function handleOpenRenameModal() {
+    setNewTitle(notebook.title);
+    clearRenameError();
+    setIsRenameModalOpen(true);
+  }
+
+  function handleOpenDeleteModal() {
+    setDeleteConfirmation("");
+    clearDeleteError();
+    setIsDeleteModalOpen(true);
   }
 
   async function handleMoveNotebook() {
@@ -176,16 +192,7 @@ export function NotebookCard({
   }
 
   async function handleDeleteNotebook() {
-    try {
-      await deleteNotebook();
-      setIsDeleted(true);
-      setIsDeleteModalOpen(false);
-      setDeleteConfirmation("");
-      useFetch.clearCache("/notebooks");
-      onChange?.();
-    } catch (error) {
-      console.error("Error deleting notebook:", error);
-    }
+    await deleteNotebook();
   }
 
   const formatDate = (date: Date) => {
@@ -241,12 +248,12 @@ export function NotebookCard({
       <MenuItem
         icon={<EditIcon className="size-4" />}
         label="Rename"
-        onClick={() => setIsRenameModalOpen(true)}
+        onClick={handleOpenRenameModal}
       />
       <MenuItem
         icon={<DeleteIcon className="size-4" />}
         label="Delete"
-        onClick={() => setIsDeleteModalOpen(true)}
+        onClick={handleOpenDeleteModal}
         variant="danger"
       />
     </>
@@ -264,12 +271,12 @@ export function NotebookCard({
       <ContextMenuItem
         icon={<EditIcon className="size-4" />}
         label="Rename"
-        onClick={() => setIsRenameModalOpen(true)}
+        onClick={handleOpenRenameModal}
       />
       <ContextMenuItem
         icon={<DeleteIcon className="size-4" />}
         label="Delete"
-        onClick={() => setIsDeleteModalOpen(true)}
+        onClick={handleOpenDeleteModal}
         variant="danger"
       />
     </>
@@ -390,8 +397,10 @@ export function NotebookCard({
       <RenameNotebookModal
         isOpen={isRenameModalOpen}
         onClose={() => {
+          if (renamingNotebook) return;
           setIsRenameModalOpen(false);
           setNewTitle(notebook.title);
+          clearRenameError();
         }}
         newTitle={newTitle}
         setNewTitle={setNewTitle}
@@ -403,18 +412,30 @@ export function NotebookCard({
       <Modal
         isOpen={isDeleteModalOpen}
         onClose={() => {
+          if (deletingNotebook) return;
           setIsDeleteModalOpen(false);
           setDeleteConfirmation("");
+          clearDeleteError();
         }}
+        closeOnOutsideClick={!deletingNotebook}
+        closeOnEscape={!deletingNotebook}
         title={`Delete notebook "${notebook.title}"`}
         onSubmit={() => {
           if (deleteConfirmation.toLowerCase() === "delete this notebook" && !deletingNotebook) {
-            handleDeleteNotebook();
+            void handleDeleteNotebook();
           }
         }}
         actions={
           <>
-            <Button variant="secondary" onClick={() => setIsDeleteModalOpen(false)}>
+            <Button
+              variant="secondary"
+              disabled={deletingNotebook}
+              onClick={() => {
+                setIsDeleteModalOpen(false);
+                setDeleteConfirmation("");
+                clearDeleteError();
+              }}
+            >
               Cancel
             </Button>
             <Button
@@ -451,11 +472,24 @@ export function NotebookCard({
 
       <Modal
         isOpen={isMoveModalOpen}
-        onClose={() => setIsMoveModalOpen(false)}
+        onClose={() => {
+          if (movingNotebook) return;
+          setIsMoveModalOpen(false);
+          clearMoveError();
+        }}
+        closeOnOutsideClick={!movingNotebook}
+        closeOnEscape={!movingNotebook}
         title={`Move "${notebook.title}"`}
         actions={
           <>
-            <Button variant="secondary" onClick={() => setIsMoveModalOpen(false)}>
+            <Button
+              variant="secondary"
+              disabled={movingNotebook}
+              onClick={() => {
+                setIsMoveModalOpen(false);
+                clearMoveError();
+              }}
+            >
               Cancel
             </Button>
             <Button
@@ -485,6 +519,12 @@ export function NotebookCard({
             <p className="text-sm text-gray-500 dark:text-gray-400">
               This will remove the notebook from its current folder.
             </p>
+          )}
+          {moveError && (
+            <Alert
+              variant="danger"
+              message={moveError.message || "We couldn't move this notebook."}
+            />
           )}
         </div>
       </Modal>

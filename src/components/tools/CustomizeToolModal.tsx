@@ -6,6 +6,7 @@ import {
   SelectionIndicator,
 } from "@/components/settings/preferences/PreferenceCard";
 import {
+  Alert,
   Button,
   Checkbox,
   Modal,
@@ -44,6 +45,7 @@ interface CustomizeToolModalProps {
   initialOptions?: GenerationOptions | null;
   initialTitle?: string;
   isSubmitting?: boolean;
+  error?: string | null;
   onClose: () => void;
   onGenerate: (payload: GenerationRequestPayload) => Promise<void> | void;
 }
@@ -112,6 +114,7 @@ export function CustomizeToolModal({
   initialOptions,
   initialTitle = "",
   isSubmitting = false,
+  error = null,
   onClose,
   onGenerate,
 }: CustomizeToolModalProps) {
@@ -263,6 +266,8 @@ export function CustomizeToolModal({
       <Modal
         isOpen={isOpen}
         onClose={onClose}
+        closeOnOutsideClick={!isSubmitting}
+        closeOnEscape={!isSubmitting}
         title={toolDef.title}
         subtitle={toolDef.description}
         width="lg"
@@ -296,6 +301,7 @@ export function CustomizeToolModal({
         }
       >
         <div className="flex flex-col gap-5">
+          {error && <Alert variant="danger" message={error} />}
           {toolType === "FLASHCARDS" && (
             <>
               <Slider

@@ -18,6 +18,7 @@ import {
 } from "@/components/tools";
 import { TOOL_DEFINITIONS, getToolMetricBadges } from "@/components/tools/toolConfig";
 import {
+  Alert,
   Button,
   Chip,
   Divider,
@@ -90,7 +91,6 @@ export function ToolResultViewer({
   isLoading = false,
   isFailed = false,
   errorMessage,
-  onClose,
   onRetry,
   onCustomize,
   onGenerateAnother,
@@ -107,6 +107,8 @@ export function ToolResultViewer({
   const [newTitle, setNewTitle] = useState(title);
   const [isSavingTitle, setIsSavingTitle] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     setNewTitle(title);
@@ -117,12 +119,16 @@ export function ToolResultViewer({
     if (!trimmed || trimmed === title || !onRename) {
       setIsRenameModalOpen(false);
       setNewTitle(title);
+      setRenameError(null);
       return;
     }
     setIsSavingTitle(true);
+    setRenameError(null);
     try {
       await onRename(trimmed);
       setIsRenameModalOpen(false);
+    } catch (err) {
+      setRenameError(err instanceof Error ? err.message : "Could not rename this item.");
     } finally {
       setIsSavingTitle(false);
     }
@@ -131,10 +137,12 @@ export function ToolResultViewer({
   const handleConfirmDelete = async () => {
     if (!onDelete) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       await onDelete();
       setIsDeleteModalOpen(false);
-      onClose();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Could not delete this item.");
     } finally {
       setIsDeleting(false);
     }
@@ -373,12 +381,16 @@ export function ToolResultViewer({
         <Modal
           isOpen={isRenameModalOpen}
           onClose={() => {
+            if (isSavingTitle) return;
             setIsRenameModalOpen(false);
             setNewTitle(title);
+            setRenameError(null);
           }}
+          closeOnOutsideClick={!isSavingTitle}
+          closeOnEscape={!isSavingTitle}
           title={`Rename ${toolDef.title.toLowerCase()}`}
           onSubmit={() => {
-            if (newTitle.trim() && !isSavingTitle) handleSaveRename();
+            if (newTitle.trim() && !isSavingTitle) void handleSaveRename();
           }}
           actions={
             <>
@@ -387,6 +399,7 @@ export function ToolResultViewer({
                 onClick={() => {
                   setIsRenameModalOpen(false);
                   setNewTitle(title);
+                  setRenameError(null);
                 }}
                 disabled={isSavingTitle}
               >
@@ -394,7 +407,7 @@ export function ToolResultViewer({
               </Button>
               <Button
                 variant="primary"
-                onClick={handleSaveRename}
+                onClick={() => void handleSaveRename()}
                 disabled={!newTitle.trim() || isSavingTitle || newTitle.trim() === title}
                 icon={isSavingTitle ? <Spinner className="size-4" /> : undefined}
               >
@@ -403,34 +416,46 @@ export function ToolResultViewer({
             </>
           }
         >
-          <TextField
-            id="tool-viewer-rename"
-            label="Title"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            placeholder="Enter a title..."
-            autoFocus
-          />
+          <div className="space-y-3">
+            <TextField
+              id="tool-viewer-rename"
+              label="Title"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Enter a title..."
+              autoFocus
+            />
+            {renameError && <Alert variant="danger" message={renameError} />}
+          </div>
         </Modal>
       )}
 
       {onDelete && isDeleteModalOpen && (
         <Modal
           isOpen={isDeleteModalOpen}
-          onClose={() => setIsDeleteModalOpen(false)}
+          onClose={() => {
+            if (isDeleting) return;
+            setIsDeleteModalOpen(false);
+            setDeleteError(null);
+          }}
+          closeOnOutsideClick={!isDeleting}
+          closeOnEscape={!isDeleting}
           title={`Delete ${toolDef.title.toLowerCase()}`}
           actions={
             <>
               <Button
                 variant="secondary"
-                onClick={() => setIsDeleteModalOpen(false)}
+                onClick={() => {
+                  setIsDeleteModalOpen(false);
+                  setDeleteError(null);
+                }}
                 disabled={isDeleting}
               >
                 Cancel
               </Button>
               <Button
                 variant="danger"
-                onClick={handleConfirmDelete}
+                onClick={() => void handleConfirmDelete()}
                 disabled={isDeleting}
                 icon={isDeleting ? <Spinner className="size-4" /> : undefined}
               >
@@ -439,10 +464,13 @@ export function ToolResultViewer({
             </>
           }
         >
-          <p className="text-gray-600 dark:text-gray-300">
-            You&apos;re about to delete <span className="font-semibold">{title}</span>. This
-            can&apos;t be undone.
-          </p>
+          <div className="space-y-3">
+            <p className="text-gray-600 dark:text-gray-300">
+              You&apos;re about to delete <span className="font-semibold">{title}</span>. This
+              can&apos;t be undone.
+            </p>
+            {deleteError && <Alert variant="danger" message={deleteError} />}
+          </div>
         </Modal>
       )}
     </>

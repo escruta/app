@@ -172,18 +172,22 @@ export function AccountSection() {
       <Modal
         isOpen={isNameModalOpen}
         onClose={() => {
+          if (isUpdatingName) return;
           setIsNameModalOpen(false);
           setNewName(user?.name || "");
           setErrorNameMessage("");
         }}
+        closeOnOutsideClick={!isUpdatingName}
+        closeOnEscape={!isUpdatingName}
         title="Change name"
         onSubmit={() => {
-          if (newName && !isUpdatingName) updateName();
+          if (newName.trim() && !isUpdatingName) void updateName();
         }}
         actions={
           <>
             <Button
               variant="secondary"
+              disabled={isUpdatingName}
               onClick={() => {
                 setIsNameModalOpen(false);
                 setNewName(user?.name || "");
@@ -194,8 +198,8 @@ export function AccountSection() {
             </Button>
             <Button
               variant="primary"
-              onClick={() => updateName()}
-              disabled={!newName || isUpdatingName}
+              onClick={() => void updateName()}
+              disabled={!newName.trim() || isUpdatingName}
               icon={isUpdatingName ? <Spinner /> : <CheckIcon />}
             >
               {isUpdatingName ? "Updating" : "Update name"}
@@ -224,10 +228,13 @@ export function AccountSection() {
       <Modal
         isOpen={isDeleteModalOpen}
         onClose={() => {
+          if (isDeletingAccount) return;
           setIsDeleteModalOpen(false);
           setDeleteConfirmation("");
           setErrorDeleteMessage("");
         }}
+        closeOnOutsideClick={!isDeletingAccount}
+        closeOnEscape={!isDeletingAccount}
         title="Delete account"
         onSubmit={() => {
           if (deleteConfirmation.toLowerCase() === "delete my account" && !isDeletingAccount) {
@@ -238,6 +245,7 @@ export function AccountSection() {
           <>
             <Button
               variant="secondary"
+              disabled={isDeletingAccount}
               onClick={() => {
                 setIsDeleteModalOpen(false);
                 setDeleteConfirmation("");

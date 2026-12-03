@@ -1,9 +1,16 @@
 import { useEffect, useState } from "react";
 
-import { SlidersIcon } from "@/components/icons";
-import { Button, Spinner } from "@/components/ui";
+import { RestartIcon, SlidersIcon } from "@/components/icons";
+import { Alert, Button, Spinner } from "@/components/ui";
 import { useGenerationJob } from "@/hooks";
-import type { GenerationJob, GenerationRequestPayload, JobType, Source } from "@/interfaces";
+import type {
+  GenerationJob,
+  GenerationRequestPayload,
+  JobStatus,
+  JobType,
+  Source,
+} from "@/interfaces";
+import { getHttpErrorMessage } from "@/lib/utils";
 
 import { ToolResultViewer } from "../ToolResultViewer";
 import { CustomizeToolModal } from "./CustomizeToolModal";
@@ -18,6 +25,7 @@ interface ToolResultTabProps {
   selectedSourceIds?: string[];
   onClose: () => void;
   onTitleChange?: (title: string) => void;
+  onStatusChange?: (jobId: string, status: JobStatus) => void;
   onOpenNewJob?: (job: GenerationJob) => void;
 }
 
@@ -30,6 +38,7 @@ export function ToolResultTab({
   selectedSourceIds = [],
   onClose,
   onTitleChange,
+  onStatusChange,
   onOpenNewJob,
 }: ToolResultTabProps) {
   const {
@@ -39,15 +48,18 @@ export function ToolResultTab({
     isFailed,
     result,
     error,
+    fetchError,
     retryGeneration,
     createNewGeneration,
     renameGeneration,
     deleteGeneration,
+    refetch,
   } = useGenerationJob(notebookId, jobId, {
     onUpdated: (updated) => {
       if (updated.title) {
         onTitleChange?.(updated.title);
       }
+      onStatusChange?.(updated.id, updated.status);
     },
     onDeleted: () => {
       onClose();
@@ -56,6 +68,7 @@ export function ToolResultTab({
 
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
   const [isSubmittingCustom, setIsSubmittingCustom] = useState(false);
+  const [customError, setCustomError] = useState<string | null>(null);
 
   const effectiveType = job?.type ?? toolType;
   const effectiveTitle = job?.title || title || TOOL_DEFINITIONS[effectiveType].title;
@@ -67,13 +80,22 @@ export function ToolResultTab({
     }
   }, [job?.title, title, onTitleChange]);
 
+  useEffect(() => {
+    if (job?.id && job?.status) {
+      onStatusChange?.(job.id, job.status);
+    }
+  }, [job?.id, job?.status, onStatusChange]);
+
   const handleCustomizeSubmit = async (payload: GenerationRequestPayload) => {
     setIsSubmittingCustom(true);
+    setCustomError(null);
     try {
       const created = await createNewGeneration(payload);
-      setIsCustomizeOpen(false);
       if (created) {
+        setIsCustomizeOpen(false);
         onOpenNewJob?.(created);
+      } else {
+        setCustomError("Could not start generation. Please try again.");
       }
     } finally {
       setIsSubmittingCustom(false);
@@ -100,6 +122,33 @@ export function ToolResultTab({
     );
   }
 
+  if (!job && fetchError) {
+    return (
+      <div className="flex h-full items-center justify-center p-6">
+        <div className="flex w-full max-w-md flex-col items-start gap-3">
+          <Alert
+            variant="danger"
+            message={
+              fetchError.status === 404
+                ? "This generation couldn't be found. It may have been deleted."
+                : getHttpErrorMessage(fetchError.status)
+            }
+          />
+          {fetchError.status !== 404 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<RestartIcon className="size-4" />}
+              onClick={() => void refetch(true)}
+            >
+              Try again
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   if (!job) {
     const toolDef = TOOL_DEFINITIONS[effectiveType];
     return (
@@ -117,7 +166,10 @@ export function ToolResultTab({
           <Button
             icon={<SlidersIcon />}
             variant="primary"
-            onClick={() => setIsCustomizeOpen(true)}
+            onClick={() => {
+              setCustomError(null);
+              setIsCustomizeOpen(true);
+            }}
             disabled={isLoading || readySources.length === 0}
           >
             Configure &amp; generate {toolDef.title}
@@ -130,7 +182,12 @@ export function ToolResultTab({
           sources={sources}
           defaultSelectedSourceIds={selectedSourceIds}
           isSubmitting={isSubmittingCustom}
-          onClose={() => setIsCustomizeOpen(false)}
+          error={customError}
+          onClose={() => {
+            if (isSubmittingCustom) return;
+            setIsCustomizeOpen(false);
+            setCustomError(null);
+          }}
           onGenerate={handleCustomizeSubmit}
         />
       </>
@@ -150,9 +207,12 @@ export function ToolResultTab({
         isFailed={isFailed}
         errorMessage={job.errorMessage ?? error}
         onClose={onClose}
-        onRetry={() => retryGeneration()}
-        onCustomize={() => setIsCustomizeOpen(true)}
-        onGenerateAnother={handleGenerateAnother}
+        onRetry={() => void retryGeneration()}
+        onCustomize={() => {
+          setCustomError(null);
+          setIsCustomizeOpen(true);
+        }}
+        onGenerateAnother={() => void handleGenerateAnother()}
         onRename={async (nextTitle) => {
           const updated = await renameGeneration(nextTitle);
           if (updated?.title) {
@@ -172,7 +232,12 @@ export function ToolResultTab({
         defaultSelectedSourceIds={selectedSourceIds}
         initialOptions={job.options}
         isSubmitting={isSubmittingCustom}
-        onClose={() => setIsCustomizeOpen(false)}
+        error={customError}
+        onClose={() => {
+          if (isSubmittingCustom) return;
+          setIsCustomizeOpen(false);
+          setCustomError(null);
+        }}
         onGenerate={handleCustomizeSubmit}
       />
     </>

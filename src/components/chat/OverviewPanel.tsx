@@ -16,7 +16,13 @@ import {
   PanelList,
   PanelListItem,
 } from "@/components/ui";
-import { useFetch, useRealtimeEvent, useAccessibility, useCookie } from "@/hooks";
+import {
+  useFetch,
+  useRealtimeEvent,
+  useRealtimeReconnect,
+  useAccessibility,
+  useCookie,
+} from "@/hooks";
 import type { GenerationJob, Source } from "@/interfaces";
 import { panelSwitchTransition } from "@/lib/motion";
 import { getHttpErrorMessage } from "@/lib/utils";
@@ -31,6 +37,7 @@ interface OverviewPanelProps {
   selectedSourceIds?: string[];
   onReviewWithTutor?: (concepts: string[]) => void;
   onOpenToolJob?: (job: GenerationJob) => void;
+  onGeneratingChange?: (isGenerating: boolean) => void;
 }
 
 function SectionLabel({ children }: { children: ReactNode }) {
@@ -48,6 +55,7 @@ export function OverviewPanel({
   selectedSourceIds = [],
   onReviewWithTutor,
   onOpenToolJob,
+  onGeneratingChange,
 }: OverviewPanelProps) {
   const { effectiveReducedMotion } = useAccessibility();
   const { value: autoGenerateOverview } = useCookie<boolean>(
@@ -58,6 +66,8 @@ export function OverviewPanel({
   const [isSummaryGenerating, setIsSummaryGenerating] = useState(false);
   const [isAutoRegenerating, setIsAutoRegenerating] = useState(false);
   const [isMemoryModalOpen, setIsMemoryModalOpen] = useState(false);
+  const isSummaryGeneratingRef = useRef(false);
+  isSummaryGeneratingRef.current = isSummaryGenerating;
 
   const summaryOptions = useMemo(
     () => ({
@@ -72,6 +82,7 @@ export function OverviewPanel({
   const {
     data: notebookSummaryData,
     loading: isSummaryLoading,
+    error: summaryFetchError,
     refetch: refetchSummary,
   } = useFetch<{ summary: string; topics: string[] }>(
     `notebooks/${notebookId}/summary`,
@@ -79,17 +90,46 @@ export function OverviewPanel({
   );
 
   const handleSummaryUpdated = useCallback(
-    (event: { notebookId?: string; summary?: string }) => {
+    async (event: { notebookId?: string; summary?: string; error?: string }) => {
       if (event?.notebookId !== notebookId) return;
-      setIsSummaryGenerating(false);
+
+      const failed = Boolean(event.error?.trim()) || !event.summary?.trim();
+      if (failed) {
+        setIsSummaryGenerating(false);
+        setIsAutoRegenerating(false);
+        const message =
+          event.error?.trim() || "We couldn't generate the overview. Please try again.";
+        setSummaryGenerateError(
+          Object.assign(new Error(message), { status: 500, message }) as FetchError,
+        );
+        return;
+      }
+
       setSummaryGenerateError(null);
       useFetch.clearCache(`notebooks/${notebookId}/summary`);
-      refetchSummary(true);
+      const result = await refetchSummary(true);
+      setIsSummaryGenerating(false);
+      setIsAutoRegenerating(false);
+      if (!result.ok && result.error) {
+        setSummaryGenerateError(result.error);
+      }
     },
     [notebookId, refetchSummary],
   );
 
   useRealtimeEvent("summary.updated", handleSummaryUpdated);
+
+  useRealtimeReconnect(() => {
+    if (!isSummaryGeneratingRef.current) return;
+    useFetch.clearCache(`notebooks/${notebookId}/summary`);
+    void refetchSummary(true, false).then((result) => {
+      if (result.ok && result.data?.summary?.trim()) {
+        setIsSummaryGenerating(false);
+        setIsAutoRegenerating(false);
+        setSummaryGenerateError(null);
+      }
+    });
+  });
 
   const regenerateSummaryOptions = useMemo(
     () => ({
@@ -102,38 +142,59 @@ export function OverviewPanel({
       onError: (error: FetchError) => {
         console.error("Error generating summary:", error.message);
         setIsSummaryGenerating(false);
-        useFetch.clearCache(`notebooks/${notebookId}/summary`);
-        refetchSummary(true);
+        setIsAutoRegenerating(false);
         setSummaryGenerateError(error);
       },
     }),
-    [refetchSummary, notebookId],
+    [notebookId],
   );
 
   const { loading: isSummaryRegenerating, refetch: regenerateSummary } = useFetch<{
     summary: string;
   }>(`notebooks/${notebookId}/summary`, regenerateSummaryOptions, false);
 
+  const handleRegenerateSummary = useCallback(() => {
+    setSummaryGenerateError(null);
+    void regenerateSummary(true);
+  }, [regenerateSummary]);
+
+  const isGeneratingOverview = isSummaryRegenerating || isSummaryGenerating || isAutoRegenerating;
+
+  useEffect(() => {
+    onGeneratingChange?.(isGeneratingOverview);
+  }, [isGeneratingOverview, onGeneratingChange]);
+
+  useEffect(() => {
+    return () => {
+      onGeneratingChange?.(false);
+    };
+  }, [onGeneratingChange]);
+
   const prevReadySourcesCountRef = useRef<number>(readySourcesCount);
 
   useEffect(() => {
     const prevCount = prevReadySourcesCountRef.current;
     const currentCount = readySourcesCount;
+    prevReadySourcesCountRef.current = currentCount;
 
-    if (!autoGenerateOverview) {
-      prevReadySourcesCountRef.current = currentCount;
+    if (currentCount === 0) {
+      setIsAutoRegenerating(false);
+      setIsSummaryGenerating(false);
+      setSummaryGenerateError(null);
       return;
     }
 
-    if (currentCount > 0 && prevCount !== currentCount) {
+    if (!autoGenerateOverview) {
+      return;
+    }
+
+    if (prevCount !== currentCount) {
       setIsAutoRegenerating(true);
       setSummaryGenerateError(null);
 
       const timer = setTimeout(async () => {
         try {
           await regenerateSummary(true);
-        } catch (error) {
-          console.error("Error during auto-regeneration:", error);
         } finally {
           setIsAutoRegenerating(false);
         }
@@ -144,13 +205,11 @@ export function OverviewPanel({
         setIsAutoRegenerating(false);
       };
     }
-
-    prevReadySourcesCountRef.current = currentCount;
   }, [readySourcesCount, notebookId, regenerateSummary, autoGenerateOverview]);
 
   const notebookSummary = notebookSummaryData?.summary;
-  const isLoading =
-    isSummaryLoading || isSummaryRegenerating || isSummaryGenerating || isAutoRegenerating;
+  const activeError = summaryGenerateError ?? summaryFetchError;
+  const isLoading = isSummaryLoading || isGeneratingOverview;
 
   const keyTopics = notebookSummaryData?.topics ?? [];
 
@@ -160,7 +219,7 @@ export function OverviewPanel({
         title="Overview"
         actions={
           <>
-            {notebookSummary && !isLoading && (
+            {notebookSummary && !isLoading && !activeError && (
               <>
                 <Tooltip text="Copy summary" position="bottom">
                   <CopyButton
@@ -170,25 +229,23 @@ export function OverviewPanel({
                     disabled={isLoading}
                   />
                 </Tooltip>
-                <Tooltip
-                  text={isSummaryRegenerating ? "Regenerating summary" : "Regenerate summary"}
-                  position="bottom"
-                >
+                <Tooltip text="Regenerate summary" position="bottom">
                   <IconButton
-                    icon={isSummaryRegenerating ? <Spinner /> : <RestartIcon />}
+                    icon={<RestartIcon />}
                     variant="secondary"
                     size="sm"
-                    onClick={() => regenerateSummary()}
-                    disabled={isSummaryRegenerating}
-                    ariaLabel={
-                      isSummaryRegenerating ? "Regenerating summary" : "Regenerate summary"
-                    }
+                    onClick={handleRegenerateSummary}
+                    disabled={isLoading || readySourcesCount === 0}
+                    ariaLabel="Regenerate summary"
                   />
                 </Tooltip>
               </>
             )}
-            {isAutoRegenerating && (
-              <Tooltip text="Auto-regenerating..." position="bottom">
+            {isGeneratingOverview && (
+              <Tooltip
+                text={isAutoRegenerating ? "Auto-regenerating..." : "Generating summary..."}
+                position="bottom"
+              >
                 <div className="flex h-8 w-8 items-center justify-center">
                   <Spinner />
                 </div>
@@ -211,7 +268,7 @@ export function OverviewPanel({
           key={
             isLoading
               ? "loading"
-              : summaryGenerateError
+              : activeError
                 ? "error"
                 : notebookSummary?.trim()
                   ? "summary"
@@ -224,17 +281,19 @@ export function OverviewPanel({
         >
           {isLoading ? (
             <Skeleton lines={6} className="w-full" />
-          ) : summaryGenerateError ? (
+          ) : activeError ? (
             <div className="flex flex-col gap-3">
-              <Alert variant="danger" message={getHttpErrorMessage(summaryGenerateError?.status)} />
+              <Alert variant="danger" message={getHttpErrorMessage(activeError.status)} />
               <Button
-                onClick={() => regenerateSummary()}
-                disabled={isSummaryRegenerating}
+                onClick={
+                  summaryGenerateError ? handleRegenerateSummary : () => void refetchSummary(true)
+                }
+                disabled={isLoading || (Boolean(summaryGenerateError) && readySourcesCount === 0)}
                 variant="ghost"
                 size="sm"
                 icon={<RestartIcon className="h-4 w-4" />}
               >
-                Regenerate summary
+                {summaryGenerateError ? "Regenerate summary" : "Try again"}
               </Button>
             </div>
           ) : notebookSummary?.trim() ? (
@@ -258,11 +317,7 @@ export function OverviewPanel({
                 Summarize all the information gathered from your sources into one clear overview.
               </p>
               {readySourcesCount > 0 && (
-                <Button
-                  className="mt-5"
-                  onClick={() => regenerateSummary()}
-                  disabled={isSummaryRegenerating}
-                >
+                <Button className="mt-5" onClick={handleRegenerateSummary} disabled={isLoading}>
                   Generate summary
                 </Button>
               )}
@@ -270,7 +325,7 @@ export function OverviewPanel({
           )}
         </motion.div>
 
-        {!isLoading && !summaryGenerateError && keyTopics.length > 0 && (
+        {!isLoading && !activeError && keyTopics.length > 0 && (
           <div className="flex flex-col gap-1.5">
             <SectionLabel>Key concepts</SectionLabel>
             <PanelList className="flex flex-wrap gap-1.5">

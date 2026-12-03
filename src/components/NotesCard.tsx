@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import { AddIcon, EditIcon, FolderAddIcon } from "@/components/icons";
+import { AddIcon, EditIcon, FolderAddIcon, RestartIcon } from "@/components/icons";
 import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
 import {
+  Alert,
   Button,
   IconButton,
   Modal,
@@ -58,11 +59,17 @@ export function NotesCard({
   );
   const sortBy = sortPreference ?? "Alphabetical";
 
+  const prevRefreshTriggerRef = useRef(refreshTrigger);
+
   useEffect(() => {
-    if (refreshTrigger !== undefined) {
-      refetchNotes(true, false);
+    if (refreshTrigger === undefined || refreshTrigger === prevRefreshTriggerRef.current) {
+      return;
     }
-  }, [refreshTrigger]);
+    prevRefreshTriggerRef.current = refreshTrigger;
+    if (refreshTrigger > 0) {
+      void refetchNotes(true, false);
+    }
+  }, [refreshTrigger, refetchNotes]);
 
   const {
     data: groups,
@@ -70,15 +77,20 @@ export function NotesCard({
     refetch: refetchGroups,
   } = useFetch<NoteGroup[]>(`notebooks/${notebookId}/note-groups`);
 
-  const { loading: creatingGroup, refetch: createGroup } = useFetch<NoteGroup>(
+  const {
+    loading: creatingGroup,
+    error: createGroupError,
+    clearError: clearCreateGroupError,
+    refetch: createGroup,
+  } = useFetch<NoteGroup>(
     `notebooks/${notebookId}/note-groups`,
     {
       method: "POST",
-      data: { title: newGroupTitle },
+      data: { title: newGroupTitle.trim() },
       onSuccess: () => {
         setNewGroupTitle("");
         setIsNewGroupModalOpen(false);
-        refetchGroups(true);
+        void refetchGroups(true, false);
       },
       onError: (error) => {
         console.error("Error creating note group:", error.message);
@@ -88,8 +100,8 @@ export function NotesCard({
   );
 
   function handleGroupsChanged() {
-    refetchGroups(true);
-    refetchNotes(true, false);
+    void refetchGroups(true, false);
+    void refetchNotes(true, false);
   }
 
   async function handleCreateGroup() {
@@ -97,7 +109,12 @@ export function NotesCard({
     await createGroup();
   }
 
-  const { loading: addingNote, refetch: createNote } = useFetch<Note>(
+  const {
+    loading: addingNote,
+    error: createNoteError,
+    clearError: clearCreateNoteError,
+    refetch: createNote,
+  } = useFetch<Note>(
     `/notes`,
     {
       method: "POST",
@@ -106,8 +123,8 @@ export function NotesCard({
         notebookId: notebookId,
       },
       onSuccess: (newNote) => {
-        useFetch.clearCache();
-        refetchNotes(true, false);
+        useFetch.clearCache(`/notes?notebookId=${notebookId}`);
+        void refetchNotes(true, false);
         if (onNoteSelect) onNoteSelect(newNote);
       },
       onError: (error) => {
@@ -129,7 +146,8 @@ export function NotesCard({
           }
         : undefined,
       onSuccess: () => {
-        useFetch.clearCache();
+        useFetch.clearCache(`/notes?notebookId=${notebookId}`);
+        useFetch.clearCache(`notebooks/${notebookId}/note-groups`);
         setMoveTarget(null);
         handleGroupsChanged();
       },
@@ -275,9 +293,28 @@ export function NotesCard({
         contentClassName="px-4"
         loading={isInitialLoading}
       >
+        {createNoteError && (
+          <div className="pt-3" onClick={clearCreateNoteError}>
+            <Alert
+              variant="danger"
+              message={createNoteError.message || "We couldn't create a new note."}
+              className="cursor-pointer"
+            />
+          </div>
+        )}
         {error ? (
-          <div className="text-sm text-red-500">We couldn't load your notes: {error.message}</div>
-        ) : notes && notes.length > 0 ? (
+          <div className="flex flex-col items-start gap-3 py-4">
+            <Alert variant="danger" message={`We couldn't load your notes: ${error.message}`} />
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<RestartIcon className="size-4" />}
+              onClick={() => void refetchNotes(true, true)}
+            >
+              Try again
+            </Button>
+          </div>
+        ) : (notes && notes.length > 0) || hasGroups ? (
           <PanelList
             className="flex flex-col gap-2 py-4"
             onDragOver={hasGroups ? (e) => handleGroupDragOver(e, null) : undefined}
@@ -327,16 +364,7 @@ export function NotesCard({
                 )}
               </>
             ) : (
-              sortedNotes.map((note) => (
-                <PanelListItem key={note.id}>
-                  <NoteChip
-                    note={note}
-                    onSelect={onNoteSelect}
-                    onRename={handleNoteRenamed}
-                    onDelete={handleNoteDeleted}
-                  />
-                </PanelListItem>
-              ))
+              sortedNotes.map(renderNoteChip)
             )}
           </PanelList>
         ) : (
@@ -360,12 +388,16 @@ export function NotesCard({
         <Modal
           isOpen={isNewGroupModalOpen}
           onClose={() => {
+            if (creatingGroup) return;
             setIsNewGroupModalOpen(false);
             setNewGroupTitle("");
+            clearCreateGroupError();
           }}
+          closeOnOutsideClick={!creatingGroup}
+          closeOnEscape={!creatingGroup}
           title="New group"
           onSubmit={() => {
-            if (newGroupTitle.trim() && !creatingGroup) handleCreateGroup();
+            if (newGroupTitle.trim() && !creatingGroup) void handleCreateGroup();
           }}
           actions={
             <div className="flex w-full justify-end gap-3">
@@ -374,6 +406,7 @@ export function NotesCard({
                 onClick={() => {
                   setIsNewGroupModalOpen(false);
                   setNewGroupTitle("");
+                  clearCreateGroupError();
                 }}
                 disabled={creatingGroup}
               >
@@ -390,16 +423,27 @@ export function NotesCard({
             </div>
           }
         >
-          <TextField
-            id="note-group-title"
-            label="Name your group"
-            type="text"
-            value={newGroupTitle}
-            onChange={(e) => setNewGroupTitle(e.target.value)}
-            placeholder="e.g., Ideas, Research, To review…"
-            autoFocus
-            className="mb-0"
-          />
+          <div className="space-y-3">
+            <TextField
+              id="note-group-title"
+              label="Name your group"
+              type="text"
+              value={newGroupTitle}
+              onChange={(e) => {
+                setNewGroupTitle(e.target.value);
+                if (createGroupError) clearCreateGroupError();
+              }}
+              placeholder="e.g., Ideas, Research, To review…"
+              autoFocus
+              className="mb-0"
+            />
+            {createGroupError && (
+              <Alert
+                variant="danger"
+                message={createGroupError.message || "We couldn't create this group."}
+              />
+            )}
+          </div>
         </Modal>
       )}
     </>
