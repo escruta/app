@@ -312,8 +312,6 @@ export function ChatMessage({
   }, [isEditing, message.text, resizeEditTextarea]);
 
   const segments = isAI && !message.error ? buildSegments(message, showThinking) : [];
-  const showInitialThinkingIndicator =
-    isAI && !message.error && message.isStreaming && segments.length === 0;
 
   const cleanMessageText = useMemo(() => stripSourceCitations(message.text), [message.text]);
 
@@ -538,13 +536,6 @@ export function ChatMessage({
             </div>
           ) : (
             <>
-              {showInitialThinkingIndicator && (
-                <div className="flex items-center gap-2 py-0.5 text-xs text-gray-500 dark:text-gray-400">
-                  <Spinner size={13} className="text-blue-500 dark:text-blue-400" />
-                  <span>{showThinking ? "Thinking..." : "Generating..."}</span>
-                </div>
-              )}
-
               {segments.map((segment) =>
                 segment.kind === "agent" ? (
                   <AgentThinkingPanel
