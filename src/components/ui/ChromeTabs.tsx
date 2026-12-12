@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from "./ContextMenu";
 import { IconButton } from "./IconButton";
-import { Tooltip } from "./Tooltip";
 
 export interface ChromeTabItem {
   id: string;
@@ -128,12 +127,7 @@ export const ChromeTabs = memo(function ChromeTabs({
                   )}
                 />
               )}
-              <Tooltip
-                text={tab.label || "Untitled"}
-                position="bottom"
-                as="span"
-                className="flex min-w-0 flex-1 items-center gap-2"
-              >
+              <span className="flex min-w-0 flex-1 items-center gap-2">
                 {tab.icon && (
                   <span className="flex shrink-0 items-center [&>svg]:size-3.5 [&>svg]:shrink-0">
                     {tab.icon}
@@ -143,7 +137,7 @@ export const ChromeTabs = memo(function ChromeTabs({
                   {tab.label || "Untitled"}
                 </span>
                 {tab.indicator && <span className="shrink-0">{tab.indicator}</span>}
-              </Tooltip>
+              </span>
               {closable && (
                 <span
                   className="shrink-0"
