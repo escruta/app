@@ -1,9 +1,9 @@
-import { motion, AnimatePresence, useAnimate } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { CloseIcon } from "@/components/icons";
-import { useIsMobile, useVisualViewportHeight, useShortcut, useAccessibility } from "@/hooks";
+import { useShortcut, useAccessibility } from "@/hooks";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +14,6 @@ const modalListeners = new Set<() => void>();
 const openModals: string[] = [];
 
 function syncBodyScrollLock() {
-  if (typeof document === "undefined") return;
   document.body.style.overflow = openModals.length > 0 ? "hidden" : "";
 }
 
@@ -95,27 +94,15 @@ export function Modal({
   onSubmit,
 }: ModalProps) {
   const titleId = useId();
-  const isMobile = useIsMobile();
   const { effectiveReducedMotion } = useAccessibility();
-  const viewportHeight = useVisualViewportHeight();
-  const [scope, animate] = useAnimate();
   const { index } = useModalStack(isOpen);
 
   const zIndexBackdrop = 60 + index * 10;
   const zIndexContent = 70 + index * 10;
 
-  const maxHeight = isMobile && viewportHeight ? viewportHeight * 0.9 : undefined;
-
   const canDismiss = closeOnOutsideClick && closeOnEscape;
 
-  const handleClose = async () => {
-    if (isMobile && scope.current && !effectiveReducedMotion) {
-      await animate(scope.current, { y: "100%" }, { duration: 0.15, ease: EASE_OUT });
-    }
-    onClose();
-  };
-
-  useShortcut("dialog-close", handleClose, {
+  useShortcut("dialog-close", onClose, {
     global: true,
     enabled: isOpen && closeOnEscape,
     preventDefault: false,
@@ -138,7 +125,7 @@ export function Modal({
         <Tooltip text="Close">
           <IconButton
             icon={<CloseIcon className="size-4" />}
-            onClick={handleClose}
+            onClick={onClose}
             variant="ghost"
             size="sm"
             ariaLabel="Close modal"
@@ -150,13 +137,7 @@ export function Modal({
 
   const contentInner = (
     <>
-      <div
-        className={cn(
-          "overflow-y-auto",
-          isMobile ? (onSubmit ? "min-h-0 flex-1" : undefined) : "max-h-96",
-          contentClassname,
-        )}
-      >
+      <div className={cn("max-h-96 overflow-y-auto", contentClassname)}>
         <div className={cn(noPadding ? "h-full" : "p-4")}>{children}</div>
       </div>
 
@@ -168,13 +149,7 @@ export function Modal({
     </>
   );
 
-  const body = onSubmit ? (
-    <form onSubmit={handleSubmit} className={cn(isMobile && "flex min-h-0 flex-1 flex-col")}>
-      {contentInner}
-    </form>
-  ) : (
-    contentInner
-  );
+  const body = onSubmit ? <form onSubmit={handleSubmit}>{contentInner}</form> : contentInner;
 
   return createPortal(
     <AnimatePresence>
@@ -187,72 +162,34 @@ export function Modal({
           animate={{ opacity: 1 }}
           exit={effectiveReducedMotion ? undefined : { opacity: 0 }}
           transition={effectiveReducedMotion ? { duration: 0 } : { duration: 0.15, ease: EASE_OUT }}
-          onClick={closeOnOutsideClick ? handleClose : undefined}
+          onClick={closeOnOutsideClick ? onClose : undefined}
         />
       )}
 
-      {isOpen &&
-        (isMobile ? (
-          <motion.div
-            key="modal-content-mobile-wrapper"
-            className="pointer-events-none fixed inset-x-0 bottom-0"
-            style={{ zIndex: zIndexContent }}
-            initial={effectiveReducedMotion ? false : { y: "100%" }}
-            animate={{ y: 0 }}
-            exit={effectiveReducedMotion ? undefined : { y: "100%" }}
-            transition={
-              effectiveReducedMotion ? { duration: 0 } : { duration: 0.15, ease: EASE_OUT }
-            }
+      {isOpen && (
+        <motion.div
+          key="modal-content-wrapper"
+          className="pointer-events-none fixed inset-0 flex items-center justify-center p-20"
+          style={{ zIndex: zIndexContent }}
+          initial={effectiveReducedMotion ? false : { opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={effectiveReducedMotion ? undefined : { opacity: 0, y: -8 }}
+          transition={effectiveReducedMotion ? { duration: 0 } : { duration: 0.15, ease: EASE_OUT }}
+        >
+          <div
+            className={cn(
+              "pointer-events-auto w-full rounded-xs border border-gray-200 bg-white shadow-xl ring-1 shadow-gray-950/15 ring-black/5 dark:border-gray-800 dark:bg-gray-900 dark:shadow-black/50 dark:ring-white/5",
+              WIDTH_STYLES[width],
+            )}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
           >
-            <motion.div
-              ref={scope}
-              className="pointer-events-auto flex w-full flex-col border-t border-gray-200 bg-white shadow-xl ring-1 shadow-gray-950/15 ring-black/5 dark:border-gray-800 dark:bg-gray-900 dark:shadow-black/50 dark:ring-white/5"
-              style={{ maxHeight: maxHeight ?? "90vh" }}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={titleId}
-              drag={canDismiss ? "y" : false}
-              dragConstraints={{ top: 0, bottom: 0 }}
-              dragElastic={{ top: 0, bottom: 0.5 }}
-              onDragEnd={async (_, info) => {
-                if (info.offset.y > 100 || info.velocity.y > 500) {
-                  if (!effectiveReducedMotion) {
-                    await animate(scope.current, { y: "100%" }, { duration: 0.1, ease: EASE_OUT });
-                  }
-                  onClose();
-                }
-              }}
-            >
-              {header}
-              {body}
-            </motion.div>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="modal-content-wrapper"
-            className="pointer-events-none fixed inset-0 flex items-center justify-center p-20"
-            style={{ zIndex: zIndexContent }}
-            initial={effectiveReducedMotion ? false : { opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={effectiveReducedMotion ? undefined : { opacity: 0, y: -8 }}
-            transition={
-              effectiveReducedMotion ? { duration: 0 } : { duration: 0.15, ease: EASE_OUT }
-            }
-          >
-            <div
-              className={cn(
-                "pointer-events-auto w-full rounded-xs border border-gray-200 bg-white shadow-xl ring-1 shadow-gray-950/15 ring-black/5 dark:border-gray-800 dark:bg-gray-900 dark:shadow-black/50 dark:ring-white/5",
-                WIDTH_STYLES[width],
-              )}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={titleId}
-            >
-              {header}
-              {body}
-            </div>
-          </motion.div>
-        ))}
+            {header}
+            {body}
+          </div>
+        </motion.div>
+      )}
     </AnimatePresence>,
     document.body,
   );

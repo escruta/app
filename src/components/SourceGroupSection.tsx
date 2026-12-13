@@ -20,7 +20,7 @@ import {
   TextField,
   Tooltip,
 } from "@/components/ui";
-import { useCookie, useFetch } from "@/hooks";
+import { useStoredValue, useFetch } from "@/hooks";
 import type { SourceGroup } from "@/interfaces";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +45,7 @@ export function SourceGroupSection({
   onDragLeave,
   onDrop,
 }: SourceGroupSectionProps) {
-  const { value: collapsed, setValue: setCollapsed } = useCookie<boolean>(
+  const { value: collapsed, setValue: setCollapsed } = useStoredValue<boolean>(
     `sourceGroupCollapsed-${notebookId}-${group.id}`,
     false,
   );

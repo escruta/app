@@ -2,12 +2,9 @@ import { motion, AnimatePresence } from "motion/react";
 import { useState, useEffect, useRef } from "react";
 
 import { ChevronIcon, CheckIcon, RestartIcon } from "@/components/icons";
-import {
-  AI_AUTO_ADVANCE_FLASHCARDS_COOKIE_KEY,
-  DEFAULT_AI_SETTINGS,
-} from "@/components/settings/lib/ai";
+import { AI_AUTO_ADVANCE_FLASHCARDS_KEY, DEFAULT_AI_SETTINGS } from "@/components/settings/lib/ai";
 import { IconButton, Tooltip, Button } from "@/components/ui";
-import { useShortcuts, useAccessibility, useCookie, useLearningSignal } from "@/hooks";
+import { useShortcuts, useAccessibility, useStoredValue, useLearningSignal } from "@/hooks";
 import type { FlashcardsResponse } from "@/interfaces";
 import { cn } from "@/lib/utils";
 
@@ -35,8 +32,8 @@ const slideVariants = {
 export function FlashcardsViewer({ data, notebookId, className }: FlashcardsViewerProps) {
   const { effectiveReducedMotion } = useAccessibility();
   const { recordSignal } = useLearningSignal(notebookId);
-  const { value: autoAdvanceFlashcards } = useCookie<boolean>(
-    AI_AUTO_ADVANCE_FLASHCARDS_COOKIE_KEY,
+  const { value: autoAdvanceFlashcards } = useStoredValue<boolean>(
+    AI_AUTO_ADVANCE_FLASHCARDS_KEY,
     DEFAULT_AI_SETTINGS.autoAdvanceFlashcards,
   );
   const [currentIndex, setCurrentIndex] = useState(0);

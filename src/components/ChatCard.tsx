@@ -6,7 +6,7 @@ import { Alert, Button, Divider, TextField, IconButton, Tooltip, Spinner } from 
 import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
 import {
   useFetch,
-  useCookie,
+  useStoredValue,
   useChatStream,
   useRealtimeEvent,
   useRealtimeReconnect,
@@ -28,13 +28,13 @@ import { cn, getHttpErrorMessage } from "@/lib/utils";
 import { ChatMessage, type Message } from "./chat/ChatMessage";
 import { ExampleQuestions } from "./chat/ExampleQuestions";
 import {
-  AI_CUSTOM_INSTRUCTIONS_COOKIE_KEY,
-  AI_DEFAULT_CHAT_MODE_COOKIE_KEY,
-  AI_RESPONSE_DETAIL_COOKIE_KEY,
-  AI_SHOW_CITED_SOURCES_COOKIE_KEY,
-  AI_SHOW_EXAMPLE_QUESTIONS_COOKIE_KEY,
-  AI_SHOW_THINKING_COOKIE_KEY,
-  AI_AUTO_EXPAND_THINKING_COOKIE_KEY,
+  AI_CUSTOM_INSTRUCTIONS_KEY,
+  AI_DEFAULT_CHAT_MODE_KEY,
+  AI_RESPONSE_DETAIL_KEY,
+  AI_SHOW_CITED_SOURCES_KEY,
+  AI_SHOW_EXAMPLE_QUESTIONS_KEY,
+  AI_SHOW_THINKING_KEY,
+  AI_AUTO_EXPAND_THINKING_KEY,
   DEFAULT_AI_SETTINGS,
   type ResponseDetail,
 } from "./settings/lib/ai";
@@ -129,33 +129,33 @@ export function ChatCard({
   onNoteCreated,
 }: ChatCardProps) {
   const { effectiveReducedMotion } = useAccessibility();
-  const { value: token } = useCookie<Token>(AUTH_TOKEN_KEY);
-  const { value: defaultChatMode } = useCookie<ChatMode>(
-    AI_DEFAULT_CHAT_MODE_COOKIE_KEY,
+  const { value: token } = useStoredValue<Token>(AUTH_TOKEN_KEY);
+  const { value: defaultChatMode } = useStoredValue<ChatMode>(
+    AI_DEFAULT_CHAT_MODE_KEY,
     DEFAULT_AI_SETTINGS.defaultChatMode,
   );
-  const { value: responseDetail } = useCookie<ResponseDetail>(
-    AI_RESPONSE_DETAIL_COOKIE_KEY,
+  const { value: responseDetail } = useStoredValue<ResponseDetail>(
+    AI_RESPONSE_DETAIL_KEY,
     DEFAULT_AI_SETTINGS.responseDetail,
   );
-  const { value: customInstructions } = useCookie<string>(
-    AI_CUSTOM_INSTRUCTIONS_COOKIE_KEY,
+  const { value: customInstructions } = useStoredValue<string>(
+    AI_CUSTOM_INSTRUCTIONS_KEY,
     DEFAULT_AI_SETTINGS.customInstructions,
   );
-  const { value: showExampleQuestions } = useCookie<boolean>(
-    AI_SHOW_EXAMPLE_QUESTIONS_COOKIE_KEY,
+  const { value: showExampleQuestions } = useStoredValue<boolean>(
+    AI_SHOW_EXAMPLE_QUESTIONS_KEY,
     DEFAULT_AI_SETTINGS.showExampleQuestions,
   );
-  const { value: showCitedSources } = useCookie<boolean>(
-    AI_SHOW_CITED_SOURCES_COOKIE_KEY,
+  const { value: showCitedSources } = useStoredValue<boolean>(
+    AI_SHOW_CITED_SOURCES_KEY,
     DEFAULT_AI_SETTINGS.showCitedSources,
   );
-  const { value: showThinking } = useCookie<boolean>(
-    AI_SHOW_THINKING_COOKIE_KEY,
+  const { value: showThinking } = useStoredValue<boolean>(
+    AI_SHOW_THINKING_KEY,
     DEFAULT_AI_SETTINGS.showThinking,
   );
-  const { value: autoExpandThinking } = useCookie<boolean>(
-    AI_AUTO_EXPAND_THINKING_COOKIE_KEY,
+  const { value: autoExpandThinking } = useStoredValue<boolean>(
+    AI_AUTO_EXPAND_THINKING_KEY,
     DEFAULT_AI_SETTINGS.autoExpandThinking,
   );
 
@@ -197,7 +197,7 @@ export function ChatCard({
   const autoFocusRef = useRef(autoFocus);
   autoFocusRef.current = autoFocus;
 
-  const { value: cachedExampleQuestions, setValue: setCachedExampleQuestions } = useCookie<{
+  const { value: cachedExampleQuestions, setValue: setCachedExampleQuestions } = useStoredValue<{
     questions: string[];
     count: number;
   }>(`notebookExampleQuestions-${notebookId}`);

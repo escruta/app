@@ -16,7 +16,7 @@ import {
   PanelListItem,
   SortMenu,
 } from "@/components/ui";
-import { useCookie, useFetch, useRealtimeEvent, useRealtimeReconnect } from "@/hooks";
+import { useStoredValue, useFetch, useRealtimeEvent, useRealtimeReconnect } from "@/hooks";
 import type { UseFetchOptions } from "@/hooks/useFetch";
 import type { ChatMode, Conversation, ConversationStatus, ConversationsPage } from "@/interfaces";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,7 @@ export function ConversationHistory({
 }: ConversationHistoryProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const { value: sortPreference, setValue: setSortPreference } = useCookie<SortOption>(
+  const { value: sortPreference, setValue: setSortPreference } = useStoredValue<SortOption>(
     "conversationsSortPreference",
     "Newest",
   );

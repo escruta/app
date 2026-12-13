@@ -1,15 +1,15 @@
 import { BookOpenIcon, ChatIcon, FileTextIcon, NoteIcon, ToolsIcon } from "@/components/icons";
 import { Select, type SelectOption } from "@/components/ui";
-import { useCookie } from "@/hooks";
+import { useStoredValue } from "@/hooks";
 
 import {
   DEFAULT_WORKSPACE_SETTINGS,
   SIDEBAR_BEHAVIOR_OPTIONS,
   SIDEBAR_TAB_OPTIONS,
-  WORKSPACE_AUTO_SPLIT_COOKIE_KEY,
-  WORKSPACE_DEFAULT_SIDEBAR_TAB_COOKIE_KEY,
-  WORKSPACE_RESTORE_TABS_COOKIE_KEY,
-  WORKSPACE_SIDEBAR_BEHAVIOR_COOKIE_KEY,
+  WORKSPACE_AUTO_SPLIT_KEY,
+  WORKSPACE_DEFAULT_SIDEBAR_TAB_KEY,
+  WORKSPACE_RESTORE_TABS_KEY,
+  WORKSPACE_SIDEBAR_BEHAVIOR_KEY,
   type SidebarBehavior,
   type SidebarTabId,
 } from "../lib/workspace";
@@ -32,20 +32,20 @@ const SIDEBAR_TAB_SELECT_OPTIONS: SelectOption<SidebarTabId>[] = SIDEBAR_TAB_OPT
 );
 
 export function WorkspaceSettings() {
-  const { value: defaultSidebarTab, setValue: setDefaultSidebarTab } = useCookie<SidebarTabId>(
-    WORKSPACE_DEFAULT_SIDEBAR_TAB_COOKIE_KEY,
+  const { value: defaultSidebarTab, setValue: setDefaultSidebarTab } = useStoredValue<SidebarTabId>(
+    WORKSPACE_DEFAULT_SIDEBAR_TAB_KEY,
     DEFAULT_WORKSPACE_SETTINGS.defaultSidebarTab,
   );
-  const { value: sidebarBehavior, setValue: setSidebarBehavior } = useCookie<SidebarBehavior>(
-    WORKSPACE_SIDEBAR_BEHAVIOR_COOKIE_KEY,
+  const { value: sidebarBehavior, setValue: setSidebarBehavior } = useStoredValue<SidebarBehavior>(
+    WORKSPACE_SIDEBAR_BEHAVIOR_KEY,
     DEFAULT_WORKSPACE_SETTINGS.sidebarBehavior,
   );
-  const { value: restoreOpenTabs, setValue: setRestoreOpenTabs } = useCookie<boolean>(
-    WORKSPACE_RESTORE_TABS_COOKIE_KEY,
+  const { value: restoreOpenTabs, setValue: setRestoreOpenTabs } = useStoredValue<boolean>(
+    WORKSPACE_RESTORE_TABS_KEY,
     DEFAULT_WORKSPACE_SETTINGS.restoreOpenTabs,
   );
-  const { value: autoSplitContent, setValue: setAutoSplitContent } = useCookie<boolean>(
-    WORKSPACE_AUTO_SPLIT_COOKIE_KEY,
+  const { value: autoSplitContent, setValue: setAutoSplitContent } = useStoredValue<boolean>(
+    WORKSPACE_AUTO_SPLIT_KEY,
     DEFAULT_WORKSPACE_SETTINGS.autoSplitContent,
   );
 

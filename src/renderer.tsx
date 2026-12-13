@@ -7,7 +7,6 @@ import { AppRoutes } from "./app/AppRoutes";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { WelcomePage } from "./auth/WelcomePage";
 import { WindowChrome } from "./components/ui";
-import { isDesktop } from "./lib/desktop";
 import { NotFound } from "./NotFound";
 import {
   AccessibilityProvider,
@@ -36,8 +35,6 @@ const router = createHashRouter([
 
 function WindowRevealer() {
   useEffect(() => {
-    if (!isDesktop) return;
-
     void getCurrentWindow()
       .show()
       .catch(() => {});

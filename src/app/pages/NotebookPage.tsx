@@ -28,10 +28,10 @@ import {
 } from "@/components/icons";
 import {
   DEFAULT_WORKSPACE_SETTINGS,
-  WORKSPACE_AUTO_SPLIT_COOKIE_KEY,
-  WORKSPACE_DEFAULT_SIDEBAR_TAB_COOKIE_KEY,
-  WORKSPACE_RESTORE_TABS_COOKIE_KEY,
-  WORKSPACE_SIDEBAR_BEHAVIOR_COOKIE_KEY,
+  WORKSPACE_AUTO_SPLIT_KEY,
+  WORKSPACE_DEFAULT_SIDEBAR_TAB_KEY,
+  WORKSPACE_RESTORE_TABS_KEY,
+  WORKSPACE_SIDEBAR_BEHAVIOR_KEY,
   type SidebarBehavior,
   type SidebarTabId,
 } from "@/components/settings";
@@ -39,7 +39,7 @@ import { ToolResultTab } from "@/components/tools";
 import { Spinner, ChromeTabs, SideNav, ContextMenuItem } from "@/components/ui";
 import {
   useFetch,
-  useCookie,
+  useStoredValue,
   useRealtimeEvent,
   useRealtimeReconnect,
   useShortcut,
@@ -57,7 +57,7 @@ import type {
   Conversation,
   ConversationStatus,
 } from "@/interfaces";
-import { isDesktop, isMacDesktop, onCloseTabRequest, onPreviousTabRequest } from "@/lib/desktop";
+import { isMacDesktop, onCloseTabRequest, onPreviousTabRequest } from "@/lib/desktop";
 import { readStoredValue, writeStoredValue } from "@/lib/storage";
 import { getSourceIcon } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -130,7 +130,7 @@ function getMaxSidePanelPx(containerWidth: number): number {
   );
 }
 
-function sanitizeTabsForCookie(tabs: TabDescriptor[]): TabDescriptor[] {
+function sanitizeTabs(tabs: TabDescriptor[]): TabDescriptor[] {
   return tabs.map((t) => ({
     ...t,
     source: t.source ? { ...t.source, content: undefined } : undefined,
@@ -593,20 +593,20 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
   >({});
   const [toolJobStates, setToolJobStates] = useState<Record<string, JobStatus>>({});
   const [isOverviewGenerating, setIsOverviewGenerating] = useState<boolean>(false);
-  const { value: restoreOpenTabs } = useCookie<boolean>(
-    WORKSPACE_RESTORE_TABS_COOKIE_KEY,
+  const { value: restoreOpenTabs } = useStoredValue<boolean>(
+    WORKSPACE_RESTORE_TABS_KEY,
     DEFAULT_WORKSPACE_SETTINGS.restoreOpenTabs,
   );
-  const { value: sidebarBehavior } = useCookie<SidebarBehavior>(
-    WORKSPACE_SIDEBAR_BEHAVIOR_COOKIE_KEY,
+  const { value: sidebarBehavior } = useStoredValue<SidebarBehavior>(
+    WORKSPACE_SIDEBAR_BEHAVIOR_KEY,
     DEFAULT_WORKSPACE_SETTINGS.sidebarBehavior,
   );
-  const { value: defaultSidebarTab } = useCookie<SidebarTabId>(
-    WORKSPACE_DEFAULT_SIDEBAR_TAB_COOKIE_KEY,
+  const { value: defaultSidebarTab } = useStoredValue<SidebarTabId>(
+    WORKSPACE_DEFAULT_SIDEBAR_TAB_KEY,
     DEFAULT_WORKSPACE_SETTINGS.defaultSidebarTab,
   );
-  const { value: autoSplitContent } = useCookie<boolean>(
-    WORKSPACE_AUTO_SPLIT_COOKIE_KEY,
+  const { value: autoSplitContent } = useStoredValue<boolean>(
+    WORKSPACE_AUTO_SPLIT_KEY,
     DEFAULT_WORKSPACE_SETTINGS.autoSplitContent,
   );
 
@@ -615,10 +615,8 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
       readStoredJson<number>("notebookLeftPanelWidth", DEFAULT_SIDE_PANEL_PX),
     ),
   );
-  const { value: persistedLeftCollapsed, setValue: setPersistedLeftCollapsed } = useCookie<boolean>(
-    "notebookLeftCollapsed",
-    false,
-  );
+  const { value: persistedLeftCollapsed, setValue: setPersistedLeftCollapsed } =
+    useStoredValue<boolean>("notebookLeftCollapsed", false);
   const [sessionLeftCollapsed, setSessionLeftCollapsed] = useState<boolean>(() => {
     if (sidebarBehavior === "expanded") return false;
     if (sidebarBehavior === "collapsed") return true;
@@ -1100,7 +1098,7 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
     () => {
       closeTabRef.current(effectiveActiveKeyRef.current);
     },
-    { global: true, enabled: isDesktop && !isMacDesktop },
+    { global: true, enabled: !isMacDesktop },
   );
 
   const openNewChatTab = useCallback(() => {
@@ -1189,7 +1187,7 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
 
   useEffect(() => {
     if (restoreOpenTabs) {
-      writeStoredValue(`notebookTabs-${notebookId}`, JSON.stringify(sanitizeTabsForCookie(tabs)));
+      writeStoredValue(`notebookTabs-${notebookId}`, JSON.stringify(sanitizeTabs(tabs)));
     }
   }, [restoreOpenTabs, notebookId, tabs]);
 

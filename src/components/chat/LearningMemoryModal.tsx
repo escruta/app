@@ -26,7 +26,7 @@ import {
   Tooltip,
 } from "@/components/ui";
 import { AUTH_TOKEN_KEY } from "@/config";
-import { startToolGeneration, useCookie, useLearningMemory } from "@/hooks";
+import { startToolGeneration, useStoredValue, useLearningMemory } from "@/hooks";
 import type {
   GenerationJob,
   GenerationOptions,
@@ -109,7 +109,7 @@ export function LearningMemoryModal({
   const goalId = useId();
   const notesId = useId();
 
-  const { value: token } = useCookie<Token>(AUTH_TOKEN_KEY);
+  const { value: token } = useStoredValue<Token>(AUTH_TOKEN_KEY);
   const {
     memory,
     isLoading,

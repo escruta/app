@@ -5,7 +5,7 @@ import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
 import type { AgentStep, ChatMode, Token } from "@/interfaces";
 import { appFetch } from "@/lib/http";
 
-import { useCookie } from "./useCookie";
+import { useStoredValue } from "./useStoredValue";
 
 export interface ChatStreamData {
   userInput?: string;
@@ -47,7 +47,7 @@ export interface ChatStreamCallbacks {
 }
 
 export function useChatStream(endpoint: string, callbacks: ChatStreamCallbacks) {
-  const { value: token } = useCookie<Token>(AUTH_TOKEN_KEY);
+  const { value: token } = useStoredValue<Token>(AUTH_TOKEN_KEY);
   const [isStreaming, setIsStreaming] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
   const callbacksRef = useRef(callbacks);

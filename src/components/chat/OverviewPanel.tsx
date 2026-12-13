@@ -2,7 +2,7 @@ import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, useCallback, type ReactNode } from "react";
 
 import { RestartIcon, StarsIcon, StudyIcon } from "@/components/icons";
-import { AI_AUTO_OVERVIEW_COOKIE_KEY, DEFAULT_AI_SETTINGS } from "@/components/settings/lib/ai";
+import { AI_AUTO_OVERVIEW_KEY, DEFAULT_AI_SETTINGS } from "@/components/settings/lib/ai";
 import {
   Alert,
   Button,
@@ -21,7 +21,7 @@ import {
   useRealtimeEvent,
   useRealtimeReconnect,
   useAccessibility,
-  useCookie,
+  useStoredValue,
 } from "@/hooks";
 import type { GenerationJob, Source } from "@/interfaces";
 import { panelSwitchTransition } from "@/lib/motion";
@@ -58,8 +58,8 @@ export function OverviewPanel({
   onGeneratingChange,
 }: OverviewPanelProps) {
   const { effectiveReducedMotion } = useAccessibility();
-  const { value: autoGenerateOverview } = useCookie<boolean>(
-    AI_AUTO_OVERVIEW_COOKIE_KEY,
+  const { value: autoGenerateOverview } = useStoredValue<boolean>(
+    AI_AUTO_OVERVIEW_KEY,
     DEFAULT_AI_SETTINGS.autoGenerateOverview,
   );
   const [summaryGenerateError, setSummaryGenerateError] = useState<FetchError | null>(null);

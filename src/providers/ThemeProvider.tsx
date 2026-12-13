@@ -1,15 +1,15 @@
 import { type ReactNode, useEffect, useState } from "react";
 
 import { ThemeContext, ThemeOptions } from "@/contexts";
-import { useCookie } from "@/hooks";
+import { useStoredValue } from "@/hooks";
 
-const THEME_COOKIE_KEY = "themePreference";
+const THEME_KEY = "themePreference";
 
 const determineEffectiveTheme = (preference: ThemeOptions): "light" | "dark" => {
   if (preference === ThemeOptions.Light) return "light";
   if (preference === ThemeOptions.Dark) return "dark";
 
-  if (typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+  if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
     return "dark";
   }
   return "light";
@@ -27,8 +27,8 @@ const applyTheme = (theme: "light" | "dark") => {
 };
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const { value: themePreference, setValue: setThemePreference } = useCookie<ThemeOptions>(
-    THEME_COOKIE_KEY,
+  const { value: themePreference, setValue: setThemePreference } = useStoredValue<ThemeOptions>(
+    THEME_KEY,
     ThemeOptions.System,
   );
 

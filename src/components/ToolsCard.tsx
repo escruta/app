@@ -21,7 +21,7 @@ import {
   TextField,
   Tooltip,
 } from "@/components/ui";
-import { useCookie, useToolGenerations } from "@/hooks";
+import { useStoredValue, useToolGenerations } from "@/hooks";
 import type {
   GenerationJob,
   GenerationOptions,
@@ -78,7 +78,7 @@ export function ToolsCard({
     refetch,
   } = useToolGenerations(notebookId);
 
-  const { value: sortPreference, setValue: setSortPreference } = useCookie<SortOption>(
+  const { value: sortPreference, setValue: setSortPreference } = useStoredValue<SortOption>(
     "toolsSortPreference",
     "Newest",
   );

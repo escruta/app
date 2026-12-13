@@ -5,10 +5,9 @@ import {
   writeStoredValue,
   clearStoredValue,
   subscribeStoredValue,
-  type PersistedOptions,
 } from "@/lib/storage";
 
-interface UseCookieResult<T> {
+interface UseStoredValueResult<T> {
   value: T;
   setValue: (newValue: T | undefined) => void;
 }
@@ -16,7 +15,6 @@ interface UseCookieResult<T> {
 function readParsedValue<T>(
   keyName: string,
   defaultValue: T | undefined,
-  options?: PersistedOptions,
   persistDefault = false,
 ): T | undefined {
   try {
@@ -26,7 +24,7 @@ function readParsedValue<T>(
     }
     if (defaultValue !== undefined) {
       if (persistDefault) {
-        writeStoredValue(keyName, JSON.stringify(defaultValue), options);
+        writeStoredValue(keyName, JSON.stringify(defaultValue));
       }
       return defaultValue;
     }
@@ -37,28 +35,20 @@ function readParsedValue<T>(
   }
 }
 
-export function useCookie<T>(
-  keyName: string,
-  defaultValue: T,
-  options?: PersistedOptions,
-): UseCookieResult<T>;
-export function useCookie<T>(
+export function useStoredValue<T>(keyName: string, defaultValue: T): UseStoredValueResult<T>;
+export function useStoredValue<T>(
   keyName: string,
   defaultValue?: T,
-  options?: PersistedOptions,
-): UseCookieResult<T | undefined>;
-export function useCookie<T>(
+): UseStoredValueResult<T | undefined>;
+export function useStoredValue<T>(
   keyName: string,
   defaultValue?: T,
-  options?: PersistedOptions,
-): UseCookieResult<T | undefined> {
+): UseStoredValueResult<T | undefined> {
   const defaultValueRef = useRef(defaultValue);
   defaultValueRef.current = defaultValue;
-  const optionsRef = useRef(options);
-  optionsRef.current = options;
 
   const [storedValue, setStoredValue] = useState<T | undefined>(() =>
-    readParsedValue(keyName, defaultValue, options, true),
+    readParsedValue(keyName, defaultValue, true),
   );
   const lastRawRef = useRef<string | null>(readStoredValue(keyName));
 
@@ -66,14 +56,14 @@ export function useCookie<T>(
     const raw = readStoredValue(keyName);
     if (raw !== lastRawRef.current) {
       lastRawRef.current = raw;
-      setStoredValue(readParsedValue(keyName, defaultValueRef.current, optionsRef.current, false));
+      setStoredValue(readParsedValue(keyName, defaultValueRef.current, false));
     }
 
     return subscribeStoredValue(keyName, () => {
       const nextRaw = readStoredValue(keyName);
       if (nextRaw === lastRawRef.current) return;
       lastRawRef.current = nextRaw;
-      setStoredValue(readParsedValue(keyName, defaultValueRef.current, optionsRef.current, false));
+      setStoredValue(readParsedValue(keyName, defaultValueRef.current, false));
     });
   }, [keyName]);
 
@@ -86,7 +76,7 @@ export function useCookie<T>(
         } else {
           const serialized = JSON.stringify(newValue);
           lastRawRef.current = serialized;
-          writeStoredValue(keyName, serialized, optionsRef.current);
+          writeStoredValue(keyName, serialized);
         }
         setStoredValue(newValue);
       } catch (error) {

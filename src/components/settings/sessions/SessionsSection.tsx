@@ -7,25 +7,14 @@ import type { Session } from "@/interfaces";
 
 import { SettingsGroup, SettingsSection } from "../shared/SettingsSection";
 
-function detectBrowser(userAgent: string): string {
-  if (/edg\//i.test(userAgent)) return "Microsoft Edge";
-  if (/opr\//i.test(userAgent) || /opera/i.test(userAgent)) return "Opera";
-  if (/chrome|crios/i.test(userAgent)) return "Google Chrome";
-  if (/firefox|fxios/i.test(userAgent)) return "Firefox";
-  if (/safari/i.test(userAgent)) return "Safari";
-  return "Unknown browser";
-}
-
-function detectOperatingSystem(userAgent: string): string {
+function detectOperatingSystem(userAgent: string): string | null {
   const architecture = userAgent.match(/(x86_64|amd64|x86|aarch64|arm64|armv7l|i686)/i)?.[1];
 
   if (/windows/i.test(userAgent)) return architecture ? `Windows ${architecture}` : "Windows";
-  if (/android/i.test(userAgent)) return "Android";
-  if (/iphone|ipad|ipod/i.test(userAgent)) return "iOS";
   if (/mac os x|macintosh/i.test(userAgent))
     return architecture ? `macOS ${architecture}` : "macOS";
   if (/linux/i.test(userAgent)) return architecture ? `Linux ${architecture}` : "Linux";
-  return "Unknown OS";
+  return null;
 }
 
 const DESKTOP_USER_AGENT = /Escruta\/[\d.]+\s*\((.+)\)/i;
@@ -39,11 +28,8 @@ function describeSession(userAgent: string | null): string {
     return `Escruta Desktop on ${operatingSystem}`;
   }
 
-  if (/tauri/i.test(userAgent)) {
-    return `Escruta Desktop on ${detectOperatingSystem(userAgent)}`;
-  }
-
-  return `${detectBrowser(userAgent)} on ${detectOperatingSystem(userAgent)}`;
+  const operatingSystem = detectOperatingSystem(userAgent);
+  return operatingSystem ? `Escruta Desktop on ${operatingSystem}` : "Unknown device";
 }
 
 function formatTimestamp(value: string | null): string {
@@ -149,7 +135,7 @@ export function SessionsSection() {
   return (
     <SettingsSection
       title="Sessions"
-      description="Devices and browsers currently signed in to your account. Revoke any session you don't recognize."
+      description="Devices currently signed in to your account. Revoke any session you don't recognize."
       className="gap-6"
     >
       {actionError && (

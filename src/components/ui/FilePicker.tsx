@@ -3,7 +3,6 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useEffect, useRef, useState } from "react";
 
 import { UploadIcon, FileIcon, CheckIcon } from "@/components/icons";
-import { isDesktop } from "@/lib/desktop";
 import { cn } from "@/lib/utils";
 
 type FilePickerProps = {
@@ -75,8 +74,6 @@ export function FilePicker({
   onChangeRef.current = onChange;
 
   useEffect(() => {
-    if (!isDesktop) return;
-
     const isOverDropzone = (position: { x: number; y: number }): boolean => {
       const el = dropzoneRef.current;
       if (!el) return false;

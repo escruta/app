@@ -31,7 +31,7 @@ import {
   PanelListItem,
   SortMenu,
 } from "@/components/ui";
-import { useCookie, useFetch } from "@/hooks";
+import { useStoredValue, useFetch } from "@/hooks";
 import type { Source, SourceGroup } from "@/interfaces";
 import type { SourceType } from "@/interfaces";
 import { cn } from "@/lib/utils";
@@ -82,7 +82,7 @@ export function SourcesCard({
     null,
   );
   const [pendingMoves, setPendingMoves] = useState<Record<string, string | null>>({});
-  const { value: sortPreference, setValue: setSortPreference } = useCookie<SortOption>(
+  const { value: sortPreference, setValue: setSortPreference } = useStoredValue<SortOption>(
     "sourcesSortPreference",
     "Newest",
   );

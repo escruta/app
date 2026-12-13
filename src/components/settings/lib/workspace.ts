@@ -2,10 +2,10 @@ export type SidebarTabId = "overview" | "conversations" | "sources" | "notes" | 
 
 export type SidebarBehavior = "remember" | "expanded" | "collapsed";
 
-export const WORKSPACE_DEFAULT_SIDEBAR_TAB_COOKIE_KEY = "workspaceDefaultSidebarTab";
-export const WORKSPACE_SIDEBAR_BEHAVIOR_COOKIE_KEY = "workspaceSidebarBehavior";
-export const WORKSPACE_RESTORE_TABS_COOKIE_KEY = "workspaceRestoreTabs";
-export const WORKSPACE_AUTO_SPLIT_COOKIE_KEY = "workspaceAutoSplit";
+export const WORKSPACE_DEFAULT_SIDEBAR_TAB_KEY = "workspaceDefaultSidebarTab";
+export const WORKSPACE_SIDEBAR_BEHAVIOR_KEY = "workspaceSidebarBehavior";
+export const WORKSPACE_RESTORE_TABS_KEY = "workspaceRestoreTabs";
+export const WORKSPACE_AUTO_SPLIT_KEY = "workspaceAutoSplit";
 
 export const SIDEBAR_TAB_OPTIONS: { value: SidebarTabId; label: string }[] = [
   { value: "overview", label: "Overview" },

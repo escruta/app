@@ -13,9 +13,9 @@ import type {
 import { appFetch } from "@/lib/http";
 
 import { useAuth } from "./useAuth";
-import { useCookie } from "./useCookie";
 import { useFetch } from "./useFetch";
 import { useRealtimeEvent, useRealtimeReconnect } from "./useRealtimeEvent";
+import { useStoredValue } from "./useStoredValue";
 
 interface JobStartedResponse {
   jobId: string;
@@ -144,8 +144,8 @@ function mergeJobFromEvent(
 
 export function useToolGenerations(notebookId: string) {
   const { token } = useAuth();
-  const { value: cookieToken } = useCookie<Token>(AUTH_TOKEN_KEY);
-  const bearerToken = cookieToken?.token ?? token ?? undefined;
+  const { value: storedToken } = useStoredValue<Token>(AUTH_TOKEN_KEY);
+  const bearerToken = storedToken?.token ?? token ?? undefined;
 
   const [jobs, setJobs] = useState<GenerationJob[]>([]);
   const [startingTypes, setStartingTypes] = useState<Partial<Record<JobType, boolean>>>({});
@@ -334,8 +334,8 @@ export function useGenerationJob(
   options: UseGenerationJobOptions = {},
 ) {
   const { token } = useAuth();
-  const { value: cookieToken } = useCookie<Token>(AUTH_TOKEN_KEY);
-  const bearerToken = cookieToken?.token ?? token ?? undefined;
+  const { value: storedToken } = useStoredValue<Token>(AUTH_TOKEN_KEY);
+  const bearerToken = storedToken?.token ?? token ?? undefined;
 
   const callbacksRef = useRef(options);
   callbacksRef.current = options;

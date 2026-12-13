@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 
-import { BREAKPOINTS } from "./useBreakpoint";
-
 export function useMediaQuery(width: number) {
   const [targetReached, setTargetReached] = useState(false);
 
@@ -20,5 +18,3 @@ export function useMediaQuery(width: number) {
 
   return targetReached;
 }
-
-export const useIsMobile = () => useMediaQuery(BREAKPOINTS.mobile);

@@ -1,13 +1,13 @@
 import { type ReactNode, useEffect } from "react";
 
 import { DensityContext, DensityOptions } from "@/contexts";
-import { useCookie } from "@/hooks";
+import { useStoredValue } from "@/hooks";
 
-const DENSITY_COOKIE_KEY = "uiDensity";
+const DENSITY_KEY = "uiDensity";
 
 export function DensityProvider({ children }: { children: ReactNode }) {
-  const { value, setValue } = useCookie<DensityOptions>(
-    DENSITY_COOKIE_KEY,
+  const { value, setValue } = useStoredValue<DensityOptions>(
+    DENSITY_KEY,
     DensityOptions.Comfortable,
   );
 

@@ -5,7 +5,7 @@ import type { Token } from "@/interfaces";
 import { appFetch } from "@/lib/http";
 import { cacheInstance, generateCacheKey } from "@/lib/lruCache";
 
-import { useCookie } from "./useCookie";
+import { useStoredValue } from "./useStoredValue";
 
 interface UseFetchState<T> {
   data: T | null;
@@ -48,7 +48,7 @@ export function useFetch<T = unknown>(
   options?: UseFetchOptions<T>,
   immediate = true,
 ) {
-  const { value: token } = useCookie<Token>(AUTH_TOKEN_KEY);
+  const { value: token } = useStoredValue<Token>(AUTH_TOKEN_KEY);
   const [state, setState] = useState<UseFetchState<T>>(() => {
     if (immediate && endpoint) {
       const cached = getFreshCachedData(endpoint, options);

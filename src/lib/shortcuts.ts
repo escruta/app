@@ -361,8 +361,7 @@ const DEFAULT_KEY_LABELS: Record<string, string> = {
 };
 
 export function isMacPlatform(): boolean {
-  if (typeof window === "undefined") return false;
-  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+  return /Mac/i.test(navigator.platform || navigator.userAgent);
 }
 
 export function formatShortcutKeys(keys: readonly string[], isMac = isMacPlatform()): string[] {

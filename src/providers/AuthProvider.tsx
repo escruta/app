@@ -2,23 +2,26 @@ import { useCallback, useEffect, useState } from "react";
 
 import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
 import { AuthContext } from "@/contexts";
-import { useCookie, useFetch } from "@/hooks";
+import { useStoredValue, useFetch } from "@/hooks";
 import type { Token, User } from "@/interfaces";
 import { appFetch } from "@/lib/http";
 
 const DEFAULT_SESSION_EXPIRY = 7 * 24 * 60 * 60 * 1000;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { value: tokenCookie, setValue: setTokenCookie } = useCookie<Token>(AUTH_TOKEN_KEY, {
+  const { value: storedToken, setValue: setStoredToken } = useStoredValue<Token>(AUTH_TOKEN_KEY, {
     token: null,
     expiresIn: 0,
   });
   const [loading, setLoading] = useState(true);
-  const { value: currentUser, setValue: setCurrentUser } = useCookie<User | null>("user", null);
+  const { value: currentUser, setValue: setCurrentUser } = useStoredValue<User | null>(
+    "user",
+    null,
+  );
 
   const fetchUserData = useCallback(
     async (tokenOverride?: string) => {
-      const token = tokenOverride ?? tokenCookie?.token;
+      const token = tokenOverride ?? storedToken?.token;
 
       if (!token) {
         setCurrentUser(null);
@@ -43,48 +46,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.error("Error fetching user data:", err);
       }
     },
-    [tokenCookie?.token, setCurrentUser],
+    [storedToken?.token, setCurrentUser],
   );
 
   const setSessionToken = useCallback(
     async (token: string, expiresIn?: number) => {
-      setTokenCookie({
+      setStoredToken({
         token,
         expiresIn: expiresIn ?? DEFAULT_SESSION_EXPIRY,
         createdAt: Date.now(),
       });
       await fetchUserData(token);
     },
-    [setTokenCookie, fetchUserData],
+    [setStoredToken, fetchUserData],
   );
 
   const signOut = useCallback(() => {
-    if (tokenCookie?.token) {
+    if (storedToken?.token) {
       appFetch(new URL("/logout", BACKEND_BASE_URL), {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${tokenCookie.token}`,
+          Authorization: `Bearer ${storedToken.token}`,
         },
       }).catch(() => {});
     }
-    setTokenCookie({ token: null, expiresIn: 0, createdAt: undefined });
+    setStoredToken({ token: null, expiresIn: 0, createdAt: undefined });
     setCurrentUser(null);
     useFetch.clearCache();
-  }, [tokenCookie?.token, setTokenCookie, setCurrentUser]);
+  }, [storedToken?.token, setStoredToken, setCurrentUser]);
 
-  const isAuthenticated = useCallback(() => !!tokenCookie?.token, [tokenCookie]);
+  const isAuthenticated = useCallback(() => !!storedToken?.token, [storedToken]);
 
   const checkTokenValidity = useCallback(() => {
-    if (tokenCookie?.expiresIn && tokenCookie?.token && tokenCookie?.createdAt) {
-      return Date.now() - (tokenCookie.createdAt || 0) < tokenCookie.expiresIn;
+    if (storedToken?.expiresIn && storedToken?.token && storedToken?.createdAt) {
+      return Date.now() - (storedToken.createdAt || 0) < storedToken.expiresIn;
     }
     return false;
-  }, [tokenCookie]);
+  }, [storedToken]);
 
   useEffect(() => {
     const bootstrap = async () => {
       try {
-        if (tokenCookie?.token) {
+        if (storedToken?.token) {
           await fetchUserData();
         }
       } catch (err) {
@@ -95,12 +98,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     bootstrap();
-  }, [tokenCookie?.token, fetchUserData]);
+  }, [storedToken?.token, fetchUserData]);
 
   return (
     <AuthContext.Provider
       value={{
-        token: tokenCookie?.token || null,
+        token: storedToken?.token || null,
         isAuthenticated,
         checkTokenValidity,
         setSessionToken,

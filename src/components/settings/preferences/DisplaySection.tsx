@@ -1,11 +1,11 @@
 import { GridIcon, ListIcon } from "@/components/icons";
-import { useCookie } from "@/hooks";
+import { useStoredValue } from "@/hooks";
 import { cn } from "@/lib/utils";
 
 import {
   DEFAULT_SHOW_FOLDER_NOTEBOOKS,
-  SHOW_FOLDER_NOTEBOOKS_COOKIE_KEY,
-  VIEW_MODE_COOKIE_KEY,
+  SHOW_FOLDER_NOTEBOOKS_KEY,
+  VIEW_MODE_KEY,
   VIEW_MODE_LABELS,
   type ViewMode,
 } from "../lib/view-mode";
@@ -88,12 +88,12 @@ const DISPLAY_OPTIONS: {
 ];
 
 export function DisplaySettings() {
-  const { value: viewMode, setValue: setViewMode } = useCookie<ViewMode>(
-    VIEW_MODE_COOKIE_KEY,
+  const { value: viewMode, setValue: setViewMode } = useStoredValue<ViewMode>(
+    VIEW_MODE_KEY,
     "grid",
   );
-  const { value: showFolderNotebooks, setValue: setShowFolderNotebooks } = useCookie<boolean>(
-    SHOW_FOLDER_NOTEBOOKS_COOKIE_KEY,
+  const { value: showFolderNotebooks, setValue: setShowFolderNotebooks } = useStoredValue<boolean>(
+    SHOW_FOLDER_NOTEBOOKS_KEY,
     DEFAULT_SHOW_FOLDER_NOTEBOOKS,
   );
 

@@ -2,7 +2,7 @@ import { NavLink, useLocation, useNavigate } from "react-router";
 
 import { ChevronIcon } from "@/components/icons";
 import { Tooltip, IconButton } from "@/components/ui";
-import { isDesktop, isMacDesktop } from "@/lib/desktop";
+import { isMacDesktop } from "@/lib/desktop";
 import { cn } from "@/lib/utils";
 
 import { AppIcon } from "./AppIcon";
@@ -15,8 +15,7 @@ export function TopBar({ title }: TopBarProps = {}) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isMac = isMacDesktop;
-  const hasWindowControls = isDesktop && !isMac;
+  const hasWindowControls = !isMacDesktop;
 
   return (
     <div
@@ -24,7 +23,7 @@ export function TopBar({ title }: TopBarProps = {}) {
       className={cn(
         "z-50 flex h-14 w-full shrink-0 flex-row items-center justify-between border-b border-gray-200 bg-white app-region-drag dark:border-gray-800 dark:bg-gray-950",
         {
-          "pl-20": isMac,
+          "pl-20": isMacDesktop,
           "pr-36": hasWindowControls,
           "pr-4 md:pr-6": !hasWindowControls,
         },

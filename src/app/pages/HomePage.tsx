@@ -26,11 +26,11 @@ import {
 import {
   DEFAULT_SHOW_FOLDER_NOTEBOOKS,
   getSortedItems,
-  SHOW_FOLDER_NOTEBOOKS_COOKIE_KEY,
+  SHOW_FOLDER_NOTEBOOKS_KEY,
   SORT_LABELS,
   type SortOption,
   type ViewMode,
-  VIEW_MODE_COOKIE_KEY,
+  VIEW_MODE_KEY,
 } from "@/components/settings";
 import {
   Button,
@@ -48,13 +48,12 @@ import {
 import {
   useAccessibility,
   useAuth,
-  useCookie,
+  useStoredValue,
   useFetch,
   useGreeting,
   useMediaQuery,
   useSettings,
 } from "@/hooks";
-import { BREAKPOINTS } from "@/hooks/useBreakpoint";
 import type { Folder, Notebook, NotebooksPageResponse } from "@/interfaces";
 import { panelSwitchTransition } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -63,6 +62,7 @@ import { CreateNotebookModal, DeleteFolderModal, FolderModal } from "./home/Home
 
 const SEARCH_PAGE_SIZE = 20;
 const NOTEBOOK_DRAG_THRESHOLD_PX = 6;
+const NARROW_WINDOW_WIDTH = 768;
 
 type NotebookDragState = {
   id: string;
@@ -90,13 +90,13 @@ export default function HomePage() {
     refetch: refetchFolders,
   } = useFetch<Folder[]>("/folders");
 
-  const { value: globalSort, setValue: setGlobalSort } = useCookie<SortOption>(
+  const { value: globalSort, setValue: setGlobalSort } = useStoredValue<SortOption>(
     "globalSortPreference",
     "Newest",
   );
-  const { value: globalNotebookViewMode } = useCookie<ViewMode>(VIEW_MODE_COOKIE_KEY, "grid");
-  const { value: showFolderNotebooks } = useCookie<boolean>(
-    SHOW_FOLDER_NOTEBOOKS_COOKIE_KEY,
+  const { value: globalNotebookViewMode } = useStoredValue<ViewMode>(VIEW_MODE_KEY, "grid");
+  const { value: showFolderNotebooks } = useStoredValue<boolean>(
+    SHOW_FOLDER_NOTEBOOKS_KEY,
     DEFAULT_SHOW_FOLDER_NOTEBOOKS,
   );
 
@@ -288,9 +288,8 @@ export default function HomePage() {
   const notebookViewMode = globalNotebookViewMode || "grid";
   const sortBy = globalSort || "Newest";
 
-  const isBelowSm = useMediaQuery(BREAKPOINTS.mobile - 1);
-  const isBelowMd = useMediaQuery(BREAKPOINTS.tablet - 1);
-  const gridColumns = isBelowSm ? 2 : isBelowMd ? 3 : 4;
+  const isNarrowWindow = useMediaQuery(NARROW_WINDOW_WIDTH - 1);
+  const gridColumns = isNarrowWindow ? 3 : 4;
   const MAX_NOTEBOOK_ITEMS = notebookViewMode === "grid" ? gridColumns * 2 : 6;
 
   const notebooksByFolder = useMemo(() => {

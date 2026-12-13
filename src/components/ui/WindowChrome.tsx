@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { CloseIcon, MaximizeIcon, MinimizeIcon, RestoreIcon } from "@/components/icons";
 import { useAuth } from "@/hooks";
-import { isDesktop, isLinuxDesktop, isMacDesktop } from "@/lib/desktop";
+import { isLinuxDesktop, isMacDesktop } from "@/lib/desktop";
 import { cn } from "@/lib/utils";
 
 type ResizeDirection =
@@ -159,6 +159,6 @@ function DesktopWindowChrome() {
 }
 
 export function WindowChrome() {
-  if (!isDesktop || isMacDesktop) return null;
+  if (isMacDesktop) return null;
   return <DesktopWindowChrome />;
 }

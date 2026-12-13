@@ -2,14 +2,13 @@ import { MotionConfig } from "motion/react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { AccessibilityContext, MotionOptions } from "@/contexts";
-import { useCookie } from "@/hooks";
+import { useStoredValue } from "@/hooks";
 
-const MOTION_COOKIE_KEY = "motionPreference";
-const REDUCE_TRANSPARENCY_COOKIE_KEY = "reduceTransparency";
-const ENHANCED_FOCUS_COOKIE_KEY = "enhancedFocus";
+const MOTION_KEY = "motionPreference";
+const REDUCE_TRANSPARENCY_KEY = "reduceTransparency";
+const ENHANCED_FOCUS_KEY = "enhancedFocus";
 
 const getSystemReducedMotion = (): boolean => {
-  if (typeof window === "undefined") return false;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 };
 
@@ -23,14 +22,14 @@ const determineEffectiveReducedMotion = (
 };
 
 export function AccessibilityProvider({ children }: { children: ReactNode }) {
-  const { value: storedMotion, setValue: setMotionPreference } = useCookie<MotionOptions>(
-    MOTION_COOKIE_KEY,
+  const { value: storedMotion, setValue: setMotionPreference } = useStoredValue<MotionOptions>(
+    MOTION_KEY,
     MotionOptions.System,
   );
   const { value: storedReduceTransparency, setValue: setStoredReduceTransparency } =
-    useCookie<boolean>(REDUCE_TRANSPARENCY_COOKIE_KEY, false);
-  const { value: storedEnhancedFocus, setValue: setStoredEnhancedFocus } = useCookie<boolean>(
-    ENHANCED_FOCUS_COOKIE_KEY,
+    useStoredValue<boolean>(REDUCE_TRANSPARENCY_KEY, false);
+  const { value: storedEnhancedFocus, setValue: setStoredEnhancedFocus } = useStoredValue<boolean>(
+    ENHANCED_FOCUS_KEY,
     false,
   );
 

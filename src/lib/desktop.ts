@@ -1,18 +1,12 @@
-import { isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 import { isMacPlatform } from "@/lib/shortcuts";
 
-export const isDesktop = isTauri();
-export const isMacDesktop = isDesktop && isMacPlatform();
+export const isMacDesktop = isMacPlatform();
 export const isLinuxDesktop =
-  isDesktop &&
-  typeof navigator !== "undefined" &&
-  (/Linux/i.test(navigator.platform) || /Linux/i.test(navigator.userAgent));
+  /Linux/i.test(navigator.platform) || /Linux/i.test(navigator.userAgent);
 
 function onDesktopEvent(event: string, callback: () => void): () => void {
-  if (!isDesktop) return () => {};
-
   let unlisten: (() => void) | undefined;
   let disposed = false;
 

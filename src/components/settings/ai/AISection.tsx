@@ -2,21 +2,21 @@ import { useId } from "react";
 
 import { ChatIcon, StudyIcon } from "@/components/icons";
 import { Button, Select, TextField } from "@/components/ui";
-import { useCookie } from "@/hooks";
+import { useStoredValue } from "@/hooks";
 import type { ChatMode } from "@/interfaces";
 import { cn } from "@/lib/utils";
 
 import {
-  AI_AUTO_ADVANCE_FLASHCARDS_COOKIE_KEY,
-  AI_AUTO_OVERVIEW_COOKIE_KEY,
-  AI_CUSTOM_INSTRUCTIONS_COOKIE_KEY,
-  AI_DEFAULT_CHAT_MODE_COOKIE_KEY,
+  AI_AUTO_ADVANCE_FLASHCARDS_KEY,
+  AI_AUTO_OVERVIEW_KEY,
+  AI_CUSTOM_INSTRUCTIONS_KEY,
+  AI_DEFAULT_CHAT_MODE_KEY,
   AI_MAX_CUSTOM_INSTRUCTIONS_LENGTH,
-  AI_RESPONSE_DETAIL_COOKIE_KEY,
-  AI_SHOW_CITED_SOURCES_COOKIE_KEY,
-  AI_SHOW_EXAMPLE_QUESTIONS_COOKIE_KEY,
-  AI_SHOW_THINKING_COOKIE_KEY,
-  AI_AUTO_EXPAND_THINKING_COOKIE_KEY,
+  AI_RESPONSE_DETAIL_KEY,
+  AI_SHOW_CITED_SOURCES_KEY,
+  AI_SHOW_EXAMPLE_QUESTIONS_KEY,
+  AI_SHOW_THINKING_KEY,
+  AI_AUTO_EXPAND_THINKING_KEY,
   CHAT_MODE_OPTIONS,
   DEFAULT_AI_SETTINGS,
   RESPONSE_DETAIL_OPTIONS,
@@ -38,42 +38,42 @@ const CHAT_MODE_ICONS: Record<ChatMode, React.ReactNode> = {
 export function AISection() {
   const instructionsId = useId();
 
-  const { value: defaultChatMode, setValue: setDefaultChatMode } = useCookie<ChatMode>(
-    AI_DEFAULT_CHAT_MODE_COOKIE_KEY,
+  const { value: defaultChatMode, setValue: setDefaultChatMode } = useStoredValue<ChatMode>(
+    AI_DEFAULT_CHAT_MODE_KEY,
     DEFAULT_AI_SETTINGS.defaultChatMode,
   );
-  const { value: responseDetail, setValue: setResponseDetail } = useCookie<ResponseDetail>(
-    AI_RESPONSE_DETAIL_COOKIE_KEY,
+  const { value: responseDetail, setValue: setResponseDetail } = useStoredValue<ResponseDetail>(
+    AI_RESPONSE_DETAIL_KEY,
     DEFAULT_AI_SETTINGS.responseDetail,
   );
-  const { value: customInstructions, setValue: setCustomInstructions } = useCookie<string>(
-    AI_CUSTOM_INSTRUCTIONS_COOKIE_KEY,
+  const { value: customInstructions, setValue: setCustomInstructions } = useStoredValue<string>(
+    AI_CUSTOM_INSTRUCTIONS_KEY,
     DEFAULT_AI_SETTINGS.customInstructions,
   );
-  const { value: showExampleQuestions, setValue: setShowExampleQuestions } = useCookie<boolean>(
-    AI_SHOW_EXAMPLE_QUESTIONS_COOKIE_KEY,
-    DEFAULT_AI_SETTINGS.showExampleQuestions,
-  );
-  const { value: showCitedSources, setValue: setShowCitedSources } = useCookie<boolean>(
-    AI_SHOW_CITED_SOURCES_COOKIE_KEY,
+  const { value: showExampleQuestions, setValue: setShowExampleQuestions } =
+    useStoredValue<boolean>(
+      AI_SHOW_EXAMPLE_QUESTIONS_KEY,
+      DEFAULT_AI_SETTINGS.showExampleQuestions,
+    );
+  const { value: showCitedSources, setValue: setShowCitedSources } = useStoredValue<boolean>(
+    AI_SHOW_CITED_SOURCES_KEY,
     DEFAULT_AI_SETTINGS.showCitedSources,
   );
-  const { value: showThinking, setValue: setShowThinking } = useCookie<boolean>(
-    AI_SHOW_THINKING_COOKIE_KEY,
+  const { value: showThinking, setValue: setShowThinking } = useStoredValue<boolean>(
+    AI_SHOW_THINKING_KEY,
     DEFAULT_AI_SETTINGS.showThinking,
   );
-  const { value: autoExpandThinking, setValue: setAutoExpandThinking } = useCookie<boolean>(
-    AI_AUTO_EXPAND_THINKING_COOKIE_KEY,
+  const { value: autoExpandThinking, setValue: setAutoExpandThinking } = useStoredValue<boolean>(
+    AI_AUTO_EXPAND_THINKING_KEY,
     DEFAULT_AI_SETTINGS.autoExpandThinking,
   );
-  const { value: autoGenerateOverview, setValue: setAutoGenerateOverview } = useCookie<boolean>(
-    AI_AUTO_OVERVIEW_COOKIE_KEY,
-    DEFAULT_AI_SETTINGS.autoGenerateOverview,
-  );
-  const { value: autoAdvanceFlashcards, setValue: setAutoAdvanceFlashcards } = useCookie<boolean>(
-    AI_AUTO_ADVANCE_FLASHCARDS_COOKIE_KEY,
-    DEFAULT_AI_SETTINGS.autoAdvanceFlashcards,
-  );
+  const { value: autoGenerateOverview, setValue: setAutoGenerateOverview } =
+    useStoredValue<boolean>(AI_AUTO_OVERVIEW_KEY, DEFAULT_AI_SETTINGS.autoGenerateOverview);
+  const { value: autoAdvanceFlashcards, setValue: setAutoAdvanceFlashcards } =
+    useStoredValue<boolean>(
+      AI_AUTO_ADVANCE_FLASHCARDS_KEY,
+      DEFAULT_AI_SETTINGS.autoAdvanceFlashcards,
+    );
 
   const normalizedInstructions = customInstructions ?? "";
 

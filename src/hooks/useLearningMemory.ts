@@ -9,9 +9,9 @@ import type {
 } from "@/interfaces";
 import { appFetch } from "@/lib/http";
 
-import { useCookie } from "./useCookie";
 import { useFetch } from "./useFetch";
 import { useRealtimeEvent } from "./useRealtimeEvent";
+import { useStoredValue } from "./useStoredValue";
 
 async function callLearningMemoryApi<T>(
   endpoint: string,
@@ -42,7 +42,7 @@ async function callLearningMemoryApi<T>(
 }
 
 export function useLearningSignal(notebookId?: string) {
-  const { value: token } = useCookie<Token>(AUTH_TOKEN_KEY);
+  const { value: token } = useStoredValue<Token>(AUTH_TOKEN_KEY);
 
   const recordSignal = useCallback(
     async (payload: LearningSignalPayload): Promise<LearningMemory | null> => {
@@ -67,7 +67,7 @@ export function useLearningSignal(notebookId?: string) {
 }
 
 export function useLearningMemory(notebookId: string, enabled = true) {
-  const { value: token } = useCookie<Token>(AUTH_TOKEN_KEY);
+  const { value: token } = useStoredValue<Token>(AUTH_TOKEN_KEY);
   const endpoint = `notebooks/${notebookId}/learning-memory`;
   const [memory, setMemory] = useState<LearningMemory | null>(null);
   const [isSaving, setIsSaving] = useState(false);
