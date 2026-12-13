@@ -1068,8 +1068,11 @@ checksum = "0b5343afd4a8365a643ac588dab4cf234a190c7f6c88c9f6dd6ffe00837661b7"
 name = "escruta"
 version = "0.0.1"
 dependencies = [
+ "dirs",
  "gtk",
  "os_info",
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-clipboard-manager",

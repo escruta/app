@@ -25,3 +25,18 @@ Built with React, TypeScript, Tailwind CSS, Vite, and Tauri.
 
 > [!NOTE]
 > It can be set using a `.env` file in the app root directory.
+
+## Local Data
+
+The app keeps its own data in JSON files, in the directory each platform reserves for that kind of data:
+
+| File            | Content                                                   | Linux                    | macOS                                   | Windows                  |
+| --------------- | --------------------------------------------------------- | ------------------------ | --------------------------------------- | ------------------------ |
+| `settings.json` | Preferences: theme, density, accessibility, AI, workspace | `~/.config/escruta`      | `~/Library/Application Support/escruta` | `%APPDATA%\escruta`      |
+| `session.json`  | Session token and cached user                             | `~/.local/share/escruta` | `~/Library/Application Support/escruta` | `%APPDATA%\escruta`      |
+| `state.json`    | Interface state: open tabs, panel sizes, layout           | `~/.local/state/escruta` | `~/Library/Application Support/escruta` | `%LOCALAPPDATA%\escruta` |
+
+On Linux the directories follow the XDG Base Directory variables (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`) when they are set. Files and directories are created so that only the current user can read them.
+
+> [!NOTE]
+> The data directory names are set with `app > appDirectoriesOverride` in `src-tauri/tauri.conf.json`. The webview's own data (cache, cookies) stays in the directory Tauri uses by default, `com.escruta.desktop`.

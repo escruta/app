@@ -7,6 +7,7 @@ import { AppRoutes } from "./app/AppRoutes";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { WelcomePage } from "./auth/WelcomePage";
 import { WindowChrome } from "./components/ui";
+import { initStorage } from "./lib/storage";
 import { NotFound } from "./NotFound";
 import {
   AccessibilityProvider,
@@ -74,19 +75,27 @@ if (!root) {
   throw new Error("Root element not found");
 }
 
-createRoot(root).render(
-  <AuthProvider>
-    <RealtimeProvider>
-      <ThemeProvider>
-        <DensityProvider>
-          <AccessibilityProvider>
-            <RouterProvider router={router} />
-            <WindowChrome />
-            <WindowRevealer />
-            <PreventExternalFileDrop />
-          </AccessibilityProvider>
-        </DensityProvider>
-      </ThemeProvider>
-    </RealtimeProvider>
-  </AuthProvider>,
-);
+// The stored files are loaded before the first render so every screen starts with its persisted
+// state instead of the defaults.
+initStorage()
+  .catch((error: unknown) => {
+    console.error("Could not initialize the storage", error);
+  })
+  .finally(() => {
+    createRoot(root).render(
+      <AuthProvider>
+        <RealtimeProvider>
+          <ThemeProvider>
+            <DensityProvider>
+              <AccessibilityProvider>
+                <RouterProvider router={router} />
+                <WindowChrome />
+                <WindowRevealer />
+                <PreventExternalFileDrop />
+              </AccessibilityProvider>
+            </DensityProvider>
+          </ThemeProvider>
+        </RealtimeProvider>
+      </AuthProvider>,
+    );
+  });

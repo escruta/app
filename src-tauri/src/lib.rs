@@ -11,6 +11,10 @@ use tauri::{
     AppHandle, DragDropEvent, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
 
+pub mod storage;
+
+use storage::{read_storage, write_storage, StorageLock};
+
 #[derive(Default)]
 struct DroppedFiles(Mutex<HashSet<PathBuf>>);
 
@@ -208,10 +212,15 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 pub fn run() {
     tauri::Builder::default()
         .manage(DroppedFiles::default())
+        .manage(StorageLock::default())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_http::init())
-        .invoke_handler(tauri::generate_handler![read_dropped_file])
+        .invoke_handler(tauri::generate_handler![
+            read_dropped_file,
+            read_storage,
+            write_storage
+        ])
         .on_window_event(|window, event| {
             if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
                 if let Ok(mut allowed) = window.state::<DroppedFiles>().0.lock() {
