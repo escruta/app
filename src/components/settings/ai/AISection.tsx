@@ -12,6 +12,7 @@ import {
   AI_CUSTOM_INSTRUCTIONS_KEY,
   AI_DEFAULT_CHAT_MODE_KEY,
   AI_MAX_CUSTOM_INSTRUCTIONS_LENGTH,
+  AI_REASONING_EFFORT_KEY,
   AI_RESPONSE_DETAIL_KEY,
   AI_SHOW_CITED_SOURCES_KEY,
   AI_SHOW_EXAMPLE_QUESTIONS_KEY,
@@ -19,7 +20,9 @@ import {
   AI_AUTO_EXPAND_THINKING_KEY,
   CHAT_MODE_OPTIONS,
   DEFAULT_AI_SETTINGS,
+  REASONING_EFFORT_OPTIONS,
   RESPONSE_DETAIL_OPTIONS,
+  type ReasoningEffort,
   type ResponseDetail,
 } from "../lib/ai";
 import { PreferenceOptionButton, SelectionIndicator } from "../preferences/PreferenceCard";
@@ -45,6 +48,10 @@ export function AISection() {
   const { value: responseDetail, setValue: setResponseDetail } = useStoredValue<ResponseDetail>(
     AI_RESPONSE_DETAIL_KEY,
     DEFAULT_AI_SETTINGS.responseDetail,
+  );
+  const { value: reasoningEffort, setValue: setReasoningEffort } = useStoredValue<ReasoningEffort>(
+    AI_REASONING_EFFORT_KEY,
+    DEFAULT_AI_SETTINGS.reasoningEffort,
   );
   const { value: customInstructions, setValue: setCustomInstructions } = useStoredValue<string>(
     AI_CUSTOM_INSTRUCTIONS_KEY,
@@ -243,6 +250,28 @@ export function AISection() {
         description="Control how the assistant's reasoning process and search steps are displayed."
       >
         <div className="divide-y divide-gray-200 overflow-hidden rounded-xs border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900/50">
+          <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                Reasoning effort
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                Control how deeply the assistant thinks and how many search steps it can take.
+              </p>
+            </div>
+            <div className="shrink-0 self-start sm:self-center">
+              <Select
+                variant="compact"
+                size="sm"
+                align="right"
+                options={REASONING_EFFORT_OPTIONS.map(({ value, label }) => ({ value, label }))}
+                value={reasoningEffort}
+                onChange={setReasoningEffort}
+                ariaLabel="Reasoning effort"
+              />
+            </div>
+          </div>
+
           <SettingsSwitchRow
             title="Show agent thinking & steps"
             description="Display the model's reasoning process and source search steps during conversations."

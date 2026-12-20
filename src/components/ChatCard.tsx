@@ -26,16 +26,19 @@ import { appFetch } from "@/lib/http";
 import { cn, getHttpErrorMessage } from "@/lib/utils";
 
 import { ChatMessage, type Message } from "./chat/ChatMessage";
+import { ChatOptionsButton } from "./chat/ChatOptionsButton";
 import { ExampleQuestions } from "./chat/ExampleQuestions";
 import {
   AI_CUSTOM_INSTRUCTIONS_KEY,
   AI_DEFAULT_CHAT_MODE_KEY,
+  AI_REASONING_EFFORT_KEY,
   AI_RESPONSE_DETAIL_KEY,
   AI_SHOW_CITED_SOURCES_KEY,
   AI_SHOW_EXAMPLE_QUESTIONS_KEY,
   AI_SHOW_THINKING_KEY,
   AI_AUTO_EXPAND_THINKING_KEY,
   DEFAULT_AI_SETTINGS,
+  type ReasoningEffort,
   type ResponseDetail,
 } from "./settings/lib/ai";
 
@@ -134,9 +137,13 @@ export function ChatCard({
     AI_DEFAULT_CHAT_MODE_KEY,
     DEFAULT_AI_SETTINGS.defaultChatMode,
   );
-  const { value: responseDetail } = useStoredValue<ResponseDetail>(
+  const { value: responseDetail, setValue: setResponseDetail } = useStoredValue<ResponseDetail>(
     AI_RESPONSE_DETAIL_KEY,
     DEFAULT_AI_SETTINGS.responseDetail,
+  );
+  const { value: reasoningEffort, setValue: setReasoningEffort } = useStoredValue<ReasoningEffort>(
+    AI_REASONING_EFFORT_KEY,
+    DEFAULT_AI_SETTINGS.reasoningEffort,
   );
   const { value: customInstructions } = useStoredValue<string>(
     AI_CUSTOM_INSTRUCTIONS_KEY,
@@ -747,9 +754,18 @@ export function ChatCard({
         mode,
         responseDetail: responseDetail !== "balanced" ? responseDetail : undefined,
         customInstructions: customInstructions?.trim() ? customInstructions.trim() : undefined,
+        reasoningEffort: reasoningEffort !== "low" ? reasoningEffort : undefined,
       });
     },
-    [conversationId, readySelectedSourceIds, streamChat, mode, responseDetail, customInstructions],
+    [
+      conversationId,
+      readySelectedSourceIds,
+      streamChat,
+      mode,
+      responseDetail,
+      customInstructions,
+      reasoningEffort,
+    ],
   );
 
   const handleStopStream = useCallback(() => {
@@ -889,6 +905,7 @@ export function ChatCard({
       const preferences = {
         responseDetail: responseDetail !== "balanced" ? responseDetail : undefined,
         customInstructions: customInstructions?.trim() ? customInstructions.trim() : undefined,
+        reasoningEffort: reasoningEffort !== "low" ? reasoningEffort : undefined,
       };
 
       if (conversationId && targetUserMessage.messageId !== undefined) {
@@ -920,6 +937,7 @@ export function ChatCard({
       readySelectedSourceIds,
       responseDetail,
       customInstructions,
+      reasoningEffort,
       conversationId,
       notebookId,
       mode,
@@ -977,6 +995,7 @@ export function ChatCard({
       const preferences = {
         responseDetail: responseDetail !== "balanced" ? responseDetail : undefined,
         customInstructions: customInstructions?.trim() ? customInstructions.trim() : undefined,
+        reasoningEffort: reasoningEffort !== "low" ? reasoningEffort : undefined,
       };
 
       const targetBackendMessageId = targetAiMessage.messageId ?? userMessage.messageId;
@@ -1008,6 +1027,7 @@ export function ChatCard({
       readySelectedSourceIds,
       responseDetail,
       customInstructions,
+      reasoningEffort,
       conversationId,
       notebookId,
       mode,
@@ -1227,6 +1247,14 @@ export function ChatCard({
         />
       )}
       <div className="flex items-end gap-2">
+        <ChatOptionsButton
+          reasoningEffort={reasoningEffort}
+          onReasoningEffortChange={setReasoningEffort}
+          responseDetail={responseDetail}
+          onResponseDetailChange={setResponseDetail}
+          disabled={isBusy}
+          onCloseFocus={focusInputAfterRender}
+        />
         <div className="flex min-h-11 min-w-0 flex-1 items-end gap-2 rounded-xs border border-gray-300 bg-white py-1.5 pr-1.5 pl-3.5 shadow-xs transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 hover:border-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:focus-within:border-blue-400 dark:focus-within:ring-blue-400/20 dark:hover:border-gray-600">
           <TextField
             id="chat-input"

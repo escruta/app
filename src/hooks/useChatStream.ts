@@ -14,6 +14,7 @@ export interface ChatStreamData {
   mode: ChatMode;
   responseDetail?: string;
   customInstructions?: string;
+  reasoningEffort?: "low" | "medium" | "high";
 }
 
 export interface ChatStreamDonePayload {

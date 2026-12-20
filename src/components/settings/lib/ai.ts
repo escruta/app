@@ -1,9 +1,11 @@
 import type { ChatMode } from "@/interfaces";
 
 export type ResponseDetail = "concise" | "balanced" | "detailed";
+export type ReasoningEffort = "low" | "medium" | "high";
 
 export const AI_DEFAULT_CHAT_MODE_KEY = "aiDefaultChatMode";
 export const AI_RESPONSE_DETAIL_KEY = "aiResponseDetail";
+export const AI_REASONING_EFFORT_KEY = "aiReasoningEffort";
 export const AI_CUSTOM_INSTRUCTIONS_KEY = "aiCustomInstructions";
 export const AI_SHOW_EXAMPLE_QUESTIONS_KEY = "aiShowExampleQuestions";
 export const AI_SHOW_CITED_SOURCES_KEY = "aiShowCitedSources";
@@ -37,9 +39,32 @@ export const RESPONSE_DETAIL_OPTIONS: { value: ResponseDetail; label: string }[]
   { value: "detailed", label: "Detailed" },
 ];
 
+export const REASONING_EFFORT_OPTIONS: {
+  value: ReasoningEffort;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "low",
+    label: "Low",
+    description: "Fast responses with concise reasoning and fewer searches.",
+  },
+  {
+    value: "medium",
+    label: "Medium",
+    description: "Balanced depth and speed for multi-source questions.",
+  },
+  {
+    value: "high",
+    label: "High",
+    description: "Deeper reasoning and more search steps for complex questions.",
+  },
+];
+
 export const DEFAULT_AI_SETTINGS = {
   defaultChatMode: "NORMAL" as ChatMode,
   responseDetail: "balanced" as ResponseDetail,
+  reasoningEffort: "low" as ReasoningEffort,
   customInstructions: "",
   showExampleQuestions: true,
   showCitedSources: true,
