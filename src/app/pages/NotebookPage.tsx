@@ -1,5 +1,5 @@
 import { memo, useEffect, useState, useRef, useCallback, useMemo } from "react";
-import { useLoaderData } from "react-router";
+import { useLoaderData, useSearchParams } from "react-router";
 
 import {
   DitherHalftoneBackground,
@@ -58,6 +58,7 @@ import type {
   ConversationStatus,
 } from "@/interfaces";
 import { isMacDesktop, onCloseTabRequest, onPreviousTabRequest } from "@/lib/desktop";
+import { isJobType } from "@/lib/notifications";
 import { readStoredValue, writeStoredValue } from "@/lib/storage";
 import { getSourceIcon } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -566,6 +567,7 @@ export default function NotebookPage() {
 }
 
 function NotebookPageContent({ notebookId }: { notebookId: string }) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const validNotebookId = notebookId !== "null" && notebookId !== "undefined" ? notebookId : null;
   const {
     data: notebook,
@@ -1452,6 +1454,64 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
 
   useRealtimeEvent("tool.updated", handleToolRealtimeUpdated);
   useRealtimeEvent("tool.deleted", handleToolRealtimeDeleted);
+
+  const requestedOpen = searchParams.get("open");
+  const requestedItem = searchParams.get("item");
+  const requestedTitle = searchParams.get("title");
+  const requestedType = searchParams.get("type");
+
+  useEffect(() => {
+    if (!requestedOpen || !requestedItem) return;
+    const label = requestedTitle?.trim() || undefined;
+
+    if (requestedOpen === "source") {
+      const existing = sourcesRef.current?.find((source) => source.id === requestedItem);
+      const source: Source = existing ?? {
+        id: requestedItem,
+        notebookId,
+        title: label || "Source",
+        link: "",
+        type: "Text",
+        status: "READY",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      openTabRef.current({
+        kind: "source",
+        refId: requestedItem,
+        title: existing?.title || label || source.title || "Source",
+        source,
+      });
+    } else if (requestedOpen === "conversation") {
+      openTabRef.current({
+        kind: "chat",
+        refId: requestedItem,
+        title: label || "Conversation",
+      });
+    } else if (requestedOpen === "tool") {
+      const toolType = isJobType(requestedType) ? requestedType : "STUDY_GUIDE";
+      openTabRef.current({
+        kind: "tool",
+        refId: requestedItem,
+        title: label || TOOL_META[toolType].title,
+        toolType,
+      });
+    } else {
+      return;
+    }
+
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("open");
+        next.delete("item");
+        next.delete("title");
+        next.delete("type");
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  }, [notebookId, requestedOpen, requestedItem, requestedTitle, requestedType, setSearchParams]);
 
   useEffect(() => {
     if (notebook?.title) {

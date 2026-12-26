@@ -1,4 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
 import { isMacPlatform } from "@/lib/shortcuts";
 
@@ -32,4 +33,11 @@ export function onCloseTabRequest(callback: () => void): () => void {
 
 export function onPreviousTabRequest(callback: () => void): () => void {
   return onDesktopEvent("previous-tab", callback);
+}
+
+export async function focusMainWindow(): Promise<void> {
+  const appWindow = getCurrentWindow();
+  await appWindow.show().catch(() => {});
+  await appWindow.unminimize().catch(() => {});
+  await appWindow.setFocus().catch(() => {});
 }

@@ -8,6 +8,7 @@ export type * from "./Note";
 export type * from "./NoteGroup";
 export type * from "./Notebook";
 export type * from "./NotebookContent";
+export type * from "./Notification";
 export type * from "./QuestionnaireResponse";
 export type * from "./Session";
 export type * from "./Source";

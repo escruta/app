@@ -1,5 +1,6 @@
 export * from "./AddIcon";
 export * from "./BoldIcon";
+export * from "./BellIcon";
 export * from "./BookOpenIcon";
 export * from "./CardIcon";
 export * from "./ChatIcon";

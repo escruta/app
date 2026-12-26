@@ -4,3 +4,4 @@ export * from "./ThemeProvider";
 export * from "./DensityProvider";
 export * from "./RealtimeProvider";
 export * from "./SettingsProvider";
+export * from "./NotificationProvider";

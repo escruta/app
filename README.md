@@ -30,11 +30,11 @@ Built with React, TypeScript, Tailwind CSS, Vite, and Tauri.
 
 The app keeps its own data in JSON files, in the directory each platform reserves for that kind of data:
 
-| File            | Content                                                   | Linux                    | macOS                                   | Windows                  |
-| --------------- | --------------------------------------------------------- | ------------------------ | --------------------------------------- | ------------------------ |
-| `settings.json` | Preferences: theme, density, accessibility, AI, workspace | `~/.config/escruta`      | `~/Library/Application Support/escruta` | `%APPDATA%\escruta`      |
-| `session.json`  | Session token and cached user                             | `~/.local/share/escruta` | `~/Library/Application Support/escruta` | `%APPDATA%\escruta`      |
-| `state.json`    | Interface state: open tabs, panel sizes, layout           | `~/.local/state/escruta` | `~/Library/Application Support/escruta` | `%LOCALAPPDATA%\escruta` |
+| File            | Content                                                                  | Linux                    | macOS                                   | Windows                  |
+| --------------- | ------------------------------------------------------------------------ | ------------------------ | --------------------------------------- | ------------------------ |
+| `settings.json` | Preferences: theme, density, accessibility, AI, workspace, notifications | `~/.config/escruta`      | `~/Library/Application Support/escruta` | `%APPDATA%\escruta`      |
+| `session.json`  | Session token and cached user                                            | `~/.local/share/escruta` | `~/Library/Application Support/escruta` | `%APPDATA%\escruta`      |
+| `state.json`    | Interface state: open tabs, panel sizes, layout                          | `~/.local/state/escruta` | `~/Library/Application Support/escruta` | `%LOCALAPPDATA%\escruta` |
 
 On Linux the directories follow the XDG Base Directory variables (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`) when they are set. Files and directories are created so that only the current user can read them.
 

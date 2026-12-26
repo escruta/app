@@ -12,3 +12,4 @@ export * from "./useDensity";
 export * from "./useRealtimeEvent";
 export * from "./useSettings";
 export * from "./useShortcuts";
+export * from "./useNotifications";

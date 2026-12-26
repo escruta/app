@@ -1,18 +1,26 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useSearchParams } from "react-router";
 
-import { DevicesIcon, KeyboardIcon, PaletteIcon, StarsIcon, UserIcon } from "@/components/icons";
+import {
+  BellIcon,
+  DevicesIcon,
+  KeyboardIcon,
+  PaletteIcon,
+  StarsIcon,
+  UserIcon,
+} from "@/components/icons";
+import { isSettingsSectionId, type SettingsSectionId } from "@/contexts/SettingsContext";
 import { cn } from "@/lib/utils";
 
 import { AccountSection } from "./account/AccountSection";
 import { AISection } from "./ai/AISection";
+import { NotificationsSection } from "./notifications/NotificationsSection";
 import { PreferencesSection } from "./preferences/PreferencesSection";
 import { SessionsSection } from "./sessions/SessionsSection";
 import { ShortcutsSection } from "./shortcuts/ShortcutsSection";
 
-type SectionId = "preferences" | "ai" | "shortcuts" | "account" | "sessions";
-
 interface SectionItem {
-  id: SectionId;
+  id: SettingsSectionId;
   label: string;
   icon: React.ReactNode;
 }
@@ -23,6 +31,7 @@ const SECTION_GROUPS: { id: string; label: string; items: SectionItem[] }[] = [
     label: "General",
     items: [
       { id: "preferences", label: "Preferences", icon: <PaletteIcon className="size-4" /> },
+      { id: "notifications", label: "Notifications", icon: <BellIcon className="size-4" /> },
       { id: "ai", label: "AI", icon: <StarsIcon className="size-4" /> },
       { id: "shortcuts", label: "Shortcuts", icon: <KeyboardIcon className="size-4" /> },
     ],
@@ -38,12 +47,19 @@ const SECTION_GROUPS: { id: string; label: string; items: SectionItem[] }[] = [
 ];
 
 export function SettingsContent() {
-  const [activeSection, setActiveSection] = useState<SectionId>("preferences");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sectionParam = searchParams.get("section");
+  const activeSection: SettingsSectionId = isSettingsSectionId(sectionParam)
+    ? sectionParam
+    : "preferences";
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  const handleSelectSection = (sectionId: SectionId) => {
-    setActiveSection(sectionId);
+  useEffect(() => {
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: "instant" });
+  }, [activeSection]);
+
+  const handleSelectSection = (sectionId: SettingsSectionId) => {
+    setSearchParams(sectionId === "preferences" ? {} : { section: sectionId }, { replace: true });
   };
 
   return (
@@ -93,6 +109,7 @@ export function SettingsContent() {
 
         <div className="min-w-0 flex-1 p-4 md:border-l md:border-gray-200 md:p-6 dark:border-gray-800">
           {activeSection === "preferences" && <PreferencesSection />}
+          {activeSection === "notifications" && <NotificationsSection />}
           {activeSection === "ai" && <AISection />}
           {activeSection === "shortcuts" && <ShortcutsSection />}
           {activeSection === "account" && <AccountSection />}
