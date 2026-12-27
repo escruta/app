@@ -131,34 +131,23 @@ export function ChatOptionsButton({
         hideOnClick
         className="flex shrink-0"
       >
-        <div className="relative">
-          <IconButton
-            ref={triggerRef}
-            icon={<SlidersIcon className="size-4.5" />}
-            onClick={toggle}
-            disabled={disabled}
-            ariaLabel="AI options"
-            aria-haspopup="dialog"
-            aria-expanded={isOpen}
-            aria-controls={isOpen ? panelId : undefined}
-            size="md"
-            variant="secondary"
-            className={cn(
-              "size-11",
-              isOpen &&
-                "border-blue-500 ring-2 ring-blue-500/20 dark:border-blue-400 dark:ring-blue-400/20",
-              hasCustomOptions &&
-                !isOpen &&
-                "border-blue-200 bg-blue-50 text-blue-600 hover:border-blue-300 hover:bg-blue-100/70 dark:border-blue-500/35 dark:bg-blue-950/50 dark:text-blue-400 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/80",
-            )}
-          />
-          {hasCustomOptions && (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-blue-500 dark:bg-blue-400"
-            />
+        <IconButton
+          ref={triggerRef}
+          icon={<SlidersIcon className="size-4.5" />}
+          onClick={toggle}
+          disabled={disabled}
+          ariaLabel="AI options"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? panelId : undefined}
+          size="md"
+          variant="secondary"
+          className={cn(
+            "size-11",
+            isOpen &&
+              "border-blue-500 ring-2 ring-blue-500/20 hover:border-blue-500 hover:bg-white hover:text-gray-700 active:bg-white dark:border-blue-400 dark:ring-blue-400/20 dark:hover:border-blue-400 dark:hover:bg-gray-900 dark:hover:text-gray-200 dark:active:bg-gray-900",
           )}
-        </div>
+        />
       </Tooltip>
 
       {createPortal(
