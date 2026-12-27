@@ -37,6 +37,7 @@ import {
   AI_SHOW_EXAMPLE_QUESTIONS_KEY,
   AI_SHOW_THINKING_KEY,
   AI_AUTO_EXPAND_THINKING_KEY,
+  AI_WEB_SEARCH_ENABLED_KEY,
   DEFAULT_AI_SETTINGS,
   type ReasoningEffort,
   type ResponseDetail,
@@ -164,6 +165,10 @@ export function ChatCard({
   const { value: autoExpandThinking } = useStoredValue<boolean>(
     AI_AUTO_EXPAND_THINKING_KEY,
     DEFAULT_AI_SETTINGS.autoExpandThinking,
+  );
+  const { value: webSearchEnabled, setValue: setWebSearchEnabled } = useStoredValue<boolean>(
+    AI_WEB_SEARCH_ENABLED_KEY,
+    DEFAULT_AI_SETTINGS.webSearchEnabled,
   );
 
   const sourcesCount = sources.length;
@@ -755,6 +760,7 @@ export function ChatCard({
         responseDetail: responseDetail !== "balanced" ? responseDetail : undefined,
         customInstructions: customInstructions?.trim() ? customInstructions.trim() : undefined,
         reasoningEffort: reasoningEffort !== "low" ? reasoningEffort : undefined,
+        webSearchEnabled: webSearchEnabled !== false,
       });
     },
     [
@@ -765,6 +771,7 @@ export function ChatCard({
       responseDetail,
       customInstructions,
       reasoningEffort,
+      webSearchEnabled,
     ],
   );
 
@@ -906,6 +913,7 @@ export function ChatCard({
         responseDetail: responseDetail !== "balanced" ? responseDetail : undefined,
         customInstructions: customInstructions?.trim() ? customInstructions.trim() : undefined,
         reasoningEffort: reasoningEffort !== "low" ? reasoningEffort : undefined,
+        webSearchEnabled: webSearchEnabled !== false,
       };
 
       if (conversationId && targetUserMessage.messageId !== undefined) {
@@ -938,6 +946,7 @@ export function ChatCard({
       responseDetail,
       customInstructions,
       reasoningEffort,
+      webSearchEnabled,
       conversationId,
       notebookId,
       mode,
@@ -996,6 +1005,7 @@ export function ChatCard({
         responseDetail: responseDetail !== "balanced" ? responseDetail : undefined,
         customInstructions: customInstructions?.trim() ? customInstructions.trim() : undefined,
         reasoningEffort: reasoningEffort !== "low" ? reasoningEffort : undefined,
+        webSearchEnabled: webSearchEnabled !== false,
       };
 
       const targetBackendMessageId = targetAiMessage.messageId ?? userMessage.messageId;
@@ -1028,6 +1038,7 @@ export function ChatCard({
       responseDetail,
       customInstructions,
       reasoningEffort,
+      webSearchEnabled,
       conversationId,
       notebookId,
       mode,
@@ -1252,6 +1263,8 @@ export function ChatCard({
           onReasoningEffortChange={setReasoningEffort}
           responseDetail={responseDetail}
           onResponseDetailChange={setResponseDetail}
+          webSearchEnabled={webSearchEnabled}
+          onWebSearchEnabledChange={setWebSearchEnabled}
           disabled={isBusy}
           onCloseFocus={focusInputAfterRender}
         />

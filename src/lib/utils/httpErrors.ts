@@ -20,3 +20,26 @@ export function getHttpErrorMessage(status: number): string {
       return "It seems something went wrong. Please try again later.";
   }
 }
+
+export function getSourceCreationErrorMessage(status: number, rawMessage?: string): string {
+  const message = (rawMessage ?? "").toLowerCase();
+
+  if (status === 400) {
+    if (message.includes("youtube")) {
+      return "YouTube links aren't supported.";
+    }
+    if (message.includes("url") || message.includes("link")) {
+      return "The link isn't a valid web address.";
+    }
+    return "This source couldn't be added. Check the details and try again.";
+  }
+  if (status === 401) return "Your session expired. Please sign in again.";
+  if (status === 403) return "You don't have permission to add sources to this notebook.";
+  if (status === 404) return "This notebook couldn't be found.";
+  if (status === 413) return "The file is too large. Please choose a smaller file.";
+  if (status === 429) return "Too many requests. Please wait a moment and try again.";
+  if (status >= 500) {
+    return "The service is temporarily unavailable. Please try again in a few minutes.";
+  }
+  return "This source couldn't be added. Please try again.";
+}

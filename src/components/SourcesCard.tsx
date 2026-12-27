@@ -9,6 +9,7 @@ import {
   LinkIcon,
   NoteIcon,
   CompressIcon,
+  SearchIcon,
 } from "@/components/icons";
 import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
 import {
@@ -34,10 +35,11 @@ import {
 import { useStoredValue, useFetch } from "@/hooks";
 import type { Source, SourceGroup } from "@/interfaces";
 import type { SourceType } from "@/interfaces";
-import { cn } from "@/lib/utils";
+import { cn, getSourceCreationErrorMessage } from "@/lib/utils";
 
 import { SourceChip } from "./SourceChip";
 import { SourceGroupSection } from "./SourceGroupSection";
+import { WebSearchSourcesModal } from "./WebSearchSourcesModal";
 
 interface SourcesCardProps {
   notebookId: string;
@@ -65,6 +67,7 @@ export function SourcesCard({
   onToggleCollapse,
 }: SourcesCardProps) {
   const [isAddSourceModalOpen, setIsAddSourceModalOpen] = useState<boolean>(false);
+  const [isWebSearchModalOpen, setIsWebSearchModalOpen] = useState<boolean>(false);
   const [isNewGroupModalOpen, setIsNewGroupModalOpen] = useState<boolean>(false);
   const [newGroupTitle, setNewGroupTitle] = useState<string>("");
 
@@ -159,7 +162,7 @@ export function SourcesCard({
                 groupId: newSourceGroupId,
               }
             : {
-                link: newSourceLink,
+                link: newSourceLink.trim(),
                 groupId: newSourceGroupId,
               },
       headers: sourceType === "File" ? {} : { "Content-Type": "application/json" },
@@ -175,7 +178,7 @@ export function SourcesCard({
       },
       onError: (error) => {
         console.error("Error adding source:", error.message);
-        setNewSourceLinkError("We couldn't add this source: " + error.message);
+        setNewSourceLinkError(getSourceCreationErrorMessage(error.status, error.message));
       },
     },
     false,
@@ -260,8 +263,8 @@ export function SourcesCard({
         return;
       }
 
-      if (sourceType === "Website" && !/^https?:\/\/.+/i.test(newSourceLink)) {
-        setNewSourceLinkError("Please enter a valid URL starting with https://");
+      if (sourceType === "Website" && !/^https?:\/\/.+/i.test(newSourceLink.trim())) {
+        setNewSourceLinkError("Please enter a valid URL starting with http:// or https://");
         return;
       }
 
@@ -293,6 +296,10 @@ export function SourcesCard({
   }
 
   const readySources = useMemo(() => sources.filter((s) => s.status === "READY"), [sources]);
+  const existingLinks = useMemo(
+    () => sources.flatMap((source) => (source.link ? [source.link] : [])),
+    [sources],
+  );
   const isAllSelected =
     readySources.length > 0 && readySources.every((s) => selectedSourceIds.includes(s.id));
 
@@ -415,6 +422,11 @@ export function SourcesCard({
                   onClick={() => handleOpenModal("Website")}
                 />
                 <MenuItem
+                  icon={<SearchIcon />}
+                  label="Search the web"
+                  onClick={() => setIsWebSearchModalOpen(true)}
+                />
+                <MenuItem
                   icon={<NoteIcon />}
                   label="Direct text"
                   onClick={() => handleOpenModal("Text")}
@@ -512,8 +524,8 @@ export function SourcesCard({
                 No sources yet
               </h3>
               <p className="max-w-xs text-sm leading-relaxed text-gray-500 dark:text-gray-400">
-                Add your first source to start gathering information. You can upload PDFs, add web
-                links or paste text.
+                Add your first source to start gathering information. Upload PDFs, add web links,
+                paste text, or search the web.
               </p>
             </div>
           );
@@ -637,6 +649,17 @@ export function SourcesCard({
             <div className="mt-4 text-sm font-medium text-red-500">{newSourceLinkError}</div>
           )}
         </Modal>
+      )}
+
+      {isWebSearchModalOpen && (
+        <WebSearchSourcesModal
+          isOpen={isWebSearchModalOpen}
+          notebookId={notebookId}
+          groups={groups ?? []}
+          existingLinks={existingLinks}
+          onClose={() => setIsWebSearchModalOpen(false)}
+          onSourcesAdded={() => onSourcesChange?.()}
+        />
       )}
 
       {isNewGroupModalOpen && (

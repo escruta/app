@@ -15,6 +15,7 @@ export interface ChatStreamData {
   responseDetail?: string;
   customInstructions?: string;
   reasoningEffort?: "low" | "medium" | "high";
+  webSearchEnabled?: boolean;
 }
 
 export interface ChatStreamDonePayload {

@@ -13,6 +13,7 @@ export const AI_SHOW_THINKING_KEY = "aiShowThinking";
 export const AI_AUTO_EXPAND_THINKING_KEY = "aiAutoExpandThinking";
 export const AI_AUTO_OVERVIEW_KEY = "aiAutoOverview";
 export const AI_AUTO_ADVANCE_FLASHCARDS_KEY = "aiAutoAdvanceFlashcards";
+export const AI_WEB_SEARCH_ENABLED_KEY = "aiWebSearchEnabled";
 
 export const AI_MAX_CUSTOM_INSTRUCTIONS_LENGTH = 500;
 
@@ -72,4 +73,5 @@ export const DEFAULT_AI_SETTINGS = {
   autoExpandThinking: true,
   autoGenerateOverview: true,
   autoAdvanceFlashcards: true,
+  webSearchEnabled: true,
 };

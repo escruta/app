@@ -16,3 +16,4 @@ export type * from "./SourceGroup";
 export type * from "./StudyGuideResponse";
 export type * from "./Token";
 export type * from "./User";
+export type * from "./WebSearch";

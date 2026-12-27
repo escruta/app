@@ -9,7 +9,7 @@ import {
   type ReasoningEffort,
   type ResponseDetail,
 } from "@/components/settings/lib/ai";
-import { IconButton, Tooltip } from "@/components/ui";
+import { IconButton, Switch, Tooltip } from "@/components/ui";
 import { useAccessibility, useShortcut } from "@/hooks";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,8 @@ interface ChatOptionsButtonProps {
   onReasoningEffortChange: (effort: ReasoningEffort) => void;
   responseDetail: ResponseDetail;
   onResponseDetailChange: (detail: ResponseDetail) => void;
+  webSearchEnabled: boolean;
+  onWebSearchEnabledChange: (enabled: boolean) => void;
   disabled?: boolean;
   onCloseFocus?: () => void;
 }
@@ -28,6 +30,8 @@ export function ChatOptionsButton({
   onReasoningEffortChange,
   responseDetail,
   onResponseDetailChange,
+  webSearchEnabled,
+  onWebSearchEnabledChange,
   disabled = false,
   onCloseFocus,
 }: ChatOptionsButtonProps) {
@@ -41,7 +45,8 @@ export function ChatOptionsButton({
     left: 0,
   });
 
-  const hasCustomOptions = reasoningEffort !== "low" || responseDetail !== "balanced";
+  const hasCustomOptions =
+    reasoningEffort !== "low" || responseDetail !== "balanced" || !webSearchEnabled;
   const activeEffort = REASONING_EFFORT_OPTIONS.find((o) => o.value === reasoningEffort);
 
   const close = useCallback(
@@ -117,7 +122,9 @@ export function ChatOptionsButton({
           isOpen
             ? ""
             : hasCustomOptions
-              ? `AI options (Effort: ${activeEffort?.label ?? reasoningEffort})`
+              ? webSearchEnabled
+                ? `AI options (Effort: ${activeEffort?.label ?? reasoningEffort})`
+                : "AI options (Web search off)"
               : "AI options"
         }
         position="top"
@@ -223,7 +230,7 @@ export function ChatOptionsButton({
                   )}
                 </div>
 
-                <div className="h-px bg-gray-200 dark:bg-gray-800" />
+                <div className="-mx-3 h-px bg-gray-200 dark:bg-gray-800" />
 
                 <div>
                   <p className="mb-1.5 text-xs font-semibold text-gray-900 dark:text-gray-100">
@@ -256,6 +263,25 @@ export function ChatOptionsButton({
                       );
                     })}
                   </div>
+                </div>
+
+                <div className="-mx-3 h-px bg-gray-200 dark:bg-gray-800" />
+
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">
+                      Web search
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+                      Let the assistant search the public web when your sources aren&apos;t enough.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={webSearchEnabled}
+                    onChange={onWebSearchEnabledChange}
+                    ariaLabel="Enable web search"
+                    className="mt-0.5"
+                  />
                 </div>
               </div>
             </motion.div>

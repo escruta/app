@@ -18,6 +18,7 @@ import {
   AI_SHOW_EXAMPLE_QUESTIONS_KEY,
   AI_SHOW_THINKING_KEY,
   AI_AUTO_EXPAND_THINKING_KEY,
+  AI_WEB_SEARCH_ENABLED_KEY,
   CHAT_MODE_OPTIONS,
   DEFAULT_AI_SETTINGS,
   REASONING_EFFORT_OPTIONS,
@@ -81,6 +82,10 @@ export function AISection() {
       AI_AUTO_ADVANCE_FLASHCARDS_KEY,
       DEFAULT_AI_SETTINGS.autoAdvanceFlashcards,
     );
+  const { value: webSearchEnabled, setValue: setWebSearchEnabled } = useStoredValue<boolean>(
+    AI_WEB_SEARCH_ENABLED_KEY,
+    DEFAULT_AI_SETTINGS.webSearchEnabled,
+  );
 
   const normalizedInstructions = customInstructions ?? "";
 
@@ -285,6 +290,22 @@ export function AISection() {
             checked={autoExpandThinking}
             onChange={setAutoExpandThinking}
             disabled={!showThinking}
+          />
+        </div>
+      </SettingsGroup>
+
+      <SettingsDivider />
+
+      <SettingsGroup
+        title="Web Research"
+        description="Control whether the assistant can go beyond your notebook sources by searching the public web."
+      >
+        <div className="divide-y divide-gray-200 overflow-hidden rounded-xs border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900/50">
+          <SettingsSwitchRow
+            title="Web search"
+            description="Allow the assistant to search the web and read external pages during conversations. Notebook sources remain the primary grounding."
+            checked={webSearchEnabled}
+            onChange={setWebSearchEnabled}
           />
         </div>
       </SettingsGroup>

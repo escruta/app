@@ -17,4 +17,5 @@ export * from "./SourcesCard.tsx";
 export * from "./SourceViewer.tsx";
 export * from "./ToolResultViewer.tsx";
 export * from "./ToolsCard.tsx";
+export * from "./WebSearchSourcesModal.tsx";
 export * from "./tools";
