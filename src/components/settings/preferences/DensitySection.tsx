@@ -1,3 +1,4 @@
+import { RadioGroup } from "@/components/ui";
 import { useDensity } from "@/hooks";
 import { cn } from "@/lib/utils";
 
@@ -79,16 +80,16 @@ export function DensitySettings() {
       title="Density"
       description="Adjust the spacing of lists, cards, and controls across the application."
     >
-      <div role="radiogroup" aria-label="Density" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <RadioGroup
+        value={density}
+        onChange={setDensity}
+        ariaLabel="Density"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+      >
         {options.map((option) => {
           const isSelected = density === option.value;
           return (
-            <PreferenceOptionButton
-              key={option.value}
-              selected={isSelected}
-              onSelect={() => setDensity(option.value)}
-              className="gap-3"
-            >
+            <PreferenceOptionButton key={option.value} value={option.value} className="gap-3">
               <div
                 className={cn(
                   "h-20 w-full overflow-hidden rounded-xs border transition-colors duration-200",
@@ -121,7 +122,7 @@ export function DensitySettings() {
             </PreferenceOptionButton>
           );
         })}
-      </div>
+      </RadioGroup>
     </SettingsGroup>
   );
 }

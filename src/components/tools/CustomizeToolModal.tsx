@@ -10,11 +10,13 @@ import {
   Button,
   Checkbox,
   Modal,
+  RadioGroup,
   Select,
   Slider,
   Spinner,
   TextField,
   type SelectOption,
+  useRadioGroup,
 } from "@/components/ui";
 import type {
   GenerationOptions,
@@ -74,18 +76,19 @@ function SectionHeading({ label, hint }: { label: string; hint?: string }) {
 }
 
 function RadioOptionCard({
-  selected,
-  onSelect,
+  value,
   label,
   description,
 }: {
-  selected: boolean;
-  onSelect: () => void;
+  value: string;
   label: string;
   description: string;
 }) {
+  const { value: selectedValue } = useRadioGroup();
+  const selected = selectedValue === value;
+
   return (
-    <PreferenceOptionButton selected={selected} onSelect={onSelect} className="p-3">
+    <PreferenceOptionButton value={value} className="p-3">
       <div className="flex w-full items-start justify-between gap-2.5">
         <div className="min-w-0">
           <p
@@ -324,30 +327,28 @@ export function CustomizeToolModal({
 
               <div>
                 <SectionHeading label="Difficulty" />
-                <div
-                  role="radiogroup"
-                  aria-label="Flashcard difficulty"
+                <RadioGroup
+                  value={difficulty}
+                  onChange={setDifficulty}
+                  ariaLabel="Flashcard difficulty"
                   className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
                 >
                   <RadioOptionCard
-                    selected={difficulty === "EASY"}
-                    onSelect={() => setDifficulty("EASY")}
+                    value="EASY"
                     label="Easy"
                     description="Core terms and direct recall"
                   />
                   <RadioOptionCard
-                    selected={difficulty === "MEDIUM"}
-                    onSelect={() => setDifficulty("MEDIUM")}
+                    value="MEDIUM"
                     label="Medium"
                     description="Key concepts and links"
                   />
                   <RadioOptionCard
-                    selected={difficulty === "HARD"}
-                    onSelect={() => setDifficulty("HARD")}
+                    value="HARD"
                     label="Hard"
                     description="Nuances and application"
                   />
-                </div>
+                </RadioGroup>
               </div>
             </>
           )}
@@ -374,30 +375,24 @@ export function CustomizeToolModal({
 
               <div>
                 <SectionHeading label="Difficulty" />
-                <div
-                  role="radiogroup"
-                  aria-label="Questionnaire difficulty"
+                <RadioGroup
+                  value={difficulty}
+                  onChange={setDifficulty}
+                  ariaLabel="Questionnaire difficulty"
                   className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
                 >
+                  <RadioOptionCard value="EASY" label="Easy" description="Direct comprehension" />
                   <RadioOptionCard
-                    selected={difficulty === "EASY"}
-                    onSelect={() => setDifficulty("EASY")}
-                    label="Easy"
-                    description="Direct comprehension"
-                  />
-                  <RadioOptionCard
-                    selected={difficulty === "MEDIUM"}
-                    onSelect={() => setDifficulty("MEDIUM")}
+                    value="MEDIUM"
                     label="Medium"
                     description="Conceptual reasoning"
                   />
                   <RadioOptionCard
-                    selected={difficulty === "HARD"}
-                    onSelect={() => setDifficulty("HARD")}
+                    value="HARD"
                     label="Hard"
                     description="Critical thinking and edge cases"
                   />
-                </div>
+                </RadioGroup>
               </div>
 
               <div>
@@ -449,30 +444,28 @@ export function CustomizeToolModal({
             <>
               <div>
                 <SectionHeading label="Depth & length" />
-                <div
-                  role="radiogroup"
-                  aria-label="Study guide depth"
+                <RadioGroup
+                  value={detailLevel}
+                  onChange={setDetailLevel}
+                  ariaLabel="Study guide depth"
                   className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
                 >
                   <RadioOptionCard
-                    selected={detailLevel === "CONCISE"}
-                    onSelect={() => setDetailLevel("CONCISE")}
+                    value="CONCISE"
                     label="Concise"
                     description="Quick executive summary"
                   />
                   <RadioOptionCard
-                    selected={detailLevel === "STANDARD"}
-                    onSelect={() => setDetailLevel("STANDARD")}
+                    value="STANDARD"
                     label="Standard"
                     description="Balanced study breakdown"
                   />
                   <RadioOptionCard
-                    selected={detailLevel === "DETAILED"}
-                    onSelect={() => setDetailLevel("DETAILED")}
+                    value="DETAILED"
                     label="Detailed"
                     description="In-depth concepts and examples"
                   />
-                </div>
+                </RadioGroup>
               </div>
 
               <div>
@@ -542,30 +535,20 @@ export function CustomizeToolModal({
 
               <div>
                 <SectionHeading label="Hierarchy depth" />
-                <div
-                  role="radiogroup"
-                  aria-label="Mind map depth"
+                <RadioGroup
+                  value={String(maxDepth)}
+                  onChange={(value) => setMaxDepth(Number(value))}
+                  ariaLabel="Mind map depth"
                   className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
                 >
+                  <RadioOptionCard value="2" label="2 levels" description="High-level overview" />
+                  <RadioOptionCard value="3" label="3 levels" description="Balanced hierarchy" />
                   <RadioOptionCard
-                    selected={maxDepth === 2}
-                    onSelect={() => setMaxDepth(2)}
-                    label="2 levels"
-                    description="High-level overview"
-                  />
-                  <RadioOptionCard
-                    selected={maxDepth === 3}
-                    onSelect={() => setMaxDepth(3)}
-                    label="3 levels"
-                    description="Balanced hierarchy"
-                  />
-                  <RadioOptionCard
-                    selected={maxDepth === 4}
-                    onSelect={() => setMaxDepth(4)}
+                    value="4"
                     label="4 levels"
                     description="Deep sub-topic breakdown"
                   />
-                </div>
+                </RadioGroup>
               </div>
             </>
           )}

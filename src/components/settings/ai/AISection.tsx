@@ -1,7 +1,7 @@
 import { useId } from "react";
 
 import { ChatIcon, StudyIcon } from "@/components/icons";
-import { Button, Select, TextField } from "@/components/ui";
+import { Button, RadioGroup, Select, TextField } from "@/components/ui";
 import { useStoredValue } from "@/hooks";
 import type { ChatMode } from "@/interfaces";
 import { cn } from "@/lib/utils";
@@ -99,20 +99,16 @@ export function AISection() {
         title="Chat & Assistant"
         description="Set the default tutoring style, response detail, and instructions used in new conversations."
       >
-        <div
-          role="radiogroup"
-          aria-label="Default chat mode"
+        <RadioGroup
+          value={defaultChatMode}
+          onChange={setDefaultChatMode}
+          ariaLabel="Default chat mode"
           className="grid grid-cols-1 gap-3 sm:grid-cols-2"
         >
           {CHAT_MODE_OPTIONS.map((option) => {
             const isSelected = defaultChatMode === option.value;
             return (
-              <PreferenceOptionButton
-                key={option.value}
-                selected={isSelected}
-                onSelect={() => setDefaultChatMode(option.value)}
-                className="gap-3"
-              >
+              <PreferenceOptionButton key={option.value} value={option.value} className="gap-3">
                 <div className="flex w-full items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-2.5">
                     <span
@@ -146,7 +142,7 @@ export function AISection() {
               </PreferenceOptionButton>
             );
           })}
-        </div>
+        </RadioGroup>
 
         <div className="divide-y divide-gray-200 overflow-hidden rounded-xs border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900/50">
           <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">

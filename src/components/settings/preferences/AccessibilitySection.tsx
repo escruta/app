@@ -1,3 +1,4 @@
+import { RadioGroup } from "@/components/ui";
 import { useAccessibility } from "@/hooks";
 import { cn } from "@/lib/utils";
 
@@ -100,16 +101,16 @@ export function AccessibilitySettings() {
       title="Accessibility & Motion"
       description="Adjust animations, visual clarity, and keyboard focus indicators."
     >
-      <div role="radiogroup" aria-label="Motion" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <RadioGroup
+        value={motionPreference}
+        onChange={setMotion}
+        ariaLabel="Motion"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+      >
         {motionOptions.map((option) => {
           const isSelected = motionPreference === option.value;
           return (
-            <PreferenceOptionButton
-              key={option.value}
-              selected={isSelected}
-              onSelect={() => setMotion(option.value)}
-              className="gap-3"
-            >
+            <PreferenceOptionButton key={option.value} value={option.value} className="gap-3">
               <div
                 className={cn(
                   "h-20 w-full overflow-hidden rounded-xs border transition-colors duration-200",
@@ -142,7 +143,7 @@ export function AccessibilitySettings() {
             </PreferenceOptionButton>
           );
         })}
-      </div>
+      </RadioGroup>
 
       <div className="divide-y divide-gray-200 overflow-hidden rounded-xs border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900/50">
         <SettingsSwitchRow

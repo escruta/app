@@ -13,6 +13,8 @@ export * from "./IconButton";
 export * from "./Menu";
 export * from "./Modal";
 export * from "./PanelList";
+export * from "./RadioGroup";
+export * from "./SegmentedControl";
 export * from "./Select";
 export * from "./SelectList";
 export * from "./SideNav";

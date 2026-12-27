@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 
+import { RadioOption, useRadioGroup } from "@/components/ui";
 import { useAccessibility } from "@/hooks";
 import { cn } from "@/lib/utils";
 
@@ -40,27 +41,25 @@ export function SelectionIndicator({ selected, className }: SelectionIndicatorPr
   );
 }
 
-interface PreferenceOptionButtonProps {
-  selected: boolean;
-  onSelect: () => void;
+interface PreferenceOptionButtonProps<T extends string> {
+  value: T;
   children: React.ReactNode;
   className?: string;
 }
 
-export function PreferenceOptionButton({
-  selected,
-  onSelect,
+export function PreferenceOptionButton<T extends string>({
+  value,
   children,
   className,
-}: PreferenceOptionButtonProps) {
+}: PreferenceOptionButtonProps<T>) {
+  const { value: selectedValue } = useRadioGroup();
+  const selected = selectedValue === value;
+
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      onClick={onSelect}
+    <RadioOption
+      value={value}
       className={cn(
-        "group relative flex cursor-pointer flex-col rounded-xs border p-3 text-left transition-colors duration-150 select-none",
+        "group relative flex cursor-pointer flex-col rounded-xs border p-3 text-left transition-[background-color,border-color,color,box-shadow] duration-150 select-none",
         "focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/25 focus-visible:outline-none dark:focus-visible:border-blue-400 dark:focus-visible:ring-blue-400/25",
         selected
           ? "border-blue-500 bg-blue-50/50 ring-1 ring-blue-500/25 dark:border-blue-400 dark:bg-blue-950/30 dark:ring-blue-400/25"
@@ -69,6 +68,6 @@ export function PreferenceOptionButton({
       )}
     >
       {children}
-    </button>
+    </RadioOption>
   );
 }

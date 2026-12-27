@@ -9,7 +9,7 @@ import {
   type ReasoningEffort,
   type ResponseDetail,
 } from "@/components/settings/lib/ai";
-import { IconButton, Switch, Tooltip } from "@/components/ui";
+import { IconButton, SegmentedControl, Switch, Tooltip } from "@/components/ui";
 import { useAccessibility, useShortcut } from "@/hooks";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -185,33 +185,12 @@ export function ChatOptionsButton({
                       {activeEffort?.label}
                     </span>
                   </div>
-                  <div
-                    role="radiogroup"
-                    aria-label="Reasoning effort"
-                    className="grid grid-cols-3 gap-1 rounded-xs bg-gray-100 p-0.5 dark:bg-gray-800/80"
-                  >
-                    {REASONING_EFFORT_OPTIONS.map((option) => {
-                      const isSelected = reasoningEffort === option.value;
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          role="radio"
-                          aria-checked={isSelected}
-                          onClick={() => onReasoningEffortChange(option.value)}
-                          className={cn(
-                            "cursor-pointer rounded-xs px-2 py-1.5 text-xs font-medium transition-colors duration-150 select-none",
-                            "focus-visible:ring-2 focus-visible:ring-blue-500/25 focus-visible:outline-none dark:focus-visible:ring-blue-400/25",
-                            isSelected
-                              ? "bg-white text-blue-600 shadow-xs dark:bg-gray-900 dark:text-blue-400"
-                              : "text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100",
-                          )}
-                        >
-                          {option.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <SegmentedControl
+                    ariaLabel="Reasoning effort"
+                    options={REASONING_EFFORT_OPTIONS}
+                    value={reasoningEffort}
+                    onChange={onReasoningEffortChange}
+                  />
                   {activeEffort?.description && (
                     <p className="mt-1.5 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
                       {activeEffort.description}
@@ -225,33 +204,12 @@ export function ChatOptionsButton({
                   <p className="mb-1.5 text-xs font-semibold text-gray-900 dark:text-gray-100">
                     Response detail
                   </p>
-                  <div
-                    role="radiogroup"
-                    aria-label="Response detail"
-                    className="grid grid-cols-3 gap-1 rounded-xs bg-gray-100 p-0.5 dark:bg-gray-800/80"
-                  >
-                    {RESPONSE_DETAIL_OPTIONS.map((option) => {
-                      const isSelected = responseDetail === option.value;
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          role="radio"
-                          aria-checked={isSelected}
-                          onClick={() => onResponseDetailChange(option.value)}
-                          className={cn(
-                            "cursor-pointer rounded-xs px-2 py-1.5 text-xs font-medium transition-colors duration-150 select-none",
-                            "focus-visible:ring-2 focus-visible:ring-blue-500/25 focus-visible:outline-none dark:focus-visible:ring-blue-400/25",
-                            isSelected
-                              ? "bg-white text-blue-600 shadow-xs dark:bg-gray-900 dark:text-blue-400"
-                              : "text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100",
-                          )}
-                        >
-                          {option.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <SegmentedControl
+                    ariaLabel="Response detail"
+                    options={RESPONSE_DETAIL_OPTIONS}
+                    value={responseDetail}
+                    onChange={onResponseDetailChange}
+                  />
                 </div>
 
                 <div className="-mx-3 h-px bg-gray-200 dark:bg-gray-800" />

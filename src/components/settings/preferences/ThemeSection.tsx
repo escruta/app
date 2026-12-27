@@ -1,3 +1,4 @@
+import { RadioGroup } from "@/components/ui";
 import { useTheme } from "@/hooks";
 import { cn } from "@/lib/utils";
 
@@ -122,16 +123,16 @@ export function ThemeSettings() {
 
   return (
     <SettingsGroup title="Theme" description="Choose how Escruta looks on this device.">
-      <div role="radiogroup" aria-label="Theme" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <RadioGroup
+        value={themePreference}
+        onChange={setTheme}
+        ariaLabel="Theme"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+      >
         {options.map((option) => {
           const isSelected = themePreference === option.value;
           return (
-            <PreferenceOptionButton
-              key={option.value}
-              selected={isSelected}
-              onSelect={() => setTheme(option.value)}
-              className="gap-3"
-            >
+            <PreferenceOptionButton key={option.value} value={option.value} className="gap-3">
               <div
                 className={cn(
                   "h-20 w-full overflow-hidden rounded-xs border transition-colors duration-200",
@@ -164,7 +165,7 @@ export function ThemeSettings() {
             </PreferenceOptionButton>
           );
         })}
-      </div>
+      </RadioGroup>
     </SettingsGroup>
   );
 }

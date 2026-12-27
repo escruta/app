@@ -1,4 +1,5 @@
 import { GridIcon, ListIcon } from "@/components/icons";
+import { RadioGroup } from "@/components/ui";
 import { useStoredValue } from "@/hooks";
 import { cn } from "@/lib/utils";
 
@@ -102,16 +103,16 @@ export function DisplaySettings() {
       title="Display"
       description="Choose how notebooks are displayed across the application."
     >
-      <div role="radiogroup" aria-label="Display" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <RadioGroup
+        value={viewMode}
+        onChange={setViewMode}
+        ariaLabel="Display"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+      >
         {DISPLAY_OPTIONS.map((option) => {
           const isSelected = viewMode === option.value;
           return (
-            <PreferenceOptionButton
-              key={option.value}
-              selected={isSelected}
-              onSelect={() => setViewMode(option.value)}
-              className="gap-3"
-            >
+            <PreferenceOptionButton key={option.value} value={option.value} className="gap-3">
               <div
                 className={cn(
                   "h-24 w-full overflow-hidden rounded-xs border transition-colors duration-200",
@@ -160,7 +161,7 @@ export function DisplaySettings() {
             </PreferenceOptionButton>
           );
         })}
-      </div>
+      </RadioGroup>
 
       <div className="divide-y divide-gray-200 overflow-hidden rounded-xs border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900/50">
         <SettingsSwitchRow
