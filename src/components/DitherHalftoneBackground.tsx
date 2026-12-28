@@ -16,17 +16,15 @@ const BAYER_8 = [
 
 const LEVELS = 4;
 const FIELD_SCALE_PX = 420;
-const INV_SQRT2 = Math.SQRT1_2;
-const TWO_PI = Math.PI * 2;
 const IDLE_FRAME_MS = 55;
 const ACTIVE_FRAME_MS = 33;
 
-function buildRadii(cellPx: number): readonly [number, number, number, number] {
+function buildHalfSizes(cellPx: number): readonly [number, number, number, number] {
   return [
-    Math.sqrt(1 / LEVELS) * cellPx * 0.31,
-    Math.sqrt(2 / LEVELS) * cellPx * 0.31,
-    Math.sqrt(3 / LEVELS) * cellPx * 0.31,
-    Math.sqrt(4 / LEVELS) * cellPx * 0.31,
+    Math.sqrt(1 / LEVELS) * cellPx * 0.28,
+    Math.sqrt(2 / LEVELS) * cellPx * 0.28,
+    Math.sqrt(3 / LEVELS) * cellPx * 0.28,
+    Math.sqrt(4 / LEVELS) * cellPx * 0.28,
   ] as const;
 }
 
@@ -218,11 +216,8 @@ function buildHalftoneGrid(
   const clearScaleX = mix(config.clearScaleXNarrow, config.clearScaleXWide, isWide);
 
   const cellPx = config.cellPx;
-  const k = INV_SQRT2 / cellPx;
-  const minCol = Math.floor(-height * k) - 1;
-  const maxCol = Math.ceil(width * k) + 1;
-  const minRow = -1;
-  const maxRow = Math.ceil((width + height) * k) + 1;
+  const cols = Math.ceil(width / cellPx);
+  const rows = Math.ceil(height / cellPx);
 
   const xs: number[] = [];
   const ys: number[] = [];
@@ -236,18 +231,12 @@ function buildHalftoneGrid(
   const topAnchors: number[] = [];
   const edgeFades: number[] = [];
 
-  for (let row = minRow; row <= maxRow; row++) {
-    const cy = row + 0.5;
+  for (let row = 0; row < rows; row++) {
+    const y = (row + 0.5) * cellPx;
     const bayerRow = BAYER_8[row & 7];
 
-    for (let col = minCol; col <= maxCol; col++) {
-      const cx = col + 0.5;
-      const x = (cx + cy) * cellPx * INV_SQRT2;
-      const y = (cy - cx) * cellPx * INV_SQRT2;
-
-      if (x < -cellPx || x > width + cellPx || y < -cellPx || y > height + cellPx) {
-        continue;
-      }
+    for (let col = 0; col < cols; col++) {
+      const x = (col + 0.5) * cellPx;
 
       const uvX = x / width;
       const topUv = Math.max(0, y / height);
@@ -342,7 +331,7 @@ export function DitherHalftoneBackground({
     let startTime = performance.now();
     let lastDrawTime = 0;
 
-    const radii = buildRadii(config.cellPx);
+    const halfSizes = buildHalfSizes(config.cellPx);
     const buckets: [number[], number[], number[], number[]] = [[], [], [], []];
 
     const pointer = {
@@ -498,14 +487,14 @@ export function DitherHalftoneBackground({
         const points = buckets[levelIndex];
         if (!points.length) continue;
 
-        const radius = radii[levelIndex];
+        const halfSize = halfSizes[levelIndex];
+        const size = halfSize * 2;
         ctx.fillStyle = styles[levelIndex];
         ctx.beginPath();
         for (let j = 0; j < points.length; j += 2) {
           const pxPos = points[j];
           const pyPos = points[j + 1];
-          ctx.moveTo(pxPos + radius, pyPos);
-          ctx.arc(pxPos, pyPos, radius, 0, TWO_PI);
+          ctx.rect(pxPos - halfSize, pyPos - halfSize, size, size);
         }
         ctx.fill();
       }
