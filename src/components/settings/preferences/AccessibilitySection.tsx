@@ -2,6 +2,7 @@ import { RadioGroup } from "@/components/ui";
 import { useAccessibility } from "@/hooks";
 import { cn } from "@/lib/utils";
 
+import { SETTINGS_IDS } from "../lib/search";
 import { SettingsGroup, SettingsSwitchRow } from "../shared/SettingsSection";
 import { PreferenceOptionButton, SelectionIndicator } from "./PreferenceCard";
 
@@ -101,49 +102,51 @@ export function AccessibilitySettings() {
       title="Accessibility & Motion"
       description="Adjust animations, visual clarity, and keyboard focus indicators."
     >
-      <RadioGroup
-        value={motionPreference}
-        onChange={setMotion}
-        ariaLabel="Motion"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-      >
-        {motionOptions.map((option) => {
-          const isSelected = motionPreference === option.value;
-          return (
-            <PreferenceOptionButton key={option.value} value={option.value} className="gap-3">
-              <div
-                className={cn(
-                  "h-20 w-full overflow-hidden rounded-xs border transition-colors duration-200",
-                  isSelected
-                    ? "border-blue-200 bg-blue-50/60 dark:border-blue-800/70 dark:bg-blue-950/20"
-                    : "border-gray-200 bg-gray-50/70 dark:border-gray-800 dark:bg-gray-950/60",
-                )}
-              >
-                <MotionPreview variant={option.previewVariant} selected={isSelected} />
-              </div>
-
-              <div className="flex w-full items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p
-                    className={cn(
-                      "text-sm font-semibold transition-colors",
-                      isSelected
-                        ? "text-blue-700 dark:text-blue-300"
-                        : "text-gray-900 dark:text-gray-100",
-                    )}
-                  >
-                    {option.label}
-                  </p>
-                  <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                    {option.description}
-                  </p>
+      <div data-setting-id={SETTINGS_IDS.preferencesMotion} data-setting-highlight="block">
+        <RadioGroup
+          value={motionPreference}
+          onChange={setMotion}
+          ariaLabel="Motion"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+        >
+          {motionOptions.map((option) => {
+            const isSelected = motionPreference === option.value;
+            return (
+              <PreferenceOptionButton key={option.value} value={option.value} className="gap-3">
+                <div
+                  className={cn(
+                    "h-20 w-full overflow-hidden rounded-xs border transition-colors duration-200",
+                    isSelected
+                      ? "border-blue-200 bg-blue-50/60 dark:border-blue-800/70 dark:bg-blue-950/20"
+                      : "border-gray-200 bg-gray-50/70 dark:border-gray-800 dark:bg-gray-950/60",
+                  )}
+                >
+                  <MotionPreview variant={option.previewVariant} selected={isSelected} />
                 </div>
-                <SelectionIndicator selected={isSelected} className="mt-0.5" />
-              </div>
-            </PreferenceOptionButton>
-          );
-        })}
-      </RadioGroup>
+
+                <div className="flex w-full items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p
+                      className={cn(
+                        "text-sm font-semibold transition-colors",
+                        isSelected
+                          ? "text-blue-700 dark:text-blue-300"
+                          : "text-gray-900 dark:text-gray-100",
+                      )}
+                    >
+                      {option.label}
+                    </p>
+                    <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                      {option.description}
+                    </p>
+                  </div>
+                  <SelectionIndicator selected={isSelected} className="mt-0.5" />
+                </div>
+              </PreferenceOptionButton>
+            );
+          })}
+        </RadioGroup>
+      </div>
 
       <div className="divide-y divide-gray-200 overflow-hidden rounded-xs border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900/50">
         <SettingsSwitchRow
@@ -151,6 +154,7 @@ export function AccessibilitySettings() {
           description="Disable backdrop blur on modals, tooltips, and overlays for sharper contrast."
           checked={reduceTransparency}
           onChange={setReduceTransparency}
+          settingId={SETTINGS_IDS.preferencesReduceTransparency}
         />
 
         <SettingsSwitchRow
@@ -158,6 +162,7 @@ export function AccessibilitySettings() {
           description="Display stronger high-contrast outlines when navigating with the keyboard."
           checked={enhancedFocus}
           onChange={setEnhancedFocus}
+          settingId={SETTINGS_IDS.preferencesEnhancedFocus}
         />
       </div>
     </SettingsGroup>

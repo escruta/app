@@ -9,6 +9,7 @@ import {
   type ShortcutDefinition,
 } from "@/lib/shortcuts";
 
+import { getShortcutSettingId, SETTINGS_IDS } from "../lib/search";
 import { SettingsGroup, SettingsSection } from "../shared/SettingsSection";
 
 function KeyCaps({ keys, isMac }: { keys: readonly string[]; isMac: boolean }) {
@@ -65,6 +66,7 @@ export function ShortcutsSection() {
     <SettingsSection
       title="Keyboard shortcuts"
       description="Browse every shortcut available. Combinations adapt automatically to your operating system."
+      settingId={SETTINGS_IDS.shortcuts}
     >
       <TextField
         id="shortcut-search"
@@ -87,6 +89,7 @@ export function ShortcutsSection() {
                 {group.shortcuts.map((shortcut) => (
                   <div
                     key={shortcut.id}
+                    data-setting-id={getShortcutSettingId(shortcut.id)}
                     className="flex items-start justify-between gap-4 px-4 py-3"
                   >
                     <div className="flex min-w-0 flex-col gap-0.5">

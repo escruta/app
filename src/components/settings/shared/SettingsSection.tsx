@@ -8,12 +8,23 @@ interface SettingsSectionProps {
   description?: string;
   children: React.ReactNode;
   className?: string;
+  settingId?: string;
 }
 
-export function SettingsSection({ title, description, children, className }: SettingsSectionProps) {
+export function SettingsSection({
+  title,
+  description,
+  children,
+  className,
+  settingId,
+}: SettingsSectionProps) {
   return (
     <section className={cn("flex flex-col gap-4", className)}>
-      <header className="flex flex-col gap-1">
+      <header
+        data-setting-id={settingId}
+        data-setting-highlight={settingId ? "block" : undefined}
+        className="flex flex-col gap-1"
+      >
         <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">{title}</h2>
         {description && (
           <p className="text-sm leading-relaxed text-gray-500 dark:text-gray-400">{description}</p>
@@ -28,11 +39,16 @@ interface SettingsGroupProps {
   title: string;
   description?: string;
   children: React.ReactNode;
+  settingId?: string;
 }
 
-export function SettingsGroup({ title, description, children }: SettingsGroupProps) {
+export function SettingsGroup({ title, description, children, settingId }: SettingsGroupProps) {
   return (
-    <div className="flex flex-col gap-3">
+    <div
+      data-setting-id={settingId}
+      data-setting-highlight={settingId ? "block" : undefined}
+      className="flex flex-col gap-3"
+    >
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</h3>
         {description && (
@@ -55,6 +71,7 @@ interface SettingsSwitchRowProps {
   onChange: (checked: boolean) => void;
   disabled?: boolean;
   className?: string;
+  settingId?: string;
 }
 
 export function SettingsSwitchRow({
@@ -64,6 +81,7 @@ export function SettingsSwitchRow({
   onChange,
   disabled = false,
   className,
+  settingId,
 }: SettingsSwitchRowProps) {
   const switchId = useId();
   const labelId = useId();
@@ -72,6 +90,7 @@ export function SettingsSwitchRow({
   return (
     <label
       htmlFor={switchId}
+      data-setting-id={settingId}
       className={cn(
         "group flex items-center justify-between gap-4 px-4 py-3.5 transition-colors select-none",
         disabled

@@ -5,6 +5,7 @@ import { Alert, Button, Spinner } from "@/components/ui";
 import { useFetch } from "@/hooks";
 import type { Session } from "@/interfaces";
 
+import { SETTINGS_IDS } from "../lib/search";
 import { SettingsGroup, SettingsSection } from "../shared/SettingsSection";
 
 function detectOperatingSystem(userAgent: string): string | null {
@@ -137,6 +138,7 @@ export function SessionsSection() {
       title="Sessions"
       description="Devices currently signed in to your account. Revoke any session you don't recognize."
       className="gap-6"
+      settingId={SETTINGS_IDS.sessionsActive}
     >
       {actionError && (
         <div onClick={() => setActionError(null)} className="cursor-pointer">
@@ -181,7 +183,7 @@ export function SessionsSection() {
             </div>
           </div>
 
-          <SettingsGroup title="Security">
+          <SettingsGroup title="Security" settingId={SETTINGS_IDS.sessionsSignOutOthers}>
             <p className="text-sm leading-relaxed text-gray-500 dark:text-gray-400">
               If you notice unfamiliar activity, sign out of every other session and change your
               name or sign in again to secure your account.

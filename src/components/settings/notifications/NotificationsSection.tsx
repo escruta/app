@@ -4,6 +4,7 @@ import { BellIcon, CheckIcon, CloseIcon } from "@/components/icons";
 import { Button, Spinner } from "@/components/ui";
 import { useNotifications } from "@/hooks/useNotifications";
 
+import { SETTINGS_IDS } from "../lib/search";
 import { SettingsSection, SettingsSwitchRow } from "../shared/SettingsSection";
 
 type TestButtonState = "idle" | "sending" | "sent" | "error";
@@ -50,6 +51,7 @@ export function NotificationsSection() {
           description="Study guides, flashcards, mind maps, and questionnaires when generation finishes or fails."
           checked={settings.toolsEnabled}
           onChange={(checked) => updateSettings({ toolsEnabled: checked })}
+          settingId={SETTINGS_IDS.notificationsLearningTools}
         />
 
         <SettingsSwitchRow
@@ -57,6 +59,7 @@ export function NotificationsSection() {
           description="When sources finish processing or fail to process or summarize."
           checked={settings.sourcesEnabled}
           onChange={(checked) => updateSettings({ sourcesEnabled: checked })}
+          settingId={SETTINGS_IDS.notificationsSourceProcessing}
         />
 
         <SettingsSwitchRow
@@ -64,6 +67,7 @@ export function NotificationsSection() {
           description="When a reply finishes or fails in a conversation."
           checked={settings.chatEnabled}
           onChange={(checked) => updateSettings({ chatEnabled: checked })}
+          settingId={SETTINGS_IDS.notificationsChatResponses}
         />
 
         <SettingsSwitchRow
@@ -71,9 +75,13 @@ export function NotificationsSection() {
           description="Send notifications only when the Escruta window isn't focused."
           checked={settings.onlyWhenUnfocused}
           onChange={(checked) => updateSettings({ onlyWhenUnfocused: checked })}
+          settingId={SETTINGS_IDS.notificationsBackgroundOnly}
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+        <div
+          data-setting-id={SETTINGS_IDS.notificationsTest}
+          className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5"
+        >
           <div className="min-w-0">
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
               Test notification

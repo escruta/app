@@ -2,6 +2,7 @@ import { RadioGroup } from "@/components/ui";
 import { useDensity } from "@/hooks";
 import { cn } from "@/lib/utils";
 
+import { SETTINGS_IDS } from "../lib/search";
 import { SettingsGroup } from "../shared/SettingsSection";
 import { PreferenceOptionButton, SelectionIndicator } from "./PreferenceCard";
 
@@ -79,6 +80,7 @@ export function DensitySettings() {
     <SettingsGroup
       title="Density"
       description="Adjust the spacing of lists, cards, and controls across the application."
+      settingId={SETTINGS_IDS.preferencesDensity}
     >
       <RadioGroup
         value={density}

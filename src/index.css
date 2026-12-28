@@ -364,6 +364,79 @@ body.dragging * {
   animation: shimmer 1.5s infinite linear;
 }
 
+[data-setting-id] {
+  scroll-margin-top: 7rem;
+}
+
+@media (min-width: 48rem) {
+  [data-setting-id] {
+    scroll-margin-top: 1.5rem;
+  }
+}
+
+@keyframes settings-search-highlight {
+  0%,
+  65% {
+    box-shadow: inset 0 0 0 2px var(--color-blue-500);
+    background-color: color-mix(in oklab, var(--color-blue-100) 75%, transparent);
+  }
+  100% {
+    box-shadow: inset 0 0 0 2px transparent;
+    background-color: transparent;
+  }
+}
+
+@keyframes settings-search-highlight-dark {
+  0%,
+  65% {
+    box-shadow: inset 0 0 0 2px var(--color-blue-400);
+    background-color: color-mix(in oklab, var(--color-blue-950) 75%, transparent);
+  }
+  100% {
+    box-shadow: inset 0 0 0 2px transparent;
+    background-color: transparent;
+  }
+}
+
+@keyframes settings-search-highlight-block {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.settings-search-highlight {
+  @apply rounded-xs;
+  animation: settings-search-highlight 1.8s ease-out;
+}
+
+html.dark .settings-search-highlight {
+  animation-name: settings-search-highlight-dark;
+}
+
+.settings-search-highlight[data-setting-highlight="block"],
+html.dark .settings-search-highlight[data-setting-highlight="block"] {
+  position: relative;
+  animation: none;
+}
+
+.settings-search-highlight[data-setting-highlight="block"]::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: -12px;
+  border: 2px solid var(--color-blue-500);
+  @apply rounded-xs;
+  animation: settings-search-highlight-block 1.8s ease-out forwards;
+}
+
+html.dark .settings-search-highlight[data-setting-highlight="block"]::after {
+  border-color: var(--color-blue-400);
+}
+
 .source-chunk {
   content-visibility: auto;
   contain-intrinsic-size: auto 420px;

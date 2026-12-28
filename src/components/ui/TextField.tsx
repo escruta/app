@@ -9,6 +9,7 @@ import { Tooltip } from "./Tooltip";
 interface TextFieldBaseProps {
   id: string;
   label?: string;
+  ariaLabel?: string;
   value: string;
   className?: string;
   placeholder?: string;
@@ -41,6 +42,7 @@ interface TextFieldMultiLineProps extends TextFieldBaseProps {
 export function TextField({
   id,
   label,
+  ariaLabel,
   type = "text",
   value,
   onChange,
@@ -116,6 +118,7 @@ export function TextField({
       onBlur={onBlur as ((e: React.FocusEvent<HTMLTextAreaElement>) => void) | undefined}
       className={inputClassName}
       placeholder={placeholder}
+      aria-label={ariaLabel}
       required={required}
       disabled={disabled}
       autoFocus={autoFocus}
@@ -138,6 +141,7 @@ export function TextField({
         onBlur={onBlur as ((e: React.FocusEvent<HTMLInputElement>) => void) | undefined}
         className={inputClassName}
         placeholder={placeholder}
+        aria-label={ariaLabel}
         required={required}
         disabled={disabled}
         autoFocus={autoFocus}

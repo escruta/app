@@ -1,4 +1,5 @@
 export * from "./SettingsContent";
+export * from "./SettingsSearchResults";
 export * from "./account/AccountSection";
 export * from "./ai/AISection";
 export * from "./notifications/NotificationsSection";
@@ -7,6 +8,7 @@ export * from "./shortcuts/ShortcutsSection";
 export * from "./sessions/SessionsSection";
 export * from "./lib/ai";
 export * from "./lib/notifications";
+export * from "./lib/search";
 export * from "./lib/sort";
 export * from "./lib/view-mode";
 export * from "./lib/workspace";

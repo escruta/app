@@ -3,6 +3,7 @@ import { RadioGroup } from "@/components/ui";
 import { useStoredValue } from "@/hooks";
 import { cn } from "@/lib/utils";
 
+import { SETTINGS_IDS } from "../lib/search";
 import {
   DEFAULT_SHOW_FOLDER_NOTEBOOKS,
   SHOW_FOLDER_NOTEBOOKS_KEY,
@@ -103,65 +104,67 @@ export function DisplaySettings() {
       title="Display"
       description="Choose how notebooks are displayed across the application."
     >
-      <RadioGroup
-        value={viewMode}
-        onChange={setViewMode}
-        ariaLabel="Display"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-      >
-        {DISPLAY_OPTIONS.map((option) => {
-          const isSelected = viewMode === option.value;
-          return (
-            <PreferenceOptionButton key={option.value} value={option.value} className="gap-3">
-              <div
-                className={cn(
-                  "h-24 w-full overflow-hidden rounded-xs border transition-colors duration-200",
-                  isSelected
-                    ? "border-blue-200 bg-blue-50/60 dark:border-blue-800/70 dark:bg-blue-950/20"
-                    : "border-gray-200 bg-gray-50/70 dark:border-gray-800 dark:bg-gray-950/60",
-                )}
-              >
-                {option.value === "grid" ? (
-                  <GridLayoutPreview selected={isSelected} />
-                ) : (
-                  <ListLayoutPreview selected={isSelected} />
-                )}
-              </div>
+      <div data-setting-id={SETTINGS_IDS.preferencesDisplay} data-setting-highlight="block">
+        <RadioGroup
+          value={viewMode}
+          onChange={setViewMode}
+          ariaLabel="Display"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+        >
+          {DISPLAY_OPTIONS.map((option) => {
+            const isSelected = viewMode === option.value;
+            return (
+              <PreferenceOptionButton key={option.value} value={option.value} className="gap-3">
+                <div
+                  className={cn(
+                    "h-24 w-full overflow-hidden rounded-xs border transition-colors duration-200",
+                    isSelected
+                      ? "border-blue-200 bg-blue-50/60 dark:border-blue-800/70 dark:bg-blue-950/20"
+                      : "border-gray-200 bg-gray-50/70 dark:border-gray-800 dark:bg-gray-950/60",
+                  )}
+                >
+                  {option.value === "grid" ? (
+                    <GridLayoutPreview selected={isSelected} />
+                  ) : (
+                    <ListLayoutPreview selected={isSelected} />
+                  )}
+                </div>
 
-              <div className="flex w-full items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    className={cn(
-                      "flex size-8 shrink-0 items-center justify-center rounded-xs transition-colors duration-200",
-                      isSelected
-                        ? "bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400"
-                        : "bg-gray-100 text-gray-500 group-hover:bg-blue-100/70 group-hover:text-blue-600 dark:bg-gray-800 dark:text-gray-400 dark:group-hover:bg-gray-700 dark:group-hover:text-gray-200",
-                    )}
-                  >
-                    {option.icon}
-                  </span>
-                  <div className="min-w-0">
-                    <p
+                <div className="flex w-full items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
                       className={cn(
-                        "text-sm font-semibold transition-colors",
+                        "flex size-8 shrink-0 items-center justify-center rounded-xs transition-colors duration-200",
                         isSelected
-                          ? "text-blue-700 dark:text-blue-300"
-                          : "text-gray-900 dark:text-gray-100",
+                          ? "bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400"
+                          : "bg-gray-100 text-gray-500 group-hover:bg-blue-100/70 group-hover:text-blue-600 dark:bg-gray-800 dark:text-gray-400 dark:group-hover:bg-gray-700 dark:group-hover:text-gray-200",
                       )}
                     >
-                      {VIEW_MODE_LABELS[option.value]}
-                    </p>
-                    <p className="truncate text-xs text-gray-500 dark:text-gray-400">
-                      {option.description}
-                    </p>
+                      {option.icon}
+                    </span>
+                    <div className="min-w-0">
+                      <p
+                        className={cn(
+                          "text-sm font-semibold transition-colors",
+                          isSelected
+                            ? "text-blue-700 dark:text-blue-300"
+                            : "text-gray-900 dark:text-gray-100",
+                        )}
+                      >
+                        {VIEW_MODE_LABELS[option.value]}
+                      </p>
+                      <p className="truncate text-xs text-gray-500 dark:text-gray-400">
+                        {option.description}
+                      </p>
+                    </div>
                   </div>
+                  <SelectionIndicator selected={isSelected} />
                 </div>
-                <SelectionIndicator selected={isSelected} />
-              </div>
-            </PreferenceOptionButton>
-          );
-        })}
-      </RadioGroup>
+              </PreferenceOptionButton>
+            );
+          })}
+        </RadioGroup>
+      </div>
 
       <div className="divide-y divide-gray-200 overflow-hidden rounded-xs border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900/50">
         <SettingsSwitchRow
@@ -169,6 +172,7 @@ export function DisplaySettings() {
           description="Include notebooks that belong to a folder in the Home notebooks list. Turn off to only show notebooks outside of folders."
           checked={showFolderNotebooks}
           onChange={setShowFolderNotebooks}
+          settingId={SETTINGS_IDS.preferencesShowFolderNotebooks}
         />
       </div>
     </SettingsGroup>

@@ -6,6 +6,7 @@ import { Alert, Button, ConfirmDialog, Modal, Spinner, TextField } from "@/compo
 import { useAuth, useFetch, useAccessibility } from "@/hooks";
 import { EASE_OUT } from "@/lib/motion";
 
+import { SETTINGS_IDS } from "../lib/search";
 import { SettingsDivider, SettingsGroup, SettingsSection } from "../shared/SettingsSection";
 import { SignOutModal } from "./SignOutModal";
 
@@ -99,7 +100,7 @@ export function AccountSection() {
             </div>
           </div>
         )}
-        <div>
+        <div data-setting-id={SETTINGS_IDS.accountChangeName}>
           <Button
             variant="secondary"
             onClick={() => {
@@ -115,7 +116,11 @@ export function AccountSection() {
 
       <SettingsDivider />
 
-      <SettingsGroup title="Session" description="End your current session on this device.">
+      <SettingsGroup
+        title="Session"
+        description="End your current session on this device."
+        settingId={SETTINGS_IDS.accountSignOut}
+      >
         <div>
           <Button variant="secondary" onClick={() => setIsSignOutModalOpen(true)}>
             Sign out
@@ -125,7 +130,10 @@ export function AccountSection() {
 
       <SettingsDivider />
 
-      <div className="overflow-hidden rounded-xs border border-gray-200 dark:border-gray-800">
+      <div
+        data-setting-id={SETTINGS_IDS.accountDelete}
+        className="overflow-hidden rounded-xs border border-gray-200 dark:border-gray-800"
+      >
         <button
           type="button"
           onClick={() => setIsDangerZoneOpen((prev) => !prev)}

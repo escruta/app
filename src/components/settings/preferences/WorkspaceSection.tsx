@@ -2,6 +2,7 @@ import { BookOpenIcon, ChatIcon, FileTextIcon, NoteIcon, ToolsIcon } from "@/com
 import { Select, type SelectOption } from "@/components/ui";
 import { useStoredValue } from "@/hooks";
 
+import { SETTINGS_IDS } from "../lib/search";
 import {
   DEFAULT_WORKSPACE_SETTINGS,
   SIDEBAR_BEHAVIOR_OPTIONS,
@@ -55,7 +56,10 @@ export function WorkspaceSettings() {
       description="Control how notebooks, tabs, and the side panel behave when you open them."
     >
       <div className="divide-y divide-gray-200 overflow-hidden rounded-xs border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900/50">
-        <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div
+          data-setting-id={SETTINGS_IDS.preferencesDefaultSidebarPanel}
+          className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+        >
           <div className="min-w-0">
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
               Default sidebar panel
@@ -77,7 +81,10 @@ export function WorkspaceSettings() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div
+          data-setting-id={SETTINGS_IDS.preferencesSidebarOnOpen}
+          className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+        >
           <div className="min-w-0">
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Sidebar on open</p>
             <p className="mt-0.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
@@ -102,6 +109,7 @@ export function WorkspaceSettings() {
           description="Reopen your previous tabs and split layout when returning to a notebook."
           checked={restoreOpenTabs}
           onChange={setRestoreOpenTabs}
+          settingId={SETTINGS_IDS.preferencesRestoreOpenTabs}
         />
 
         <SettingsSwitchRow
@@ -109,6 +117,7 @@ export function WorkspaceSettings() {
           description="Automatically open sources, notes, and learning tools in a right pane beside your active tab."
           checked={autoSplitContent}
           onChange={setAutoSplitContent}
+          settingId={SETTINGS_IDS.preferencesSplitView}
         />
       </div>
     </SettingsGroup>

@@ -26,6 +26,7 @@ import {
   type ReasoningEffort,
   type ResponseDetail,
 } from "../lib/ai";
+import { SETTINGS_IDS } from "../lib/search";
 import { PreferenceOptionButton, SelectionIndicator } from "../preferences/PreferenceCard";
 import {
   SettingsDivider,
@@ -99,53 +100,58 @@ export function AISection() {
         title="Chat & Assistant"
         description="Set the default tutoring style, response detail, and instructions used in new conversations."
       >
-        <RadioGroup
-          value={defaultChatMode}
-          onChange={setDefaultChatMode}
-          ariaLabel="Default chat mode"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-        >
-          {CHAT_MODE_OPTIONS.map((option) => {
-            const isSelected = defaultChatMode === option.value;
-            return (
-              <PreferenceOptionButton key={option.value} value={option.value} className="gap-3">
-                <div className="flex w-full items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-start gap-2.5">
-                    <span
-                      className={cn(
-                        "flex size-8 shrink-0 items-center justify-center rounded-xs transition-colors duration-200",
-                        isSelected
-                          ? "bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400"
-                          : "bg-gray-100 text-gray-500 group-hover:bg-blue-100/70 group-hover:text-blue-600 dark:bg-gray-800 dark:text-gray-400 dark:group-hover:bg-gray-700 dark:group-hover:text-gray-200",
-                      )}
-                    >
-                      {CHAT_MODE_ICONS[option.value]}
-                    </span>
-                    <div className="min-w-0">
-                      <p
+        <div data-setting-id={SETTINGS_IDS.aiDefaultChatMode} data-setting-highlight="block">
+          <RadioGroup
+            value={defaultChatMode}
+            onChange={setDefaultChatMode}
+            ariaLabel="Default chat mode"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+          >
+            {CHAT_MODE_OPTIONS.map((option) => {
+              const isSelected = defaultChatMode === option.value;
+              return (
+                <PreferenceOptionButton key={option.value} value={option.value} className="gap-3">
+                  <div className="flex w-full items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span
                         className={cn(
-                          "text-sm font-semibold transition-colors",
+                          "flex size-8 shrink-0 items-center justify-center rounded-xs transition-colors duration-200",
                           isSelected
-                            ? "text-blue-700 dark:text-blue-300"
-                            : "text-gray-900 dark:text-gray-100",
+                            ? "bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400"
+                            : "bg-gray-100 text-gray-500 group-hover:bg-blue-100/70 group-hover:text-blue-600 dark:bg-gray-800 dark:text-gray-400 dark:group-hover:bg-gray-700 dark:group-hover:text-gray-200",
                         )}
                       >
-                        {option.label}
-                      </p>
-                      <p className="mt-0.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                        {option.description}
-                      </p>
+                        {CHAT_MODE_ICONS[option.value]}
+                      </span>
+                      <div className="min-w-0">
+                        <p
+                          className={cn(
+                            "text-sm font-semibold transition-colors",
+                            isSelected
+                              ? "text-blue-700 dark:text-blue-300"
+                              : "text-gray-900 dark:text-gray-100",
+                          )}
+                        >
+                          {option.label}
+                        </p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                          {option.description}
+                        </p>
+                      </div>
                     </div>
+                    <SelectionIndicator selected={isSelected} className="mt-0.5" />
                   </div>
-                  <SelectionIndicator selected={isSelected} className="mt-0.5" />
-                </div>
-              </PreferenceOptionButton>
-            );
-          })}
-        </RadioGroup>
+                </PreferenceOptionButton>
+              );
+            })}
+          </RadioGroup>
+        </div>
 
         <div className="divide-y divide-gray-200 overflow-hidden rounded-xs border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900/50">
-          <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div
+            data-setting-id={SETTINGS_IDS.aiResponseDetail}
+            className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+          >
             <div className="min-w-0">
               <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
                 Response detail
@@ -167,7 +173,10 @@ export function AISection() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2.5 px-4 py-3.5">
+          <div
+            data-setting-id={SETTINGS_IDS.aiCustomInstructions}
+            className="flex flex-col gap-2.5 px-4 py-3.5"
+          >
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <label
@@ -226,6 +235,7 @@ export function AISection() {
             description="Show AI-generated starter questions above the input in empty conversations."
             checked={showExampleQuestions}
             onChange={setShowExampleQuestions}
+            settingId={SETTINGS_IDS.aiStarterQuestions}
           />
 
           <SettingsSwitchRow
@@ -233,6 +243,7 @@ export function AISection() {
             description="Display inline citation links and a cited sources toggle in assistant message actions."
             checked={showCitedSources}
             onChange={setShowCitedSources}
+            settingId={SETTINGS_IDS.aiShowCitedSources}
           />
 
           <SettingsSwitchRow
@@ -240,6 +251,7 @@ export function AISection() {
             description="Automatically generate or refresh the overview summary when sources finish processing."
             checked={autoGenerateOverview}
             onChange={setAutoGenerateOverview}
+            settingId={SETTINGS_IDS.aiAutoOverview}
           />
         </div>
       </SettingsGroup>
@@ -251,7 +263,10 @@ export function AISection() {
         description="Control how the assistant's reasoning process and search steps are displayed."
       >
         <div className="divide-y divide-gray-200 overflow-hidden rounded-xs border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900/50">
-          <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div
+            data-setting-id={SETTINGS_IDS.aiReasoningEffort}
+            className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+          >
             <div className="min-w-0">
               <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
                 Reasoning effort
@@ -278,6 +293,7 @@ export function AISection() {
             description="Display the model's reasoning process and source search steps during conversations."
             checked={showThinking}
             onChange={setShowThinking}
+            settingId={SETTINGS_IDS.aiShowThinking}
           />
 
           <SettingsSwitchRow
@@ -286,6 +302,7 @@ export function AISection() {
             checked={autoExpandThinking}
             onChange={setAutoExpandThinking}
             disabled={!showThinking}
+            settingId={SETTINGS_IDS.aiAutoExpandThinking}
           />
         </div>
       </SettingsGroup>
@@ -302,6 +319,7 @@ export function AISection() {
             description="Allow the assistant to search the web and read external pages during conversations. Notebook sources remain the primary grounding."
             checked={webSearchEnabled}
             onChange={setWebSearchEnabled}
+            settingId={SETTINGS_IDS.aiWebSearch}
           />
         </div>
       </SettingsGroup>
@@ -318,6 +336,7 @@ export function AISection() {
             description="Automatically move to the next card after marking a flashcard as known."
             checked={autoAdvanceFlashcards}
             onChange={setAutoAdvanceFlashcards}
+            settingId={SETTINGS_IDS.aiAutoAdvanceFlashcards}
           />
         </div>
       </SettingsGroup>

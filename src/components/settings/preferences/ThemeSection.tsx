@@ -2,6 +2,7 @@ import { RadioGroup } from "@/components/ui";
 import { useTheme } from "@/hooks";
 import { cn } from "@/lib/utils";
 
+import { SETTINGS_IDS } from "../lib/search";
 import { SettingsGroup } from "../shared/SettingsSection";
 import { PreferenceOptionButton, SelectionIndicator } from "./PreferenceCard";
 
@@ -122,7 +123,11 @@ export function ThemeSettings() {
   ];
 
   return (
-    <SettingsGroup title="Theme" description="Choose how Escruta looks on this device.">
+    <SettingsGroup
+      title="Theme"
+      description="Choose how Escruta looks on this device."
+      settingId={SETTINGS_IDS.preferencesTheme}
+    >
       <RadioGroup
         value={themePreference}
         onChange={setTheme}
