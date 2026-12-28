@@ -57,6 +57,21 @@ const CRISP_DARK_STYLES = [
   "rgba(75, 171, 253, 0.42)",
 ] as const;
 
+// Neutral gray ramp for settings so the side panels match the monochrome chrome.
+const GRAY_LIGHT_STYLES = [
+  "rgba(128, 128, 128, 0.14)",
+  "rgba(96, 96, 96, 0.20)",
+  "rgba(64, 64, 64, 0.26)",
+  "rgba(42, 42, 42, 0.32)",
+] as const;
+
+const GRAY_DARK_STYLES = [
+  "rgba(96, 96, 96, 0.20)",
+  "rgba(128, 128, 128, 0.24)",
+  "rgba(160, 160, 160, 0.28)",
+  "rgba(192, 192, 192, 0.32)",
+] as const;
+
 export type DitherHalftoneVariant = "default" | "settings" | "tabs" | "welcome";
 
 interface HalftoneVariantConfig {
@@ -110,17 +125,17 @@ const VARIANT_CONFIGS: Record<DitherHalftoneVariant, HalftoneVariantConfig> = {
   settings: {
     containerClassName: "inset-0 h-full",
     cellPx: 9.5,
-    lightStyles: CRISP_LIGHT_STYLES,
-    darkStyles: CRISP_DARK_STYLES,
-    baseHorizonNarrow: 0.48,
-    baseHorizonWide: 0.56,
+    lightStyles: GRAY_LIGHT_STYLES,
+    darkStyles: GRAY_DARK_STYLES,
+    baseHorizonNarrow: 1.3,
+    baseHorizonWide: 1.3,
     sideSwellNarrow: 0.24,
     sideSwellWide: 0.36,
     anchorDepthNarrow: 0.16,
     anchorDepthWide: 0.22,
     topAnchorStrength: 0.14,
     topFadeEnd: 0,
-    bottomFadeStart: 0.8,
+    bottomFadeStart: 0,
     clearCenterX: 0.5,
     clearScaleXNarrow: 1.0,
     clearScaleXWide: 1.35,
@@ -240,7 +255,6 @@ function buildHalftoneGrid(
 
       const uvX = x / width;
       const topUv = Math.max(0, y / height);
-      if (topUv >= 0.98) continue;
 
       const edgeDist = Math.abs(uvX - 0.5) * 2;
       const sideSwell = Math.pow(edgeDist, 1.75) * sideSwellMax;
@@ -256,7 +270,8 @@ function buildHalftoneGrid(
           ? (1 - smoothstep(0, anchorDepth, topUv)) * config.topAnchorStrength
           : 0;
       const topFade = config.topFadeEnd > 0 ? smoothstep(0, config.topFadeEnd, topUv) : 1;
-      const bottomFade = 1 - smoothstep(config.bottomFadeStart, 0.96, topUv);
+      const bottomFade =
+        config.bottomFadeStart > 0 ? 1 - smoothstep(config.bottomFadeStart, 0.96, topUv) : 1;
       const edgeFade = topFade * bottomFade;
 
       xs.push(x);
