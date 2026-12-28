@@ -4,6 +4,7 @@ import { DeleteIcon, DotsVerticalIcon, EditIcon } from "@/components/icons";
 import {
   Alert,
   Button,
+  ConfirmDialog,
   IconButton,
   Menu,
   MenuContent,
@@ -286,52 +287,35 @@ export function ConversationChip({
       </Modal>
 
       {isDeleteModalOpen && (
-        <Modal
+        <ConfirmDialog
           isOpen={isDeleteModalOpen}
           onClose={() => {
             if (isDeleting) return;
             setIsDeleteModalOpen(false);
             clearDeleteError();
           }}
+          onConfirm={() => void deleteConversation()}
           closeOnOutsideClick={!isDeleting}
           closeOnEscape={!isDeleting}
           title="Delete conversation"
-          actions={
+          description={
             <>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setIsDeleteModalOpen(false);
-                  clearDeleteError();
-                }}
-                disabled={isDeleting}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                onClick={() => void deleteConversation()}
-                disabled={isDeleting}
-                icon={isDeleting ? <Spinner className="size-4" /> : undefined}
-              >
-                {isDeleting ? "Deleting..." : "Delete"}
-              </Button>
-            </>
-          }
-        >
-          <div className="space-y-3">
-            <p className="text-gray-600 dark:text-gray-300">
               You&apos;re about to delete <span className="font-semibold">{displayTitle}</span>.
               This can&apos;t be undone.
-            </p>
-            {deleteError && (
-              <Alert
-                variant="danger"
-                message={deleteError.message || "We couldn't delete this conversation."}
-              />
-            )}
-          </div>
-        </Modal>
+            </>
+          }
+          confirmLabel="Delete"
+          pendingLabel="Deleting..."
+          confirmVariant="danger"
+          isPending={isDeleting}
+        >
+          {deleteError && (
+            <Alert
+              variant="danger"
+              message={deleteError.message || "We couldn't delete this conversation."}
+            />
+          )}
+        </ConfirmDialog>
       )}
     </>
   );

@@ -1,4 +1,4 @@
-import { Button, Modal } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui";
 
 interface SignOutModalProps {
   isOpen: boolean;
@@ -8,26 +8,13 @@ interface SignOutModalProps {
 
 export function SignOutModal({ isOpen, onClose, onConfirm }: SignOutModalProps) {
   return (
-    <Modal
+    <ConfirmDialog
       isOpen={isOpen}
       onClose={onClose}
+      onConfirm={onConfirm}
       title="Sign out"
-      width="sm"
-      onSubmit={onConfirm}
-      actions={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={onConfirm}>
-            Sign out
-          </Button>
-        </>
-      }
-    >
-      <p className="text-sm text-gray-600 dark:text-gray-400">
-        Are you sure you want to sign out? You will need to sign in again to access your notebooks.
-      </p>
-    </Modal>
+      description="Are you sure you want to sign out? You will need to sign in again to access your notebooks."
+      confirmLabel="Sign out"
+    />
   );
 }

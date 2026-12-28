@@ -4,6 +4,7 @@ export * from "./Card";
 export * from "./Checkbox";
 export * from "./Chip";
 export * from "./ChromeTabs";
+export * from "./ConfirmDialog";
 export * from "./ContextMenu";
 export * from "./CopyButton";
 export * from "./Divider";

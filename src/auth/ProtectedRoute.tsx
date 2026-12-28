@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, Outlet, useNavigate } from "react-router";
 
-import { Modal, Button } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui";
 import { useAuth } from "@/hooks";
 
 export function ProtectedRoute() {
@@ -44,26 +44,17 @@ export function ProtectedRoute() {
     <>
       <Outlet />
       {isModalOpen && (
-        <Modal
+        <ConfirmDialog
           isOpen={isModalOpen}
           onClose={handleSignOut}
+          onConfirm={handleSignOut}
           closeOnOutsideClick={false}
           closeOnEscape={false}
+          hideCancel
           title="Session expired"
-          width="sm"
-          actions={
-            <Button onClick={handleSignOut} variant="primary">
-              Sign in again
-            </Button>
-          }
-        >
-          <div className="space-y-4">
-            <p className="text-gray-700 dark:text-gray-300">
-              Your session has expired due to inactivity. Please sign in again to continue using the
-              application.
-            </p>
-          </div>
-        </Modal>
+          description="Your session has expired due to inactivity. Please sign in again to continue using the application."
+          confirmLabel="Sign in again"
+        />
       )}
     </>
   );

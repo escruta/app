@@ -1,5 +1,5 @@
 import { AddIcon, FolderIcon } from "@/components/icons";
-import { Alert, Button, Modal, Spinner, TextField } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, Modal, Spinner, TextField } from "@/components/ui";
 import type { Folder } from "@/interfaces";
 
 interface CreateNotebookModalProps {
@@ -171,44 +171,33 @@ export function DeleteFolderModal({
   onConfirm,
 }: DeleteFolderModalProps) {
   return (
-    <Modal
+    <ConfirmDialog
       isOpen={Boolean(folder)}
       onClose={() => {
         if (!deleting) onClose();
       }}
+      onConfirm={onConfirm}
       closeOnOutsideClick={!deleting}
       closeOnEscape={!deleting}
       title="Delete folder"
-      actions={
+      description={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={deleting}>
-            Cancel
-          </Button>
-          <Button variant="danger" onClick={onConfirm} disabled={deleting}>
-            {deleting ? (
-              <div className="flex items-center gap-2">
-                <Spinner className="size-4" />
-                Deleting...
-              </div>
-            ) : (
-              "Delete"
-            )}
-          </Button>
+          You&apos;re about to delete <span className="font-semibold">{folder?.title}</span>. This
+          can&apos;t be undone, any notebooks inside will stay in your library, just moved out of
+          the folder.
         </>
       }
+      confirmLabel="Delete"
+      pendingLabel="Deleting..."
+      confirmVariant="danger"
+      isPending={deleting}
     >
-      <div className="space-y-4">
-        <p className="text-gray-600 dark:text-gray-300">
-          You're about to delete <span className="font-semibold">{folder?.title}</span>. This can't
-          be undone, any notebooks inside will stay in your library, just moved out of the folder.
-        </p>
-        {error && (
-          <Alert
-            variant="danger"
-            message={error.message || "Something went wrong while deleting the folder."}
-          />
-        )}
-      </div>
-    </Modal>
+      {error && (
+        <Alert
+          variant="danger"
+          message={error.message || "Something went wrong while deleting the folder."}
+        />
+      )}
+    </ConfirmDialog>
   );
 }

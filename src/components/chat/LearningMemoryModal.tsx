@@ -15,6 +15,7 @@ import { MAX_FOCUS_TOPIC_LENGTH } from "@/components/tools/toolConfig";
 import {
   Alert,
   Button,
+  ConfirmDialog,
   IconButton,
   Modal,
   Select,
@@ -885,36 +886,22 @@ export function LearningMemoryModal({
         )}
       </Modal>
 
-      <Modal
+      <ConfirmDialog
         isOpen={isResetModalOpen}
-        onClose={() => setIsResetModalOpen(false)}
+        onClose={() => {
+          if (isSaving) return;
+          setIsResetModalOpen(false);
+        }}
+        onConfirm={() => void handleConfirmReset()}
+        closeOnOutsideClick={!isSaving}
+        closeOnEscape={!isSaving}
         title="Reset learning memory"
-        actions={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => setIsResetModalOpen(false)}
-              disabled={isSaving}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              onClick={handleConfirmReset}
-              disabled={isSaving}
-              icon={isSaving ? <Spinner className="size-4" /> : undefined}
-            >
-              {isSaving ? "Resetting..." : "Reset"}
-            </Button>
-          </>
-        }
-      >
-        <p className="text-sm text-gray-600 dark:text-gray-300">
-          This will clear your learning goal, mastered and review concepts, tutoring notes, and
-          practice statistics for this notebook. Your sources, notes, and conversations will not be
-          affected.
-        </p>
-      </Modal>
+        description="This will clear your learning goal, mastered and review concepts, tutoring notes, and practice statistics for this notebook. Your sources, notes, and conversations will not be affected."
+        confirmLabel="Reset"
+        pendingLabel="Resetting..."
+        confirmVariant="danger"
+        isPending={isSaving}
+      />
 
       {practiceModalState && (
         <CustomizeToolModal

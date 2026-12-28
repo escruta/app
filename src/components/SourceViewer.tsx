@@ -23,8 +23,8 @@ import {
   Alert,
   Button,
   Card,
+  ConfirmDialog,
   IconButton,
-  Modal,
   Divider,
   Spinner,
   Skeleton,
@@ -991,52 +991,30 @@ export const SourceViewer = memo(function SourceViewer({
         )}
       </ViewerFrame>
 
-      <Modal
+      <ConfirmDialog
         isOpen={isDeleteModalOpen}
         onClose={() => {
           if (deletingSource) return;
           setIsDeleteModalOpen(false);
           clearDeleteError();
         }}
+        onConfirm={() => void deleteSource()}
         closeOnOutsideClick={!deletingSource}
         closeOnEscape={!deletingSource}
         title="Delete source"
-        actions={
-          <>
-            <Button
-              variant="secondary"
-              disabled={deletingSource}
-              onClick={() => {
-                setIsDeleteModalOpen(false);
-                clearDeleteError();
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              disabled={deletingSource}
-              onClick={async () => {
-                await deleteSource();
-              }}
-              icon={deletingSource ? <Spinner /> : <DeleteIcon />}
-            >
-              {deletingSource ? "Deleting" : "Delete"}
-            </Button>
-          </>
-        }
+        description="This will permanently delete the source, and you won't be able to undo it."
+        confirmLabel="Delete"
+        pendingLabel="Deleting..."
+        confirmVariant="danger"
+        isPending={deletingSource}
       >
-        <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            This will permanently delete the source, and you won't be able to undo it.
-          </p>
-          {deleteError && (
-            <div className="text-sm text-red-500">
-              We couldn't delete this source: {deleteError.message}
-            </div>
-          )}
-        </div>
-      </Modal>
+        {deleteError && (
+          <Alert
+            variant="danger"
+            message={`We couldn't delete this source: ${deleteError.message}`}
+          />
+        )}
+      </ConfirmDialog>
     </>
   );
 });

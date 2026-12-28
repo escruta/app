@@ -5,6 +5,7 @@ import {
   Alert,
   Button,
   Checkbox,
+  ConfirmDialog,
   IconButton,
   Menu,
   MenuContent,
@@ -513,52 +514,35 @@ export function SourceChip({
         </div>
       </Modal>
 
-      <Modal
+      <ConfirmDialog
         isOpen={isDeleteModalOpen}
         onClose={() => {
           if (deletingSource) return;
           setIsDeleteModalOpen(false);
           clearDeleteError();
         }}
+        onConfirm={() => void deleteSource()}
         closeOnOutsideClick={!deletingSource}
         closeOnEscape={!deletingSource}
         title="Delete source"
-        actions={
+        description={
           <>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setIsDeleteModalOpen(false);
-                clearDeleteError();
-              }}
-              disabled={deletingSource}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => void deleteSource()}
-              disabled={deletingSource}
-              icon={deletingSource ? <Spinner className="size-4" /> : undefined}
-            >
-              {deletingSource ? "Deleting..." : "Delete"}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-3">
-          <p className="text-gray-600 dark:text-gray-300">
             You&apos;re about to delete <span className="font-semibold">{source.title}</span>. This
             can&apos;t be undone.
-          </p>
-          {deleteError && (
-            <Alert
-              variant="danger"
-              message={deleteError.message || "We couldn't delete this source."}
-            />
-          )}
-        </div>
-      </Modal>
+          </>
+        }
+        confirmLabel="Delete"
+        pendingLabel="Deleting..."
+        confirmVariant="danger"
+        isPending={deletingSource}
+      >
+        {deleteError && (
+          <Alert
+            variant="danger"
+            message={deleteError.message || "We couldn't delete this source."}
+          />
+        )}
+      </ConfirmDialog>
     </>
   );
 }

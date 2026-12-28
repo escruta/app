@@ -4,8 +4,8 @@ import { DeleteIcon, DotsVerticalIcon, RestartIcon } from "@/components/icons";
 import {
   Alert,
   Button,
+  ConfirmDialog,
   IconButton,
-  Modal,
   Spinner,
   Tooltip,
   Menu,
@@ -280,52 +280,30 @@ export function NoteEditor({ note, className, onNoteDeleted, onNoteUpdated }: No
         )}
       </ViewerFrame>
 
-      <Modal
+      <ConfirmDialog
         isOpen={isDeleteModalOpen}
         onClose={() => {
           if (deletingNote) return;
           setIsDeleteModalOpen(false);
           clearDeleteError();
         }}
+        onConfirm={() => void deleteNote()}
         closeOnOutsideClick={!deletingNote}
         closeOnEscape={!deletingNote}
         title="Delete note"
-        actions={
-          <>
-            <Button
-              variant="secondary"
-              disabled={deletingNote}
-              onClick={() => {
-                setIsDeleteModalOpen(false);
-                clearDeleteError();
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              disabled={deletingNote}
-              onClick={async () => {
-                await deleteNote();
-              }}
-              icon={deletingNote ? <Spinner /> : <DeleteIcon />}
-            >
-              {deletingNote ? "Deleting" : "Delete"}
-            </Button>
-          </>
-        }
+        description="This will permanently delete the note, and you won't be able to undo it."
+        confirmLabel="Delete"
+        pendingLabel="Deleting..."
+        confirmVariant="danger"
+        isPending={deletingNote}
       >
-        <div className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            This will permanently delete the note, and you won't be able to undo it.
-          </p>
-          {deleteError && (
-            <div className="text-sm text-red-500">
-              We couldn't delete this note: {deleteError.message}
-            </div>
-          )}
-        </div>
-      </Modal>
+        {deleteError && (
+          <Alert
+            variant="danger"
+            message={`We couldn't delete this note: ${deleteError.message}`}
+          />
+        )}
+      </ConfirmDialog>
     </>
   );
 }

@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 import { CheckIcon, ChevronIcon } from "@/components/icons";
-import { Alert, Button, Modal, Spinner, TextField } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, Modal, Spinner, TextField } from "@/components/ui";
 import { useAuth, useFetch, useAccessibility } from "@/hooks";
 import { EASE_OUT } from "@/lib/motion";
 
@@ -225,7 +225,7 @@ export function AccountSection() {
         onConfirm={handleSignOut}
       />
 
-      <Modal
+      <ConfirmDialog
         isOpen={isDeleteModalOpen}
         onClose={() => {
           if (isDeletingAccount) return;
@@ -233,57 +233,32 @@ export function AccountSection() {
           setDeleteConfirmation("");
           setErrorDeleteMessage("");
         }}
+        onConfirm={handleDeleteAccount}
         closeOnOutsideClick={!isDeletingAccount}
         closeOnEscape={!isDeletingAccount}
         title="Delete account"
-        onSubmit={() => {
-          if (deleteConfirmation.toLowerCase() === "delete my account" && !isDeletingAccount) {
-            handleDeleteAccount();
-          }
-        }}
-        actions={
+        description={
           <>
-            <Button
-              variant="secondary"
-              disabled={isDeletingAccount}
-              onClick={() => {
-                setIsDeleteModalOpen(false);
-                setDeleteConfirmation("");
-                setErrorDeleteMessage("");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              onClick={handleDeleteAccount}
-              disabled={
-                deleteConfirmation.toLowerCase() !== "delete my account" || isDeletingAccount
-              }
-              icon={isDeletingAccount ? <Spinner /> : undefined}
-            >
-              {isDeletingAccount ? "Deleting" : "Delete account"}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-gray-600 dark:text-gray-400">
             <span className="font-semibold">This is permanent.</span> Deleting your account will
             erase all your notebooks, notes, and sources, and it can&apos;t be undone.
-          </p>
-
-          <TextField
-            id="delete-confirmation"
-            label="Type 'delete my account' below to confirm"
-            type="text"
-            value={deleteConfirmation}
-            onChange={(e) => setDeleteConfirmation(e.target.value)}
-            autoFocus
-          />
-          {errorDeleteMessage && <Alert variant="danger" message={errorDeleteMessage} />}
-        </div>
-      </Modal>
+          </>
+        }
+        confirmLabel="Delete account"
+        pendingLabel="Deleting..."
+        confirmVariant="danger"
+        isPending={isDeletingAccount}
+        confirmDisabled={deleteConfirmation.toLowerCase() !== "delete my account"}
+      >
+        <TextField
+          id="delete-confirmation"
+          label="Type 'delete my account' below to confirm"
+          type="text"
+          value={deleteConfirmation}
+          onChange={(e) => setDeleteConfirmation(e.target.value)}
+          autoFocus
+        />
+        {errorDeleteMessage && <Alert variant="danger" message={errorDeleteMessage} />}
+      </ConfirmDialog>
     </SettingsSection>
   );
 }

@@ -10,6 +10,7 @@ import {
 import {
   Alert,
   Button,
+  ConfirmDialog,
   IconButton,
   Menu,
   MenuContent,
@@ -231,52 +232,35 @@ export function NoteGroupSection({
         </div>
       </Modal>
 
-      <Modal
+      <ConfirmDialog
         isOpen={isDeleteModalOpen}
         onClose={() => {
           if (deletingGroup) return;
           setIsDeleteModalOpen(false);
           clearDeleteError();
         }}
+        onConfirm={() => void deleteGroup()}
         closeOnOutsideClick={!deletingGroup}
         closeOnEscape={!deletingGroup}
         title="Delete group"
-        actions={
+        description={
           <>
-            <Button
-              variant="secondary"
-              disabled={deletingGroup}
-              onClick={() => {
-                setIsDeleteModalOpen(false);
-                clearDeleteError();
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => void deleteGroup()}
-              disabled={deletingGroup}
-              icon={deletingGroup ? <Spinner className="size-4" /> : undefined}
-            >
-              {deletingGroup ? "Deleting..." : "Delete"}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-3">
-          <p className="text-gray-600 dark:text-gray-300">
             You&apos;re about to delete <span className="font-semibold">{group.title}</span>. This
             can&apos;t be undone, any notes inside will stay in your notebook, just ungrouped.
-          </p>
-          {deleteError && (
-            <Alert
-              variant="danger"
-              message={deleteError.message || "We couldn't delete this group."}
-            />
-          )}
-        </div>
-      </Modal>
+          </>
+        }
+        confirmLabel="Delete"
+        pendingLabel="Deleting..."
+        confirmVariant="danger"
+        isPending={deletingGroup}
+      >
+        {deleteError && (
+          <Alert
+            variant="danger"
+            message={deleteError.message || "We couldn't delete this group."}
+          />
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

@@ -13,6 +13,7 @@ import {
   Alert,
   Button,
   Chip,
+  ConfirmDialog,
   ContextMenu,
   ContextMenuTrigger,
   ContextMenuContent,
@@ -409,7 +410,7 @@ export function NotebookCard({
         renameError={renameError}
       />
 
-      <Modal
+      <ConfirmDialog
         isOpen={isDeleteModalOpen}
         onClose={() => {
           if (deletingNotebook) return;
@@ -417,58 +418,37 @@ export function NotebookCard({
           setDeleteConfirmation("");
           clearDeleteError();
         }}
-        closeOnOutsideClick={!deletingNotebook}
-        closeOnEscape={!deletingNotebook}
-        title={`Delete notebook "${notebook.title}"`}
-        onSubmit={() => {
+        onConfirm={() => {
           if (deleteConfirmation.toLowerCase() === "delete this notebook" && !deletingNotebook) {
             void handleDeleteNotebook();
           }
         }}
-        actions={
+        closeOnOutsideClick={!deletingNotebook}
+        closeOnEscape={!deletingNotebook}
+        title={`Delete notebook "${notebook.title}"`}
+        description={
           <>
-            <Button
-              variant="secondary"
-              disabled={deletingNotebook}
-              onClick={() => {
-                setIsDeleteModalOpen(false);
-                setDeleteConfirmation("");
-                clearDeleteError();
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              onClick={handleDeleteNotebook}
-              disabled={
-                deleteConfirmation.toLowerCase() !== "delete this notebook" || deletingNotebook
-              }
-              icon={deletingNotebook ? <Spinner /> : undefined}
-            >
-              {deletingNotebook ? "Deleting" : "Delete"}
-            </Button>
+            <span className="font-semibold">This is permanent.</span> Deleting this notebook will
+            erase all notes and data inside it, and it can&apos;t be undone.
           </>
         }
+        confirmLabel="Delete"
+        pendingLabel="Deleting..."
+        confirmVariant="danger"
+        isPending={deletingNotebook}
+        confirmDisabled={deleteConfirmation.toLowerCase() !== "delete this notebook"}
       >
-        <div className="space-y-4">
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            <span className="font-semibold">This is permanent.</span> Deleting this notebook will
-            erase all notes and data inside it, and it can't be undone.
-          </p>
+        <TextField
+          id="delete-confirmation"
+          label="Type 'delete this notebook' below to confirm"
+          type="text"
+          value={deleteConfirmation}
+          onChange={(e) => setDeleteConfirmation(e.target.value)}
+          autoFocus
+        />
 
-          <TextField
-            id="delete-confirmation"
-            label="Type 'delete this notebook' below to confirm"
-            type="text"
-            value={deleteConfirmation}
-            onChange={(e) => setDeleteConfirmation(e.target.value)}
-            autoFocus
-          />
-
-          {deleteError && <Alert variant="danger" message={deleteError.message} />}
-        </div>
-      </Modal>
+        {deleteError && <Alert variant="danger" message={deleteError.message} />}
+      </ConfirmDialog>
 
       <Modal
         isOpen={isMoveModalOpen}

@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "motion/react";
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 import { createPortal } from "react-dom";
 
 import { CloseIcon } from "@/components/icons";
@@ -8,50 +8,8 @@ import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { IconButton } from "./IconButton";
+import { useModalStack } from "./modalStack";
 import { Tooltip } from "./Tooltip";
-
-const modalListeners = new Set<() => void>();
-const openModals: string[] = [];
-
-function syncBodyScrollLock() {
-  document.body.style.overflow = openModals.length > 0 ? "hidden" : "";
-}
-
-function useModalStack(isOpen: boolean) {
-  const id = useId();
-  const [index, setIndex] = useState(-1);
-
-  useEffect(() => {
-    if (isOpen) {
-      if (!openModals.includes(id)) {
-        openModals.push(id);
-        syncBodyScrollLock();
-        modalListeners.forEach((l) => l());
-      }
-      return () => {
-        const idx = openModals.indexOf(id);
-        if (idx !== -1) {
-          openModals.splice(idx, 1);
-          syncBodyScrollLock();
-          modalListeners.forEach((l) => l());
-        }
-      };
-    }
-  }, [isOpen, id]);
-
-  useEffect(() => {
-    const update = () => {
-      setIndex(openModals.indexOf(id));
-    };
-    update();
-    modalListeners.add(update);
-    return () => {
-      modalListeners.delete(update);
-    };
-  }, [id]);
-
-  return { index: index !== -1 ? index : 0 };
-}
 
 type ModalWidth = "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
 

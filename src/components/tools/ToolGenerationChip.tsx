@@ -12,6 +12,7 @@ import {
 import {
   Alert,
   Button,
+  ConfirmDialog,
   IconButton,
   Menu,
   MenuContent,
@@ -293,47 +294,30 @@ export function ToolGenerationChip({
       </Modal>
 
       {isDeleteModalOpen && (
-        <Modal
+        <ConfirmDialog
           isOpen={isDeleteModalOpen}
           onClose={() => {
             if (isDeleting) return;
             setIsDeleteModalOpen(false);
             setDeleteError(null);
           }}
+          onConfirm={() => void handleConfirmDelete()}
           closeOnOutsideClick={!isDeleting}
           closeOnEscape={!isDeleting}
           title={`Delete ${toolDef.title.toLowerCase()}`}
-          actions={
+          description={
             <>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setIsDeleteModalOpen(false);
-                  setDeleteError(null);
-                }}
-                disabled={isDeleting}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                onClick={() => void handleConfirmDelete()}
-                disabled={isDeleting}
-                icon={isDeleting ? <Spinner className="size-4" /> : undefined}
-              >
-                {isDeleting ? "Deleting..." : "Delete"}
-              </Button>
-            </>
-          }
-        >
-          <div className="space-y-3">
-            <p className="text-gray-600 dark:text-gray-300">
               You&apos;re about to delete <span className="font-semibold">{job.title}</span>. This
               can&apos;t be undone.
-            </p>
-            {deleteError && <Alert variant="danger" message={deleteError} />}
-          </div>
-        </Modal>
+            </>
+          }
+          confirmLabel="Delete"
+          pendingLabel="Deleting..."
+          confirmVariant="danger"
+          isPending={isDeleting}
+        >
+          {deleteError && <Alert variant="danger" message={deleteError} />}
+        </ConfirmDialog>
       )}
     </>
   );

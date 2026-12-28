@@ -4,6 +4,7 @@ import { DeleteIcon, DotsVerticalIcon, EditIcon, FolderIcon, NoteIcon } from "@/
 import {
   Alert,
   Button,
+  ConfirmDialog,
   IconButton,
   Menu,
   MenuContent,
@@ -464,52 +465,35 @@ export function NoteChip({
         </div>
       </Modal>
 
-      <Modal
+      <ConfirmDialog
         isOpen={isDeleteModalOpen}
         onClose={() => {
           if (deletingNote) return;
           setIsDeleteModalOpen(false);
           clearDeleteError();
         }}
+        onConfirm={() => void deleteNote()}
         closeOnOutsideClick={!deletingNote}
         closeOnEscape={!deletingNote}
         title="Delete note"
-        actions={
+        description={
           <>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setIsDeleteModalOpen(false);
-                clearDeleteError();
-              }}
-              disabled={deletingNote}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => void deleteNote()}
-              disabled={deletingNote}
-              icon={deletingNote ? <Spinner className="size-4" /> : undefined}
-            >
-              {deletingNote ? "Deleting..." : "Delete"}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-3">
-          <p className="text-gray-600 dark:text-gray-300">
             You&apos;re about to delete <span className="font-semibold">{displayTitle}</span>. This
             can&apos;t be undone.
-          </p>
-          {deleteError && (
-            <Alert
-              variant="danger"
-              message={deleteError.message || "We couldn't delete this note."}
-            />
-          )}
-        </div>
-      </Modal>
+          </>
+        }
+        confirmLabel="Delete"
+        pendingLabel="Deleting..."
+        confirmVariant="danger"
+        isPending={deletingNote}
+      >
+        {deleteError && (
+          <Alert
+            variant="danger"
+            message={deleteError.message || "We couldn't delete this note."}
+          />
+        )}
+      </ConfirmDialog>
     </>
   );
 }
