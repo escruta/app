@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import {
   AI_AUTO_ADVANCE_FLASHCARDS_KEY,
   AI_AUTO_OVERVIEW_KEY,
+  AI_AUTO_SELECT_NEW_SOURCES_KEY,
   AI_CUSTOM_INSTRUCTIONS_KEY,
   AI_DEFAULT_CHAT_MODE_KEY,
   AI_MAX_CUSTOM_INSTRUCTIONS_LENGTH,
@@ -78,6 +79,11 @@ export function AISection() {
   );
   const { value: autoGenerateOverview, setValue: setAutoGenerateOverview } =
     useStoredValue<boolean>(AI_AUTO_OVERVIEW_KEY, DEFAULT_AI_SETTINGS.autoGenerateOverview);
+  const { value: autoSelectNewSources, setValue: setAutoSelectNewSources } =
+    useStoredValue<boolean>(
+      AI_AUTO_SELECT_NEW_SOURCES_KEY,
+      DEFAULT_AI_SETTINGS.autoSelectNewSources,
+    );
   const { value: autoAdvanceFlashcards, setValue: setAutoAdvanceFlashcards } =
     useStoredValue<boolean>(
       AI_AUTO_ADVANCE_FLASHCARDS_KEY,
@@ -252,6 +258,14 @@ export function AISection() {
             checked={autoGenerateOverview}
             onChange={setAutoGenerateOverview}
             settingId={SETTINGS_IDS.aiAutoOverview}
+          />
+
+          <SettingsSwitchRow
+            title="Auto-select new sources"
+            description="Automatically select a source once it finishes processing and becomes ready to use."
+            checked={autoSelectNewSources}
+            onChange={setAutoSelectNewSources}
+            settingId={SETTINGS_IDS.aiAutoSelectNewSources}
           />
         </div>
       </SettingsGroup>

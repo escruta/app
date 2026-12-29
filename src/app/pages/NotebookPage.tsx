@@ -27,6 +27,8 @@ import {
   CloseIcon,
 } from "@/components/icons";
 import {
+  AI_AUTO_SELECT_NEW_SOURCES_KEY,
+  DEFAULT_AI_SETTINGS,
   DEFAULT_WORKSPACE_SETTINGS,
   WORKSPACE_AUTO_SPLIT_KEY,
   WORKSPACE_DEFAULT_SIDEBAR_TAB_KEY,
@@ -611,6 +613,10 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
     WORKSPACE_AUTO_SPLIT_KEY,
     DEFAULT_WORKSPACE_SETTINGS.autoSplitContent,
   );
+  const { value: autoSelectNewSources } = useStoredValue<boolean>(
+    AI_AUTO_SELECT_NEW_SOURCES_KEY,
+    DEFAULT_AI_SETTINGS.autoSelectNewSources,
+  );
 
   const [leftPanelWidth, setLeftPanelWidth] = useState<number>(() =>
     normalizeSidePanelWidth(
@@ -741,16 +747,17 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
         setSelectedSourceIds((prev) => {
           const newlyReady = readyIds.filter((id) => !prevReadySourcesRef.current.includes(id));
           const validPrev = prev.filter((id) => readyIds.includes(id));
+          const selectedNew = autoSelectNewSources ? newlyReady : [];
 
-          if (newlyReady.length > 0 || validPrev.length !== prev.length) {
-            return [...validPrev, ...newlyReady];
+          if (selectedNew.length > 0 || validPrev.length !== prev.length) {
+            return [...validPrev, ...selectedNew];
           }
           return prev;
         });
         prevReadySourcesRef.current = readyIds;
       }
     }
-  }, [notebook]);
+  }, [notebook, autoSelectNewSources]);
 
   const sourcesRef = useRef(notebook?.sources);
   sourcesRef.current = notebook?.sources;

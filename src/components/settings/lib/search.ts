@@ -24,6 +24,7 @@ export const SETTINGS_IDS = {
   aiStarterQuestions: "ai-starter-questions",
   aiShowCitedSources: "ai-show-cited-sources",
   aiAutoOverview: "ai-auto-overview",
+  aiAutoSelectNewSources: "ai-auto-select-new-sources",
   aiReasoningEffort: "ai-reasoning-effort",
   aiShowThinking: "ai-show-thinking",
   aiAutoExpandThinking: "ai-auto-expand-thinking",
@@ -272,6 +273,15 @@ const BASE_SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     description:
       "Automatically generate or refresh the overview summary when sources finish processing.",
     keywords: ["overview", "summary", "automatic", "generate", "notebook", "sources"],
+  },
+  {
+    id: SETTINGS_IDS.aiAutoSelectNewSources,
+    section: "ai",
+    group: "Sources & Citations",
+    title: "Auto-select new sources",
+    description:
+      "Automatically select a source once it finishes processing and becomes ready to use.",
+    keywords: ["sources", "select", "selected", "automatic", "new", "checkbox", "context"],
   },
   {
     id: SETTINGS_IDS.aiReasoningEffort,

@@ -12,6 +12,7 @@ export const AI_SHOW_CITED_SOURCES_KEY = "aiShowCitedSources";
 export const AI_SHOW_THINKING_KEY = "aiShowThinking";
 export const AI_AUTO_EXPAND_THINKING_KEY = "aiAutoExpandThinking";
 export const AI_AUTO_OVERVIEW_KEY = "aiAutoOverview";
+export const AI_AUTO_SELECT_NEW_SOURCES_KEY = "aiAutoSelectNewSources";
 export const AI_AUTO_ADVANCE_FLASHCARDS_KEY = "aiAutoAdvanceFlashcards";
 export const AI_WEB_SEARCH_ENABLED_KEY = "aiWebSearchEnabled";
 
@@ -72,6 +73,7 @@ export const DEFAULT_AI_SETTINGS = {
   showThinking: true,
   autoExpandThinking: true,
   autoGenerateOverview: true,
+  autoSelectNewSources: true,
   autoAdvanceFlashcards: true,
   webSearchEnabled: true,
 };
