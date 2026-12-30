@@ -2,8 +2,6 @@ import { useState, useEffect, useMemo } from "react";
 
 import {
   AddIcon,
-  UploadIcon,
-  FileIcon,
   FolderAddIcon,
   FolderIcon,
   LinkIcon,
@@ -19,7 +17,6 @@ import {
   Modal,
   SelectList,
   TextField,
-  FilePicker,
   Spinner,
   Menu,
   MenuTrigger,
@@ -40,6 +37,8 @@ import { cn, getSourceCreationErrorMessage } from "@/lib/utils";
 import { SourceChip } from "./SourceChip";
 import { SourceGroupSection } from "./SourceGroupSection";
 import { WebSearchSourcesModal } from "./WebSearchSourcesModal";
+
+type CreatableSourceType = Exclude<SourceType, "File">;
 
 interface SourcesCardProps {
   notebookId: string;
@@ -71,9 +70,8 @@ export function SourcesCard({
   const [isNewGroupModalOpen, setIsNewGroupModalOpen] = useState<boolean>(false);
   const [newGroupTitle, setNewGroupTitle] = useState<string>("");
 
-  const [sourceType, setSourceType] = useState<SourceType>("File");
+  const [sourceType, setSourceType] = useState<CreatableSourceType>("Website");
   const [newSourceLink, setNewSourceLink] = useState<string>("");
-  const [newSourceFile, setNewSourceFile] = useState<File | null>(null);
   const [newSourceTextTitle, setNewSourceTextTitle] = useState<string>("");
   const [newSourceTextContent, setNewSourceTextContent] = useState<string>("");
   const [newSourceLinkError, setNewSourceLinkError] = useState<string>("");
@@ -129,50 +127,40 @@ export function SourcesCard({
     await createGroup();
   }
 
-  const handleOpenModal = (type: SourceType) => {
+  function resetAddSourceForm() {
+    setNewSourceLink("");
+    setNewSourceTextTitle("");
+    setNewSourceTextContent("");
+    setNewSourceGroupId(null);
+    setSourceType("Website");
+    setNewSourceLinkError("");
+  }
+
+  const handleOpenModal = (type: CreatableSourceType) => {
     setSourceType(type);
     setIsAddSourceModalOpen(true);
   };
 
   const { loading: addingSource, refetch: addSource } = useFetch<Source>(
-    sourceType === "File"
-      ? `notebooks/${notebookId}/sources/upload`
-      : sourceType === "Text"
-        ? `notebooks/${notebookId}/sources/text`
-        : `notebooks/${notebookId}/sources`,
+    sourceType === "Text"
+      ? `notebooks/${notebookId}/sources/text`
+      : `notebooks/${notebookId}/sources`,
     {
       method: "POST",
       data:
-        sourceType === "File"
-          ? (() => {
-              const formData = new FormData();
-              if (newSourceFile) {
-                formData.append("file", newSourceFile);
-                formData.append("title", newSourceFile.name);
-                if (newSourceGroupId) {
-                  formData.append("groupId", newSourceGroupId);
-                }
-              }
-              return formData;
-            })()
-          : sourceType === "Text"
-            ? {
-                title: newSourceTextTitle,
-                content: newSourceTextContent,
-                groupId: newSourceGroupId,
-              }
-            : {
-                link: newSourceLink.trim(),
-                groupId: newSourceGroupId,
-              },
-      headers: sourceType === "File" ? {} : { "Content-Type": "application/json" },
+        sourceType === "Text"
+          ? {
+              title: newSourceTextTitle,
+              content: newSourceTextContent,
+              groupId: newSourceGroupId,
+            }
+          : {
+              link: newSourceLink.trim(),
+              groupId: newSourceGroupId,
+            },
+      headers: { "Content-Type": "application/json" },
       onSuccess: () => {
-        setNewSourceLink("");
-        setNewSourceFile(null);
-        setNewSourceTextTitle("");
-        setNewSourceTextContent("");
-        setNewSourceGroupId(null);
-        setSourceType("File");
+        resetAddSourceForm();
         setIsAddSourceModalOpen(false);
         onSourcesChange?.();
       },
@@ -241,18 +229,7 @@ export function SourcesCard({
   async function handleAddSource() {
     setNewSourceLinkError("");
 
-    if (sourceType === "File") {
-      if (!newSourceFile) {
-        setNewSourceLinkError("Please choose a file first");
-        return;
-      }
-
-      const maxFileSize = 50 * 1024 * 1024;
-      if (newSourceFile.size > maxFileSize) {
-        setNewSourceLinkError("File size exceeds the 50MB limit. Please select a smaller file.");
-        return;
-      }
-    } else if (sourceType === "Text") {
+    if (sourceType === "Text") {
       if (!newSourceTextTitle.trim() || !newSourceTextContent.trim()) {
         setNewSourceLinkError("Please add both a title and some content");
         return;
@@ -263,13 +240,12 @@ export function SourcesCard({
         return;
       }
 
-      if (sourceType === "Website" && !/^https?:\/\/.+/i.test(newSourceLink.trim())) {
+      if (!/^https?:\/\/.+/i.test(newSourceLink.trim())) {
         setNewSourceLinkError("Please enter a valid URL starting with http:// or https://");
         return;
       }
 
       if (
-        sourceType === "Website" &&
         /^(https?:\/\/)?([a-z0-9-]+\.)?(youtube\.com\/(watch\?.*v=|embed\/|v\/|shorts\/|live\/)|youtu\.be\/)[a-zA-Z0-9_-]{11}/i.test(
           newSourceLink.trim(),
         )
@@ -285,13 +261,7 @@ export function SourcesCard({
   function handleModalClose() {
     if (!addingSource) {
       setIsAddSourceModalOpen(false);
-      setNewSourceLink("");
-      setNewSourceFile(null);
-      setNewSourceTextTitle("");
-      setNewSourceTextContent("");
-      setNewSourceGroupId(null);
-      setSourceType("File");
-      setNewSourceLinkError("");
+      resetAddSourceForm();
     }
   }
 
@@ -412,11 +382,6 @@ export function SourcesCard({
               </Tooltip>
               <MenuContent>
                 <MenuItem
-                  icon={<FileIcon />}
-                  label="Upload file"
-                  onClick={() => handleOpenModal("File")}
-                />
-                <MenuItem
                   icon={<LinkIcon />}
                   label="Website link"
                   onClick={() => handleOpenModal("Website")}
@@ -517,15 +482,15 @@ export function SourcesCard({
             <div className="flex size-full flex-col items-center justify-start pt-24 text-center">
               <div className="mb-5 flex size-20 items-center justify-center rounded-xs border border-blue-300 bg-blue-50 shadow-sm dark:border-blue-700 dark:bg-blue-950/30">
                 <div className="size-10 text-blue-500 dark:text-blue-400">
-                  <UploadIcon />
+                  <LinkIcon />
                 </div>
               </div>
               <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
                 No sources yet
               </h3>
               <p className="max-w-xs text-sm leading-relaxed text-gray-500 dark:text-gray-400">
-                Add your first source to start gathering information. Upload PDFs, add web links,
-                paste text, or search the web.
+                Start gathering information by adding a web link, pasting text, or searching the
+                web.
               </p>
             </div>
           );
@@ -536,13 +501,7 @@ export function SourcesCard({
         <Modal
           isOpen={isAddSourceModalOpen}
           onClose={handleModalClose}
-          title={
-            sourceType === "File"
-              ? "Upload file"
-              : sourceType === "Website"
-                ? "Add website link"
-                : "Add direct text"
-          }
+          title={sourceType === "Website" ? "Add website link" : "Add direct text"}
           width="md"
           closeOnOutsideClick={!addingSource}
           closeOnEscape={!addingSource}
@@ -555,7 +514,6 @@ export function SourcesCard({
                 variant="primary"
                 onClick={handleAddSource}
                 disabled={
-                  (sourceType === "File" && !newSourceFile) ||
                   (sourceType === "Website" && !newSourceLink.trim()) ||
                   (sourceType === "Text" &&
                     (!newSourceTextTitle.trim() || !newSourceTextContent.trim())) ||
@@ -569,22 +527,6 @@ export function SourcesCard({
           }
         >
           <div className="flex flex-col">
-            {sourceType === "File" && (
-              <FilePicker
-                id="source-file"
-                onChange={(file) => {
-                  setNewSourceFile(file);
-                  if (file) {
-                    setNewSourceLink("");
-                  }
-                }}
-                value={newSourceFile}
-                accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.markdown,.csv,.html,.htm"
-                placeholder="PDF, DOCX, XLSX, PPTX, TXT, MD, CSV or HTML (Max 50MB)"
-                className="h-full"
-              />
-            )}
-
             {sourceType === "Website" && (
               <div className="flex w-full flex-col gap-4">
                 <TextField

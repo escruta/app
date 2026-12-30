@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from "motion/react";
 import { useEffect, useState, useRef, useMemo, useCallback, useLayoutEffect } from "react";
 
-import { FileIcon, RestartIcon, SendIcon, StudyIcon } from "@/components/icons";
+import { LinkIcon, RestartIcon, SendIcon, StudyIcon } from "@/components/icons";
 import { Alert, Button, Divider, TextField, IconButton, Tooltip, Spinner } from "@/components/ui";
 import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
 import {
@@ -1480,15 +1480,15 @@ export function ChatCard({
                 <div className="flex flex-col items-center px-4 pb-2 text-center">
                   <div className="mb-5 flex size-20 items-center justify-center rounded-xs border border-blue-300 bg-blue-50 shadow-sm dark:border-blue-700 dark:bg-blue-950/30">
                     <div className="size-10 text-blue-500 dark:text-blue-400">
-                      <FileIcon />
+                      <LinkIcon />
                     </div>
                   </div>
                   <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
                     No sources here yet
                   </h3>
                   <p className="max-w-xs text-sm leading-relaxed text-gray-500 dark:text-gray-400">
-                    Add sources to start chatting with your documents. You can upload PDFs, paste
-                    text, or add web links.
+                    Add sources to start chatting with them. Add web links, paste text, or search
+                    the web.
                   </p>
                 </div>
               )}

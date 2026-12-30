@@ -9,7 +9,6 @@ export * from "./ContextMenu";
 export * from "./CopyButton";
 export * from "./Divider";
 export * from "./Dropdown";
-export * from "./FilePicker";
 export * from "./IconButton";
 export * from "./Menu";
 export * from "./Modal";

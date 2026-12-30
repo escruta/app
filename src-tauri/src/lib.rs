@@ -1,43 +1,14 @@
-use std::{collections::HashSet, path::PathBuf, sync::Mutex};
 #[cfg(target_os = "macos")]
 use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{
     webview::{NewWindowResponse, PageLoadEvent},
     window::Color,
-    AppHandle, DragDropEvent, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+    AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder,
 };
 
 pub mod storage;
 
 use storage::{read_storage, write_storage, StorageLock};
-
-#[derive(Default)]
-struct DroppedFiles(Mutex<HashSet<PathBuf>>);
-
-#[tauri::command]
-fn read_dropped_file(
-    path: String,
-    state: tauri::State<'_, DroppedFiles>,
-) -> Result<tauri::ipc::Response, String> {
-    let target = PathBuf::from(&path);
-    {
-        let mut allowed = state
-            .0
-            .lock()
-            .map_err(|_| "Failed to lock dropped files".to_string())?;
-        if !allowed.remove(&target) {
-            return Err("File was not dropped into the application".to_string());
-        }
-    }
-
-    let metadata = std::fs::metadata(&target).map_err(|e| e.to_string())?;
-    if !metadata.is_file() {
-        return Err("Dropped item is not a file".to_string());
-    }
-
-    let bytes = std::fs::read(&target).map_err(|e| e.to_string())?;
-    Ok(tauri::ipc::Response::new(bytes))
-}
 
 const MAIN_WINDOW_LABEL: &str = "main";
 const CLOSE_TAB_MENU_ID: &str = "close-tab";
@@ -207,26 +178,12 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 
 pub fn run() {
     tauri::Builder::default()
-        .manage(DroppedFiles::default())
         .manage(StorageLock::default())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_http::init())
-        .invoke_handler(tauri::generate_handler![
-            read_dropped_file,
-            read_storage,
-            write_storage
-        ])
-        .on_window_event(|window, event| {
-            if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
-                if let Ok(mut allowed) = window.state::<DroppedFiles>().0.lock() {
-                    for path in paths {
-                        allowed.insert(path.clone());
-                    }
-                }
-            }
-        })
+        .invoke_handler(tauri::generate_handler![read_storage, write_storage])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_menu(build_menu(app.handle())?)?;
