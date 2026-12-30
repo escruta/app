@@ -23,13 +23,38 @@ const MAX_RENDERED_MARKDOWN_CACHE = 600;
 const staticComponentsCache = new Map<string, Components>();
 const renderedMarkdownCache = new Map<string, ReactElement>();
 
+const CODE_SEGMENT_PATTERN = /(```[\s\S]*?```|`[^`\n]+`)/g;
+const DISPLAY_MATH_PATTERN = /(?<!\\)\$\$([\s\S]*?)(?<!\\)\$\$/g;
+
 function preprocessMarkdownText(text: string): string {
-  if (!text.includes("\\")) return text;
-  return text
+  if (!text.includes("\\") && !text.includes("$$")) return text;
+  const normalized = text
     .replace(/\\\[/g, "$$$$")
     .replace(/\\\]/g, "$$$$")
     .replace(/\\\(/g, "$$")
     .replace(/\\\)/g, "$$");
+
+  if (!normalized.includes("$$")) return normalized;
+
+  const segments = normalized.split(CODE_SEGMENT_PATTERN);
+  for (let i = 0; i < segments.length; i += 2) {
+    if (!segments[i].includes("$$")) continue;
+    segments[i] = segments[i].replace(
+      DISPLAY_MATH_PATTERN,
+      (match, body: string, offset: number, full: string) => {
+        if (!body.includes("\n")) return match;
+        const trimmed = body.trim();
+        if (!trimmed) return match;
+        const prevChar = offset > 0 ? full[offset - 1] : "";
+        const nextChar = full[offset + match.length] ?? "";
+        const leading = prevChar && prevChar !== "\n" ? "\n" : "";
+        const trailing = nextChar && nextChar !== "\n" ? "\n" : "";
+        return `${leading}$$\n${trimmed}\n$$${trailing}`;
+      },
+    );
+  }
+
+  return segments.join("");
 }
 
 function detectMarkdownPlugins(text: string) {
