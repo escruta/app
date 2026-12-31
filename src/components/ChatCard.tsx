@@ -23,7 +23,7 @@ import type {
   Token,
 } from "@/interfaces";
 import { appFetch } from "@/lib/http";
-import { getHttpErrorMessage } from "@/lib/utils";
+import { cn, getHttpErrorMessage } from "@/lib/utils";
 
 import { ChatMessage, type Message } from "./chat/ChatMessage";
 import { ChatOptionsButton } from "./chat/ChatOptionsButton";
@@ -1272,7 +1272,12 @@ export function ChatCard({
           disabled={isBusy}
           onCloseFocus={focusInputAfterRender}
         />
-        <div className="flex min-h-11 min-w-0 flex-1 items-end gap-2 rounded-xs border border-gray-300 bg-white px-3.5 py-1.5 shadow-xs transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 hover:border-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:focus-within:border-blue-400 dark:focus-within:ring-blue-400/20 dark:hover:border-gray-600">
+        <div
+          className={cn(
+            "flex min-h-11 min-w-0 flex-1 items-end gap-2 rounded-xs border border-gray-300 bg-white px-3.5 py-1.5 shadow-xs transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:focus-within:border-blue-400 dark:focus-within:ring-blue-400/20",
+            !isInputDisabled && "hover:border-gray-400 dark:hover:border-gray-600",
+          )}
+        >
           <TextField
             id="chat-input"
             value={input}
@@ -1291,7 +1296,7 @@ export function ChatCard({
                       : `Ask a question (${readySelectedSourceIds.length} source${readySelectedSourceIds.length !== 1 ? "s" : ""} selected)...`
                     : "Select sources to start chatting..."
             }
-            className="my-0.75 min-h-0! min-w-0 flex-1 rounded-xs border-0 bg-transparent p-0 text-base leading-6 shadow-none transition-none focus:border-transparent focus:ring-0 dark:bg-transparent dark:focus:ring-0"
+            className="my-0.75 min-h-0! min-w-0 flex-1 rounded-xs border-0 bg-white p-0 text-base leading-6 shadow-none transition-none focus:border-transparent focus:ring-0 disabled:bg-white disabled:opacity-100 dark:bg-gray-900 dark:focus:ring-0 dark:disabled:bg-gray-900"
             disabled={isInputDisabled}
             autoFocus={autoFocus}
             minRows={1}

@@ -143,7 +143,7 @@ export function ChatOptionsButton({
           size="md"
           variant="secondary"
           className={cn(
-            "size-11",
+            "size-11 disabled:border-gray-200 disabled:bg-white disabled:text-gray-400 disabled:opacity-100 dark:disabled:border-gray-800 dark:disabled:bg-gray-900 dark:disabled:text-gray-600",
             isOpen &&
               "border-blue-500 ring-2 ring-blue-500/20 hover:border-blue-500 hover:bg-white hover:text-gray-700 active:bg-white dark:border-blue-400 dark:ring-blue-400/20 dark:hover:border-blue-400 dark:hover:bg-gray-900 dark:hover:text-gray-200 dark:active:bg-gray-900",
           )}
