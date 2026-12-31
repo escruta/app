@@ -22,6 +22,7 @@ import type {
   Token,
 } from "@/interfaces";
 import { appFetch } from "@/lib/http";
+import { splitSemanticBlocks } from "@/lib/semanticBlocks";
 import { getHttpErrorMessage } from "@/lib/utils";
 
 import { ChatInput, type ChatInputHandle } from "./chat/ChatInput";
@@ -288,6 +289,7 @@ export function ChatCard({
   const chatRootRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const pendingMessageRef = useRef<string | null>(null);
+  const pendingStreamTextRef = useRef<{ messageId: string; text: string } | null>(null);
   const chatInputRef = useRef<HTMLTextAreaElement | null>(null);
   const chatInputHandleRef = useRef<ChatInputHandle | null>(null);
   const inputObserverRef = useRef<ResizeObserver | null>(null);
@@ -379,6 +381,7 @@ export function ChatCard({
         setLoadConversationError(null);
         setExtraBottomSpacer(0);
         setPendingAlign(false);
+        pendingStreamTextRef.current = null;
         savedScrollTopRef.current = null;
         anchorMessageIdRef.current = null;
         setEditingMessageId(null);
@@ -454,6 +457,49 @@ export function ChatCard({
   const streamingMessageIdRef = useRef<string | null>(null);
   const streamingUserMessageIdRef = useRef<string | null>(null);
 
+  const appendStreamText = useCallback((messageId: string, chunk: string) => {
+    if (!chunk) return;
+    setMessages((prev) =>
+      prev.map((m) => {
+        if (m.id !== messageId) return m;
+        const existing = (m.thinkingSteps ?? []).map((s) =>
+          s.type === "thought" && s.status === "running" ? { ...s, status: "done" as const } : s,
+        );
+        const last = existing[existing.length - 1];
+        let nextSteps: AgentStep[];
+        if (last && last.type === "text") {
+          nextSteps = [
+            ...existing.slice(0, -1),
+            { ...last, detail: `${last.detail ?? ""}${chunk}`, status: "running" as const },
+          ];
+        } else {
+          nextSteps = [
+            ...existing,
+            {
+              id: `text-${existing.length + 1}`,
+              type: "text",
+              title: "",
+              detail: chunk,
+              status: "running",
+            },
+          ];
+        }
+        return { ...m, text: m.text + chunk, thinkingSteps: nextSteps };
+      }),
+    );
+  }, []);
+
+  const flushPendingStreamText = useCallback(
+    (messageId: string | null) => {
+      const pending = pendingStreamTextRef.current;
+      pendingStreamTextRef.current = null;
+      if (!messageId || !pending || pending.messageId !== messageId) return;
+      if (!pending.text.trim()) return;
+      appendStreamText(messageId, pending.text);
+    },
+    [appendStreamText],
+  );
+
   const {
     stream: streamChat,
     isStreaming: isChatLoading,
@@ -479,6 +525,7 @@ export function ChatCard({
     onStep: (step) => {
       const id = streamingMessageIdRef.current;
       if (!id) return;
+      flushPendingStreamText(id);
       setMessages((prev) =>
         prev.map((m) => {
           if (m.id !== id) return m;
@@ -506,6 +553,7 @@ export function ChatCard({
     onThought: (stepId, delta) => {
       const id = streamingMessageIdRef.current;
       if (!id) return;
+      flushPendingStreamText(id);
       setMessages((prev) =>
         prev.map((m) => {
           if (m.id !== id) return m;
@@ -535,34 +583,13 @@ export function ChatCard({
     onToken: (chunk) => {
       const id = streamingMessageIdRef.current;
       if (!id) return;
-      setMessages((prev) =>
-        prev.map((m) => {
-          if (m.id !== id) return m;
-          const existing = (m.thinkingSteps ?? []).map((s) =>
-            s.type === "thought" && s.status === "running" ? { ...s, status: "done" as const } : s,
-          );
-          const last = existing[existing.length - 1];
-          let nextSteps: AgentStep[];
-          if (last && last.type === "text") {
-            nextSteps = [
-              ...existing.slice(0, -1),
-              { ...last, detail: `${last.detail ?? ""}${chunk}`, status: "running" as const },
-            ];
-          } else {
-            nextSteps = [
-              ...existing,
-              {
-                id: `text-${existing.length + 1}`,
-                type: "text",
-                title: "",
-                detail: chunk,
-                status: "running",
-              },
-            ];
-          }
-          return { ...m, text: m.text + chunk, thinkingSteps: nextSteps };
-        }),
-      );
+      const pending = pendingStreamTextRef.current;
+      const buffered = pending && pending.messageId === id ? pending.text : "";
+      const { complete, rest } = splitSemanticBlocks(buffered + chunk);
+      pendingStreamTextRef.current = { messageId: id, text: rest };
+      if (complete) {
+        appendStreamText(id, complete);
+      }
     },
     onSources: (sources) => {
       const id = streamingMessageIdRef.current;
@@ -577,6 +604,7 @@ export function ChatCard({
     },
     onDone: (result) => {
       const id = streamingMessageIdRef.current;
+      flushPendingStreamText(id);
       const userClientId = streamingUserMessageIdRef.current;
       if (id || userClientId) {
         setMessages((prev) =>
@@ -613,6 +641,7 @@ export function ChatCard({
     },
     onError: (status, message) => {
       console.error("Error streaming chat:", status, message);
+      pendingStreamTextRef.current = null;
       const id = streamingMessageIdRef.current;
       const errorText =
         status === 0 && message?.trim() ? message.trim() : getHttpErrorMessage(status);
@@ -745,6 +774,7 @@ export function ChatCard({
     async (overrideConversationId: string | null = conversationId) => {
       const aiMessageId = (Date.now() + 1).toString();
       streamingMessageIdRef.current = aiMessageId;
+      pendingStreamTextRef.current = null;
       const aiMessage: Message = {
         id: aiMessageId,
         text: "",
@@ -781,6 +811,7 @@ export function ChatCard({
     abortChatStream();
     const id = streamingMessageIdRef.current;
     if (id) {
+      flushPendingStreamText(id);
       setMessages((prev) =>
         prev.flatMap((m) => {
           if (m.id !== id) return [m];
@@ -802,7 +833,7 @@ export function ChatCard({
     streamingUserMessageIdRef.current = null;
     lastStreamFinishedAtRef.current = Date.now();
     setIsBackendGenerating(false);
-  }, [abortChatStream]);
+  }, [abortChatStream, flushPendingStreamText]);
 
   const handleSendMessage = (rawInput: string): boolean => {
     const userText = rawInput.trim();
@@ -879,6 +910,7 @@ export function ChatCard({
       const aiClientId = (Date.now() + 1).toString();
       streamingUserMessageIdRef.current = targetUserMessage.id;
       streamingMessageIdRef.current = aiClientId;
+      pendingStreamTextRef.current = null;
       pendingMessageRef.current = trimmed;
 
       savedScrollTopRef.current = scrollContainerRef.current?.scrollTop ?? null;
@@ -971,6 +1003,7 @@ export function ChatCard({
       const aiClientId = (Date.now() + 1).toString();
       streamingUserMessageIdRef.current = userMessage.id;
       streamingMessageIdRef.current = aiClientId;
+      pendingStreamTextRef.current = null;
       pendingMessageRef.current = userMessage.text;
 
       savedScrollTopRef.current = scrollContainerRef.current?.scrollTop ?? null;
@@ -1062,6 +1095,7 @@ export function ChatCard({
           throw new Error(`Failed to switch message version (${response.status})`);
         }
         const data = (await response.json()) as ConversationMessages;
+        pendingStreamTextRef.current = null;
         const nextMessages = mapConversationMessages(conversationId, data);
         const switchedIndex = nextMessages.findIndex((m) => m.messageId === targetMessageId);
         let anchorClientId: string | null = null;
