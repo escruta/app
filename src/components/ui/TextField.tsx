@@ -1,4 +1,4 @@
-import { useRef, useEffect, useCallback } from "react";
+import { useRef, useEffect, useLayoutEffect, useCallback } from "react";
 
 import { SearchIcon, CloseIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
@@ -75,7 +75,7 @@ export function TextField({
     textarea.style.height = newHeight + "px";
   }, [maxRows]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!multiline) return;
     resizeTextarea();
   }, [value, multiline, minRows, resizeTextarea]);
@@ -110,10 +110,7 @@ export function TextField({
       ref={textareaRef}
       id={id}
       value={value}
-      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-        resizeTextarea();
-        (onChange as (e: React.ChangeEvent<HTMLTextAreaElement>) => void)(e);
-      }}
+      onChange={onChange as (e: React.ChangeEvent<HTMLTextAreaElement>) => void}
       onKeyDown={onKeyDown as ((e: React.KeyboardEvent<HTMLTextAreaElement>) => void) | undefined}
       onBlur={onBlur as ((e: React.FocusEvent<HTMLTextAreaElement>) => void) | undefined}
       className={inputClassName}

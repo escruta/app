@@ -1,8 +1,8 @@
 import { motion, AnimatePresence } from "motion/react";
 import { useEffect, useState, useRef, useMemo, useCallback, useLayoutEffect } from "react";
 
-import { LinkIcon, RestartIcon, SendIcon } from "@/components/icons";
-import { Alert, Button, Divider, TextField, IconButton, Tooltip, Spinner } from "@/components/ui";
+import { LinkIcon, RestartIcon } from "@/components/icons";
+import { Alert, Button, Divider, Spinner } from "@/components/ui";
 import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
 import {
   useFetch,
@@ -10,7 +10,6 @@ import {
   useChatStream,
   useRealtimeEvent,
   useRealtimeReconnect,
-  useShortcut,
   useAccessibility,
 } from "@/hooks";
 import type {
@@ -23,8 +22,9 @@ import type {
   Token,
 } from "@/interfaces";
 import { appFetch } from "@/lib/http";
-import { cn, getHttpErrorMessage } from "@/lib/utils";
+import { getHttpErrorMessage } from "@/lib/utils";
 
+import { ChatInput, type ChatInputHandle } from "./chat/ChatInput";
 import { ChatMessage, type Message } from "./chat/ChatMessage";
 import { ChatOptionsButton } from "./chat/ChatOptionsButton";
 import { ExampleQuestions } from "./chat/ExampleQuestions";
@@ -188,7 +188,6 @@ export function ChatCard({
   );
 
   const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState<string>(initialPrompt?.trim() ?? "");
   const [mode, setMode] = useState<ChatMode>(initialMode ?? defaultChatMode ?? "NORMAL");
   const appliedPromptRef = useRef<string | null>(initialPrompt?.trim() || null);
   const [conversationId, setConversationId] = useState<string | null>(
@@ -290,6 +289,7 @@ export function ChatCard({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const pendingMessageRef = useRef<string | null>(null);
   const chatInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const chatInputHandleRef = useRef<ChatInputHandle | null>(null);
   const inputObserverRef = useRef<ResizeObserver | null>(null);
   const [inputHeight, setInputHeight] = useState(0);
   const [extraBottomSpacer, setExtraBottomSpacer] = useState(0);
@@ -804,12 +804,12 @@ export function ChatCard({
     setIsBackendGenerating(false);
   }, [abortChatStream]);
 
-  const handleSendMessage = async () => {
-    if (!input.trim() || isBusy || isLoadingConversation || readySelectedSourceIds.length === 0) {
-      return;
+  const handleSendMessage = (rawInput: string): boolean => {
+    const userText = rawInput.trim();
+    if (!userText || isBusy || isLoadingConversation || readySelectedSourceIds.length === 0) {
+      return false;
     }
 
-    const userText = input.trim();
     const userMessage: Message = {
       id: Date.now().toString(),
       text: userText,
@@ -821,12 +821,12 @@ export function ChatCard({
     savedScrollTopRef.current = scrollContainerRef.current?.scrollTop ?? null;
     anchorMessageIdRef.current = userMessage.id;
     setMessages((prevMessages) => [...prevMessages, userMessage]);
-    setInput("");
     pendingMessageRef.current = userText;
     streamingUserMessageIdRef.current = userMessage.id;
     setPendingAlign(true);
 
-    await handleStreamChat();
+    void handleStreamChat();
+    return true;
   };
 
   useEffect(() => {
@@ -838,24 +838,9 @@ export function ChatCard({
     if (initialMode) {
       setMode(initialMode);
     }
-    setInput(trimmed);
+    chatInputHandleRef.current?.setInput(trimmed);
     focusInputAfterRender();
   }, [initialPrompt, initialMode, initialConversationId, focusInputAfterRender]);
-
-  const handleInputKeyDown = useShortcut(
-    "chat-send",
-    () => {
-      void handleSendMessage();
-    },
-    {
-      enabled:
-        !isBusy &&
-        !isLoadingConversation &&
-        !loadConversationError &&
-        readySelectedSourceIds.length > 0 &&
-        input.trim().length > 0,
-    },
-  );
 
   const handleStartEdit = useCallback(
     (messageIndex: number) => {
@@ -1254,7 +1239,7 @@ export function ChatCard({
             void refetchExampleQuestions(forced);
           }}
           onQuestionSelect={(q) => {
-            setInput(q);
+            chatInputHandleRef.current?.setInput(q);
             focusInputAfterRender();
           }}
         />
@@ -1272,66 +1257,28 @@ export function ChatCard({
           disabled={isBusy}
           onCloseFocus={focusInputAfterRender}
         />
-        <div
-          className={cn(
-            "flex min-h-11 min-w-0 flex-1 items-end gap-2 rounded-xs border border-gray-300 bg-white px-3.5 py-1.5 shadow-xs transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:focus-within:border-blue-400 dark:focus-within:ring-blue-400/20",
-            !isInputDisabled && "hover:border-gray-400 dark:hover:border-gray-600",
-          )}
-        >
-          <TextField
-            id="chat-input"
-            value={input}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setInput(e.target.value)}
-            onKeyDown={handleInputKeyDown}
-            placeholder={
-              sourcesCount === 0
-                ? "Add sources to start chatting..."
-                : readySourcesCount === 0
-                  ? pendingSourcesCount > 0
-                    ? "Waiting for sources to finish processing..."
-                    : "Add a valid source to start chatting..."
-                  : readySelectedSourceIds.length > 0
-                    ? isLearningMode
-                      ? `Ask to learn (${readySelectedSourceIds.length} source${readySelectedSourceIds.length !== 1 ? "s" : ""} selected)...`
-                      : `Ask a question (${readySelectedSourceIds.length} source${readySelectedSourceIds.length !== 1 ? "s" : ""} selected)...`
-                    : "Select sources to start chatting..."
-            }
-            className="my-0.75 min-h-0! min-w-0 flex-1 rounded-xs border-0 bg-white p-0 text-base leading-6 shadow-none transition-none focus:border-transparent focus:ring-0 disabled:bg-white disabled:opacity-100 dark:bg-gray-900 dark:focus:ring-0 dark:disabled:bg-gray-900"
-            disabled={isInputDisabled}
-            autoFocus={autoFocus}
-            minRows={1}
-            maxRows={8}
-            multiline
-          />
-        </div>
-        {isChatLoading ? (
-          <Tooltip text="Stop generating" position="top" className="flex shrink-0">
-            <IconButton
-              icon={
-                <svg viewBox="0 0 24 24" fill="currentColor" className="size-4.5">
-                  <rect x="6" y="6" width="12" height="12" rx="1.5" />
-                </svg>
-              }
-              onClick={handleStopStream}
-              ariaLabel="Stop generating"
-              size="md"
-              className="size-11"
-              variant="secondary"
-            />
-          </Tooltip>
-        ) : (
-          <Tooltip text="Send your question" position="top" className="flex shrink-0">
-            <IconButton
-              icon={<SendIcon className="size-4.5" />}
-              onClick={handleSendMessage}
-              disabled={isInputDisabled || !input.trim()}
-              ariaLabel="Send your question"
-              size="md"
-              className="size-11 disabled:border-blue-300 disabled:bg-blue-300 disabled:text-white disabled:opacity-100 dark:disabled:border-blue-800 dark:disabled:bg-blue-900 dark:disabled:text-blue-400"
-              variant="primary"
-            />
-          </Tooltip>
-        )}
+        <ChatInput
+          ref={chatInputHandleRef}
+          initialValue={initialPrompt?.trim() ?? ""}
+          placeholder={
+            sourcesCount === 0
+              ? "Add sources to start chatting..."
+              : readySourcesCount === 0
+                ? pendingSourcesCount > 0
+                  ? "Waiting for sources to finish processing..."
+                  : "Add a valid source to start chatting..."
+                : readySelectedSourceIds.length > 0
+                  ? isLearningMode
+                    ? `Ask to learn (${readySelectedSourceIds.length} source${readySelectedSourceIds.length !== 1 ? "s" : ""} selected)...`
+                    : `Ask a question (${readySelectedSourceIds.length} source${readySelectedSourceIds.length !== 1 ? "s" : ""} selected)...`
+                  : "Select sources to start chatting..."
+          }
+          disabled={isInputDisabled}
+          autoFocus={autoFocus}
+          isChatLoading={isChatLoading}
+          onSend={handleSendMessage}
+          onStop={handleStopStream}
+        />
       </div>
     </div>
   );
