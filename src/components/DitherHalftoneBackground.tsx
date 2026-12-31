@@ -72,7 +72,7 @@ const GRAY_DARK_STYLES = [
   "rgba(192, 192, 192, 0.32)",
 ] as const;
 
-export type DitherHalftoneVariant = "default" | "settings" | "tabs" | "welcome";
+export type DitherHalftoneVariant = "default" | "settings" | "welcome";
 
 interface HalftoneVariantConfig {
   containerClassName: string;
@@ -144,29 +144,6 @@ const VARIANT_CONFIGS: Record<DitherHalftoneVariant, HalftoneVariantConfig> = {
     clearanceMin: 0.2,
     fieldGain: 0.78,
     pointerGain: 0.18,
-  },
-  tabs: {
-    containerClassName: "inset-0 h-full",
-    cellPx: 7.5,
-    lightStyles: CRISP_LIGHT_STYLES,
-    darkStyles: CRISP_DARK_STYLES,
-    baseHorizonNarrow: 0.78,
-    baseHorizonWide: 0.84,
-    sideSwellNarrow: 0.14,
-    sideSwellWide: 0.22,
-    anchorDepthNarrow: 0.32,
-    anchorDepthWide: 0.38,
-    topAnchorStrength: 0.14,
-    topFadeEnd: 0,
-    bottomFadeStart: 0.84,
-    clearCenterX: 0.18,
-    clearScaleXNarrow: 1.1,
-    clearScaleXWide: 1.4,
-    clearCenterY: 0.5,
-    clearScaleY: 1.35,
-    clearanceMin: 0.24,
-    fieldGain: 0.72,
-    pointerGain: 0.16,
   },
   welcome: {
     containerClassName: "inset-0 h-full",

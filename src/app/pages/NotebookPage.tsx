@@ -647,7 +647,6 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
   const [containerWidth, setContainerWidth] = useState<number>(0);
   const [activeResizer, setActiveResizer] = useState<"left" | "split" | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
-  const tabsBarRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
   const [splitRatio, setSplitRatio] = useState<number>(() =>
@@ -2003,11 +2002,7 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
 
   const centerColumn = (
     <div ref={centerRef} className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <div
-        ref={tabsBarRef}
-        className="relative flex h-12 shrink-0 overflow-hidden bg-gray-50/60 dark:bg-gray-900/40"
-      >
-        <DitherHalftoneBackground variant="tabs" interactionTargetRef={tabsBarRef} />
+      <div className="relative flex h-12 shrink-0 overflow-hidden bg-gray-50/60 dark:bg-gray-900/40">
         <div
           className="relative z-1 min-w-0 shrink-0 overflow-hidden"
           style={{ width: splitActive ? `${effectiveSplitRatio}%` : "100%" }}
