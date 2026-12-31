@@ -21,6 +21,8 @@ interface ChatOptionsButtonProps {
   onResponseDetailChange: (detail: ResponseDetail) => void;
   webSearchEnabled: boolean;
   onWebSearchEnabledChange: (enabled: boolean) => void;
+  learningModeEnabled: boolean;
+  onLearningModeChange: (enabled: boolean) => void;
   disabled?: boolean;
   onCloseFocus?: () => void;
 }
@@ -32,6 +34,8 @@ export function ChatOptionsButton({
   onResponseDetailChange,
   webSearchEnabled,
   onWebSearchEnabledChange,
+  learningModeEnabled,
+  onLearningModeChange,
   disabled = false,
   onCloseFocus,
 }: ChatOptionsButtonProps) {
@@ -40,13 +44,17 @@ export function ChatOptionsButton({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const webSearchSwitchId = useId();
+  const webSearchLabelId = useId();
+  const webSearchDescriptionId = useId();
+  const learningModeSwitchId = useId();
+  const learningModeLabelId = useId();
+  const learningModeDescriptionId = useId();
   const [position, setPosition] = useState<{ bottom: number; left: number }>({
     bottom: 0,
     left: 0,
   });
 
-  const hasCustomOptions =
-    reasoningEffort !== "low" || responseDetail !== "balanced" || !webSearchEnabled;
   const activeEffort = REASONING_EFFORT_OPTIONS.find((o) => o.value === reasoningEffort);
 
   const close = useCallback(
@@ -118,15 +126,7 @@ export function ChatOptionsButton({
   return (
     <div className="relative flex shrink-0">
       <Tooltip
-        text={
-          isOpen
-            ? ""
-            : hasCustomOptions
-              ? webSearchEnabled
-                ? `AI options (Effort: ${activeEffort?.label ?? reasoningEffort})`
-                : "AI options (Web search off)"
-              : "AI options"
-        }
+        text={isOpen ? "" : "Chat options"}
         position="top"
         hideOnClick
         className="flex shrink-0"
@@ -136,7 +136,7 @@ export function ChatOptionsButton({
           icon={<SlidersIcon className="size-4.5" />}
           onClick={toggle}
           disabled={disabled}
-          ariaLabel="AI options"
+          ariaLabel="Chat options"
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           aria-controls={isOpen ? panelId : undefined}
@@ -157,7 +157,7 @@ export function ChatOptionsButton({
               ref={panelRef}
               id={panelId}
               role="dialog"
-              aria-label="AI options"
+              aria-label="Chat options"
               initial={effectiveReducedMotion ? false : { opacity: 0, y: 6, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={effectiveReducedMotion ? undefined : { opacity: 0, y: 6, scale: 0.98 }}
@@ -177,14 +177,9 @@ export function ChatOptionsButton({
             >
               <div className="flex flex-col gap-3">
                 <div>
-                  <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                    <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">
-                      Reasoning effort
-                    </p>
-                    <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                      {activeEffort?.label}
-                    </span>
-                  </div>
+                  <p className="mb-1.5 text-xs font-semibold text-gray-900 dark:text-gray-100">
+                    Reasoning effort
+                  </p>
                   <SegmentedControl
                     ariaLabel="Reasoning effort"
                     options={REASONING_EFFORT_OPTIONS}
@@ -214,22 +209,63 @@ export function ChatOptionsButton({
 
                 <div className="-mx-3 h-px bg-gray-200 dark:bg-gray-800" />
 
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">
+                <label
+                  htmlFor={webSearchSwitchId}
+                  className="group flex cursor-pointer items-start justify-between gap-3 select-none"
+                >
+                  <span className="block min-w-0">
+                    <span
+                      id={webSearchLabelId}
+                      className="block text-xs font-semibold text-gray-900 dark:text-gray-100"
+                    >
                       Web search
-                    </p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+                    </span>
+                    <span
+                      id={webSearchDescriptionId}
+                      className="mt-0.5 block text-[11px] leading-relaxed text-gray-500 dark:text-gray-400"
+                    >
                       Let the assistant search the public web when your sources aren&apos;t enough.
-                    </p>
-                  </div>
+                    </span>
+                  </span>
                   <Switch
+                    id={webSearchSwitchId}
                     checked={webSearchEnabled}
                     onChange={onWebSearchEnabledChange}
-                    ariaLabel="Enable web search"
+                    ariaLabelledBy={webSearchLabelId}
+                    ariaDescribedBy={webSearchDescriptionId}
                     className="mt-0.5"
                   />
-                </div>
+                </label>
+
+                <div className="-mx-3 h-px bg-gray-200 dark:bg-gray-800" />
+
+                <label
+                  htmlFor={learningModeSwitchId}
+                  className="group flex cursor-pointer items-start justify-between gap-3 select-none"
+                >
+                  <span className="block min-w-0">
+                    <span
+                      id={learningModeLabelId}
+                      className="block text-xs font-semibold text-gray-900 dark:text-gray-100"
+                    >
+                      Learning mode
+                    </span>
+                    <span
+                      id={learningModeDescriptionId}
+                      className="mt-0.5 block text-[11px] leading-relaxed text-gray-500 dark:text-gray-400"
+                    >
+                      Guides you step by step with Socratic questions.
+                    </span>
+                  </span>
+                  <Switch
+                    id={learningModeSwitchId}
+                    checked={learningModeEnabled}
+                    onChange={onLearningModeChange}
+                    ariaLabelledBy={learningModeLabelId}
+                    ariaDescribedBy={learningModeDescriptionId}
+                    className="mt-0.5"
+                  />
+                </label>
               </div>
             </motion.div>
           )}

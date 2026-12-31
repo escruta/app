@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from "motion/react";
 import { useEffect, useState, useRef, useMemo, useCallback, useLayoutEffect } from "react";
 
-import { LinkIcon, RestartIcon, SendIcon, StudyIcon } from "@/components/icons";
+import { LinkIcon, RestartIcon, SendIcon } from "@/components/icons";
 import { Alert, Button, Divider, TextField, IconButton, Tooltip, Spinner } from "@/components/ui";
 import { AUTH_TOKEN_KEY, BACKEND_BASE_URL } from "@/config";
 import {
@@ -23,7 +23,7 @@ import type {
   Token,
 } from "@/interfaces";
 import { appFetch } from "@/lib/http";
-import { cn, getHttpErrorMessage } from "@/lib/utils";
+import { getHttpErrorMessage } from "@/lib/utils";
 
 import { ChatMessage, type Message } from "./chat/ChatMessage";
 import { ChatOptionsButton } from "./chat/ChatOptionsButton";
@@ -1267,10 +1267,12 @@ export function ChatCard({
           onResponseDetailChange={setResponseDetail}
           webSearchEnabled={webSearchEnabled}
           onWebSearchEnabledChange={setWebSearchEnabled}
+          learningModeEnabled={isLearningMode}
+          onLearningModeChange={(enabled) => setMode(enabled ? "LEARNING" : "NORMAL")}
           disabled={isBusy}
           onCloseFocus={focusInputAfterRender}
         />
-        <div className="flex min-h-11 min-w-0 flex-1 items-end gap-2 rounded-xs border border-gray-300 bg-white py-1.5 pr-1.5 pl-3.5 shadow-xs transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 hover:border-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:focus-within:border-blue-400 dark:focus-within:ring-blue-400/20 dark:hover:border-gray-600">
+        <div className="flex min-h-11 min-w-0 flex-1 items-end gap-2 rounded-xs border border-gray-300 bg-white px-3.5 py-1.5 shadow-xs transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 hover:border-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:focus-within:border-blue-400 dark:focus-within:ring-blue-400/20 dark:hover:border-gray-600">
           <TextField
             id="chat-input"
             value={input}
@@ -1296,58 +1298,6 @@ export function ChatCard({
             maxRows={8}
             multiline
           />
-          <Tooltip
-            text={
-              <div className="max-w-56 px-2.5 py-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">
-                    Learning mode
-                  </span>
-                  <span
-                    className={cn(
-                      "rounded-xs px-1.5 py-0.5 text-[10px] leading-none font-semibold tracking-wide uppercase",
-                      isLearningMode
-                        ? "bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400"
-                        : "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400",
-                    )}
-                  >
-                    {isLearningMode ? "On" : "Off"}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                  {isLearningMode
-                    ? "Guiding you step by step. Click for direct answers."
-                    : "Guides you step by step with Socratic questions."}
-                </p>
-              </div>
-            }
-            position="top"
-            hideOnClick={false}
-            className="flex shrink-0"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setMode((prev) => (prev === "LEARNING" ? "NORMAL" : "LEARNING"));
-                focusInputAfterRender();
-              }}
-              disabled={isBusy}
-              aria-pressed={isLearningMode}
-              aria-label={isLearningMode ? "Disable learning mode" : "Enable learning mode"}
-              className={cn(
-                "inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-xs border px-2 text-xs font-medium select-none",
-                "transition-[background-color,border-color,color,box-shadow] duration-150",
-                "focus-visible:ring-2 focus-visible:ring-blue-500/25 focus-visible:outline-none dark:focus-visible:ring-blue-400/25",
-                "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
-                isLearningMode
-                  ? "border-blue-200 bg-blue-50 text-blue-600 hover:border-blue-300 hover:bg-blue-100/70 active:bg-blue-100 dark:border-blue-500/35 dark:bg-blue-950/50 dark:text-blue-400 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/80 dark:active:bg-blue-950"
-                  : "border-transparent bg-transparent text-gray-500 hover:bg-gray-100 hover:text-gray-700 active:bg-gray-200/70 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200 dark:active:bg-gray-700",
-              )}
-            >
-              <StudyIcon className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>Learning</span>
-            </button>
-          </Tooltip>
         </div>
         {isChatLoading ? (
           <Tooltip text="Stop generating" position="top" className="flex shrink-0">
