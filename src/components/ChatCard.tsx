@@ -28,6 +28,7 @@ import { cn, getHttpErrorMessage } from "@/lib/utils";
 import { ChatMessage, type Message } from "./chat/ChatMessage";
 import { ChatOptionsButton } from "./chat/ChatOptionsButton";
 import { ExampleQuestions } from "./chat/ExampleQuestions";
+import { DitherHalftoneBackground } from "./DitherHalftoneBackground";
 import {
   AI_CUSTOM_INSTRUCTIONS_KEY,
   AI_DEFAULT_CHAT_MODE_KEY,
@@ -285,6 +286,7 @@ export function ChatCard({
   );
 
   useRealtimeEvent("summary.updated", handleSummaryUpdated);
+  const chatRootRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const pendingMessageRef = useRef<string | null>(null);
   const chatInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -1380,8 +1382,13 @@ export function ChatCard({
   );
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden" onClick={handleCardClick}>
-      <div className="flex h-15 items-center px-4 pt-4 pb-3">
+    <div
+      ref={chatRootRef}
+      className="relative isolate flex h-full flex-col overflow-hidden"
+      onClick={handleCardClick}
+    >
+      <DitherHalftoneBackground variant="chat" active={isBusy} interactionTargetRef={chatRootRef} />
+      <div className="relative z-10 flex h-15 items-center px-4 pt-4 pb-3">
         <h2 className="flex min-w-0 flex-1 items-baseline gap-1.5">
           <span className="shrink-0 text-xs font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">
             Chat /{" "}
@@ -1391,8 +1398,8 @@ export function ChatCard({
           </span>
         </h2>
       </div>
-      <Divider className="my-0" />
-      <div className="relative min-h-0 flex-1">
+      <Divider className="relative z-10 my-0" />
+      <div className="relative z-10 min-h-0 flex-1">
         {messages.length > 0 ? (
           <div
             ref={scrollContainerRef}
@@ -1496,8 +1503,8 @@ export function ChatCard({
           </div>
         )}
       </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 shrink-0">
-        <div className="absolute inset-x-4 -top-12 bottom-0 bg-linear-to-t from-white from-50% to-transparent dark:from-gray-950/90 dark:from-50% dark:to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 shrink-0">
+        <div className="absolute inset-x-4 -top-12 bottom-0 bg-linear-to-t from-white from-50% to-transparent dark:from-gray-950/70 dark:from-50% dark:to-transparent" />
         {inputField}
       </div>
     </div>

@@ -57,6 +57,20 @@ const CRISP_DARK_STYLES = [
   "rgba(75, 171, 253, 0.42)",
 ] as const;
 
+const CHAT_LIGHT_STYLES = [
+  "rgba(133, 197, 255, 0.16)",
+  "rgba(75, 171, 253, 0.22)",
+  "rgba(39, 154, 253, 0.28)",
+  "rgba(3, 136, 252, 0.34)",
+] as const;
+
+const CHAT_DARK_STYLES = [
+  "rgba(75, 171, 253, 0.16)",
+  "rgba(75, 171, 253, 0.26)",
+  "rgba(133, 197, 255, 0.34)",
+  "rgba(174, 217, 255, 0.46)",
+] as const;
+
 // Neutral gray ramp for settings so the side panels match the monochrome chrome.
 const GRAY_LIGHT_STYLES = [
   "rgba(128, 128, 128, 0.14)",
@@ -72,10 +86,14 @@ const GRAY_DARK_STYLES = [
   "rgba(192, 192, 192, 0.32)",
 ] as const;
 
-export type DitherHalftoneVariant = "default" | "settings" | "welcome";
+export type DitherHalftoneVariant = "default" | "chat" | "settings" | "welcome";
 
 interface HalftoneVariantConfig {
   containerClassName: string;
+  origin?: "top" | "bottom";
+  motionSpeed?: number;
+  frameIntervalMs?: number;
+  horizonWaveScale?: number;
   cellPx: number;
   lightStyles: readonly [string, string, string, string];
   darkStyles: readonly [string, string, string, string];
@@ -121,6 +139,33 @@ const VARIANT_CONFIGS: Record<DitherHalftoneVariant, HalftoneVariantConfig> = {
     clearanceMin: 0.32,
     fieldGain: 0.58,
     pointerGain: 0.11,
+  },
+  chat: {
+    containerClassName: "inset-x-0 bottom-0 h-[42vh] min-h-60 max-h-96",
+    origin: "bottom",
+    motionSpeed: 1.8,
+    frameIntervalMs: ACTIVE_FRAME_MS,
+    horizonWaveScale: 1.7,
+    cellPx: 9.5,
+    lightStyles: CHAT_LIGHT_STYLES,
+    darkStyles: CHAT_DARK_STYLES,
+    baseHorizonNarrow: 0.52,
+    baseHorizonWide: 0.62,
+    sideSwellNarrow: 0.5,
+    sideSwellWide: 0.68,
+    anchorDepthNarrow: 0.16,
+    anchorDepthWide: 0.22,
+    topAnchorStrength: 0,
+    topFadeEnd: 0,
+    bottomFadeStart: 0.84,
+    clearCenterX: 0.5,
+    clearScaleXNarrow: 0.95,
+    clearScaleXWide: 1.25,
+    clearCenterY: 0.34,
+    clearScaleY: 1.3,
+    clearanceMin: 0.62,
+    fieldGain: 0.84,
+    pointerGain: 0.22,
   },
   settings: {
     containerClassName: "inset-0 h-full",
@@ -231,7 +276,8 @@ function buildHalftoneGrid(
       const x = (col + 0.5) * cellPx;
 
       const uvX = x / width;
-      const topUv = Math.max(0, y / height);
+      const yUv = Math.max(0, y / height);
+      const topUv = config.origin === "bottom" ? 1 - yUv : yUv;
 
       const edgeDist = Math.abs(uvX - 0.5) * 2;
       const sideSwell = Math.pow(edgeDist, 1.75) * sideSwellMax;
@@ -287,12 +333,14 @@ interface DitherHalftoneBackgroundProps {
   className?: string;
   interactionTargetRef?: RefObject<HTMLElement | null>;
   variant?: DitherHalftoneVariant;
+  active?: boolean;
 }
 
 export function DitherHalftoneBackground({
   className,
   interactionTargetRef,
   variant = "default",
+  active = true,
 }: DitherHalftoneBackgroundProps) {
   const config = VARIANT_CONFIGS[variant];
   const rootRef = useRef<HTMLDivElement>(null);
@@ -305,8 +353,12 @@ export function DitherHalftoneBackground({
   const isDarkRef = useRef(isDark);
   isDarkRef.current = isDark;
 
+  const activeRef = useRef(active);
+  activeRef.current = active;
+
   const elapsedPausedRef = useRef(3.2);
   const redrawRef = useRef<(() => void) | null>(null);
+  const activeSyncRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -398,13 +450,15 @@ export function DitherHalftoneBackground({
       const pointerY = pointer.y;
       const pointerStrength = pointer.active * config.pointerGain;
 
-      const tHorizon1 = timeSec * 0.24;
-      const tHorizon2 = timeSec * 0.16;
-      const tDriftX = timeSec * 0.042;
-      const tDriftY = timeSec * 0.02;
-      const tPhase = timeSec * 0.075;
-      const tWarp = timeSec * 0.055;
-      const tContour = timeSec * 0.28;
+      const t = timeSec * (config.motionSpeed ?? 1);
+      const tHorizon1 = t * 0.24;
+      const tHorizon2 = t * 0.16;
+      const tDriftX = t * 0.042;
+      const tDriftY = t * 0.02;
+      const tPhase = t * 0.075;
+      const tWarp = t * 0.055;
+      const tContour = t * 0.28;
+      const horizonWaveScale = config.horizonWaveScale ?? 1;
 
       for (let i = 0; i < count; i++) {
         const cellTopUv = topUv[i];
@@ -442,9 +496,10 @@ export function DitherHalftoneBackground({
 
         const horizon =
           reach +
-          0.045 * Math.sin(cellUvX * 4.2 + tHorizon1) +
-          0.028 * Math.cos(cellUvX * 7.6 - tHorizon2) +
-          n1 * 0.11;
+          (0.045 * Math.sin(cellUvX * 4.2 + tHorizon1) +
+            0.028 * Math.cos(cellUvX * 7.6 - tHorizon2) +
+            n1 * 0.11) *
+            horizonWaveScale;
 
         const verticalMask = 1 - smoothstep(0, horizon + 0.16, cellTopUv);
 
@@ -494,13 +549,19 @@ export function DitherHalftoneBackground({
 
     const tick = (now: number) => {
       rafId = 0;
+      if (!activeRef.current) {
+        elapsedPausedRef.current += (now - startTime) * 0.001;
+        return;
+      }
       if (!isVisible || document.hidden || effectiveReducedMotion) return;
 
       const isPointerEasing =
         Math.abs(pointer.targetX - pointer.x) > 0.5 ||
         Math.abs(pointer.targetY - pointer.y) > 0.5 ||
         Math.abs(pointer.targetActive - pointer.active) > 0.005;
-      const interval = isPointerEasing ? ACTIVE_FRAME_MS : IDLE_FRAME_MS;
+      const interval = isPointerEasing
+        ? ACTIVE_FRAME_MS
+        : (config.frameIntervalMs ?? IDLE_FRAME_MS);
 
       if (now - lastDrawTime >= interval) {
         lastDrawTime = now;
@@ -517,6 +578,7 @@ export function DitherHalftoneBackground({
         : elapsedPausedRef.current;
 
     const startLoop = () => {
+      if (!activeRef.current) return;
       if (effectiveReducedMotion) {
         renderFrame(elapsedPausedRef.current);
         return;
@@ -536,14 +598,28 @@ export function DitherHalftoneBackground({
       }
     };
 
+    const syncActive = () => {
+      if (activeRef.current) {
+        startLoop();
+        return;
+      }
+      pointer.targetActive = 0;
+      pointer.active = 0;
+      stopLoop();
+    };
+
+    activeSyncRef.current = syncActive;
+
     redrawRef.current = () => {
-      renderFrame(getCurrentTimeSec());
+      if (activeRef.current) {
+        renderFrame(getCurrentTimeSec());
+      }
     };
 
     const targetEl = interactionTargetRef?.current ?? root.parentElement ?? root;
 
     const handlePointerMove = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return;
+      if (!activeRef.current || event.pointerType === "touch") return;
       const rect = cachedRect ?? root.getBoundingClientRect();
       cachedRect = rect;
       if (!rect.width || !rect.height) return;
@@ -571,7 +647,9 @@ export function DitherHalftoneBackground({
 
     const resizeObserver = new ResizeObserver(() => {
       resize();
-      renderFrame(getCurrentTimeSec());
+      if (activeRef.current) {
+        renderFrame(getCurrentTimeSec());
+      }
     });
     resizeObserver.observe(root);
 
@@ -592,12 +670,15 @@ export function DitherHalftoneBackground({
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     resize();
-    renderFrame(elapsedPausedRef.current);
+    if (activeRef.current) {
+      renderFrame(elapsedPausedRef.current);
+    }
     setIsReady(true);
-    startLoop();
+    syncActive();
 
     return () => {
       stopLoop();
+      activeSyncRef.current = null;
       redrawRef.current = null;
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
@@ -612,6 +693,10 @@ export function DitherHalftoneBackground({
   }, [effectiveReducedMotion, interactionTargetRef, config]);
 
   useEffect(() => {
+    activeSyncRef.current?.();
+  }, [active, effectiveReducedMotion]);
+
+  useEffect(() => {
     redrawRef.current?.();
   }, [isDark]);
 
@@ -623,7 +708,7 @@ export function DitherHalftoneBackground({
         "pointer-events-none absolute z-0 overflow-hidden select-none",
         config.containerClassName,
         !effectiveReducedMotion && "transition-opacity duration-700 ease-out",
-        isReady ? "opacity-100" : "opacity-0",
+        isReady && active ? "opacity-100" : "opacity-0",
         className,
       )}
     >
