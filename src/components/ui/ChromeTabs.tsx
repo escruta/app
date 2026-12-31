@@ -103,7 +103,7 @@ export const ChromeTabs = memo(function ChromeTabs({
               }}
               onKeyDown={handleTabKeyDown}
               className={cn(
-                "relative flex h-full max-w-56 min-w-0 flex-1 cursor-pointer touch-none items-center gap-2 rounded-t-xs border px-3 py-1 text-sm font-medium transition-[background-color,border-color,color] duration-150 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset dark:focus-visible:ring-blue-400",
+                "relative flex h-full max-w-56 min-w-0 flex-1 cursor-pointer touch-none items-center gap-2 rounded-xs border px-3 py-1 text-sm font-medium transition-[background-color,border-color,color] duration-150 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset dark:focus-visible:ring-blue-400",
                 {
                   "border-b-0 border-gray-200 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100":
                     active,
@@ -122,7 +122,7 @@ export const ChromeTabs = memo(function ChromeTabs({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "pointer-events-none absolute -inset-x-px -top-px h-0.5 rounded-t-xs",
+                    "pointer-events-none absolute -inset-x-px -top-px h-0.5 rounded-xs",
                     activeIndicatorClassName ?? "bg-blue-500 dark:bg-blue-400",
                   )}
                 />

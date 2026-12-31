@@ -106,7 +106,7 @@ function CircleSkeleton({
 }: SkeletonShapeProps & { size: number }) {
   return (
     <Shimmer
-      className={cn("rounded-full", className)}
+      className={cn("rounded-xs", className)}
       animate={animate}
       style={{ width: size, height: size }}
     />

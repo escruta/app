@@ -149,7 +149,7 @@ export const SideNav = memo(
                     <span className="relative flex size-5 shrink-0 items-center justify-center [&>svg]:size-5 [&>svg]:shrink-0">
                       {tab.icon}
                       {typeof tab.badge === "number" && tab.badge > 0 && (
-                        <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-500 px-1 text-[10px] leading-none font-semibold text-white dark:bg-blue-600">
+                        <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-xs bg-blue-500 px-1 text-[10px] leading-none font-semibold text-white ring-1 ring-white dark:bg-blue-600 dark:ring-gray-950">
                           {tab.badge > 99 ? "99+" : tab.badge}
                         </span>
                       )}

@@ -21,7 +21,7 @@ export function Divider({ className, orientation = "horizontal", label }: Divide
     return (
       <div role="separator" className={cn("relative flex items-center py-2", className)}>
         <div className="grow border-t border-gray-200 dark:border-gray-800" />
-        <span className="mx-3 shrink text-xs font-medium text-gray-500 select-none dark:text-gray-400">
+        <span className="mx-3 shrink text-[11px] font-semibold tracking-wider text-gray-500 uppercase select-none dark:text-gray-400">
           {label}
         </span>
         <div className="grow border-t border-gray-200 dark:border-gray-800" />
