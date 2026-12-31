@@ -51,7 +51,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
       <div
         className={cn(
           "flex min-h-11 min-w-0 flex-1 items-end gap-2 rounded-xs border border-gray-300 bg-white px-3.5 py-1.5 shadow-xs transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:focus-within:border-blue-400 dark:focus-within:ring-blue-400/20",
-          !disabled && "hover:border-gray-400 dark:hover:border-gray-600",
+          !disabled &&
+            "[&:hover:not(:focus-within)]:border-gray-400 dark:[&:hover:not(:focus-within)]:border-gray-600",
         )}
       >
         <TextField
