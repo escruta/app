@@ -63,6 +63,8 @@ import { CreateNotebookModal, DeleteFolderModal, FolderModal } from "./home/Home
 const SEARCH_PAGE_SIZE = 20;
 const NOTEBOOK_DRAG_THRESHOLD_PX = 6;
 const NARROW_WINDOW_WIDTH = 768;
+const EMPTY_FOLDERS: Folder[] = [];
+const EMPTY_NOTEBOOKS: Notebook[] = [];
 
 type NotebookDragState = {
   id: string;
@@ -113,8 +115,8 @@ export default function HomePage() {
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  const folderItems = folders ?? [];
-  const allNotebooks = notebooks ?? [];
+  const folderItems = folders ?? EMPTY_FOLDERS;
+  const allNotebooks = notebooks ?? EMPTY_NOTEBOOKS;
 
   const foldersById = useMemo(() => {
     const map = new Map<string, Folder>();

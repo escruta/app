@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/utils/cn";
 
 interface ChevronIconProps extends IconProps {
   direction: "up" | "down" | "left" | "right";

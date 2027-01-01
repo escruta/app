@@ -72,11 +72,7 @@ export function useFetch<T = unknown>(
     optionsRef.current = options;
   });
 
-  const dependencyKey = JSON.stringify({
-    endpoint,
-    method: options?.method,
-    params: options?.params,
-  });
+  const dependencyKey = generateCacheKey(endpoint, options);
 
   useEffect(() => {
     if (prevEndpointRef.current === endpoint) return;
@@ -117,7 +113,7 @@ export function useFetch<T = unknown>(
       const isGet = method === "GET";
       const skipCache = forcedUpdate || currentOptions?.skipCache || cacheTime <= 0 || !isGet;
 
-      const cacheKey = generateCacheKey(endpoint, currentOptions);
+      const cacheKey = dependencyKey;
       const cached = cacheInstance.get<T>(cacheKey);
       const now = Date.now();
 

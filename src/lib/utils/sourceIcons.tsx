@@ -1,4 +1,6 @@
-import { LinkIcon, FileIcon, NoteIcon } from "@/components/icons";
+import { FileIcon } from "@/components/icons/FileIcon";
+import { LinkIcon } from "@/components/icons/LinkIcon";
+import { NoteIcon } from "@/components/icons/NoteIcon";
 import type { SourceType } from "@/interfaces";
 
 export function getSourceIcon(sourceType: SourceType) {

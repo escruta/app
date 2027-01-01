@@ -10,12 +10,10 @@ import {
   SlidersIcon,
   StarsIcon,
 } from "@/components/icons";
-import {
-  FlashcardsViewer,
-  MindMapViewer,
-  QuestionnaireViewer,
-  StudyGuideViewer,
-} from "@/components/tools";
+import { FlashcardsViewer } from "@/components/tools/FlashcardsViewer";
+import { MindMapViewer } from "@/components/tools/MindMapViewer";
+import { QuestionnaireViewer } from "@/components/tools/QuestionnaireViewer";
+import { StudyGuideViewer } from "@/components/tools/StudyGuideViewer";
 import { TOOL_DEFINITIONS, getToolMetricBadges } from "@/components/tools/toolConfig";
 import {
   Alert,

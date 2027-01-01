@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 
 import { FileTextIcon, RestartIcon, StarsIcon } from "@/components/icons";
 import {
@@ -128,14 +128,14 @@ export function CustomizeToolModal({
   const readySources = useMemo(() => sources.filter((s) => s.status === "READY"), [sources]);
   const readyIds = useMemo(() => readySources.map((s) => s.id), [readySources]);
 
-  const computeInitialSelection = () => {
+  const computeInitialSelection = useCallback(() => {
     if (initialOptions?.selectedSourceIds && initialOptions.selectedSourceIds.length > 0) {
       const valid = initialOptions.selectedSourceIds.filter((id) => readyIds.includes(id));
       if (valid.length > 0) return valid;
     }
     const validDefaults = defaultSelectedSourceIds.filter((id) => readyIds.includes(id));
     return validDefaults.length > 0 ? validDefaults : readyIds;
-  };
+  }, [initialOptions, readyIds, defaultSelectedSourceIds]);
 
   const defaults = useMemo(
     () => getDefaultGenerationOptions(toolType, defaultSelectedSourceIds, readySources.length),
@@ -200,7 +200,15 @@ export function CustomizeToolModal({
     setFocusTopic(initialOptions?.focusTopic ?? "");
     setSelectedSourceIds(computeInitialSelection());
     setIsSourcesModalOpen(false);
-  }, [isOpen, toolType, initialOptions, initialTitle]);
+  }, [
+    isOpen,
+    toolType,
+    initialOptions,
+    initialTitle,
+    defaultSelectedSourceIds,
+    readySources.length,
+    computeInitialSelection,
+  ]);
 
   const handleResetDefaults = () => {
     setCustomTitle("");
