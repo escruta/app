@@ -364,6 +364,22 @@ body.dragging * {
   animation: shimmer 1.5s infinite linear;
 }
 
+@keyframes spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner-rotate {
+  animation: spinner-rotate 1s linear infinite;
+}
+
+/* Progress indicators must remain recognisable even when decorative motion is reduced. */
+html[data-motion="reduced"] .spinner-rotate {
+  animation-duration: 1.5s !important;
+  animation-iteration-count: infinite !important;
+}
+
 [data-setting-id] {
   scroll-margin-top: 7rem;
 }

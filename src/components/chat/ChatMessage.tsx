@@ -536,12 +536,14 @@ export function ChatMessage({
             </div>
           ) : (
             <>
-              {segments.map((segment) =>
+              {segments.map((segment, segmentIndex) =>
                 segment.kind === "agent" ? (
                   <AgentThinkingPanel
                     key={segment.key}
                     steps={segment.steps}
-                    isMessageStreaming={Boolean(message.isStreaming)}
+                    isMessageStreaming={
+                      Boolean(message.isStreaming) && segmentIndex === segments.length - 1
+                    }
                     autoExpand={autoExpandThinking}
                   />
                 ) : (

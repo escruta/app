@@ -24,8 +24,63 @@ interface AgentThinkingPanelProps {
   autoExpand?: boolean;
 }
 
+const MIN_TOOL_STAGE_MS = 650;
+
+interface QueuedStage {
+  id: string;
+  fallbackStep: AgentStep;
+}
+
+interface ActiveStage extends QueuedStage {
+  startedAt: number;
+}
+
+function getToolStageLabel(step: AgentStep): string {
+  const detail = cleanStepDetail(step.detail);
+  if (step.type === "search" && detail) {
+    return `Searching "${detail}"`;
+  }
+  if (step.type === "read" && detail) {
+    return `Reading ${detail}`;
+  }
+  if (step.type === "calculate" && detail) {
+    return `Calculating ${detail}`;
+  }
+  return step.title;
+}
+
+const UUID_PATTERN = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+const TECHNICAL_ID_PATTERN = /\b(?:document|source|group|entity|passage)\s+id\s*:?\s*[^\s|,;)]*/gi;
+const CHUNK_RANGE_PATTERN = /\s*\((?:around\s+)?chunks?[^)]*\)/gi;
+const CHUNK_SUFFIX_PATTERN = /\s*\[\d+-\d+\]/g;
+
 function cleanThoughtMarkdown(raw: string): string {
-  return raw.replace(/\s*\[source_[a-fA-F0-9-]+\]/g, "").trim();
+  return raw
+    .replace(/\s*\[source_[a-fA-F0-9-]+\]/g, "")
+    .replace(UUID_PATTERN, "")
+    .replace(TECHNICAL_ID_PATTERN, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
+function cleanStepDetail(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+
+  const cleaned = raw
+    .replace(TECHNICAL_ID_PATTERN, "")
+    .replace(UUID_PATTERN, "")
+    .replace(CHUNK_RANGE_PATTERN, "")
+    .replace(CHUNK_SUFFIX_PATTERN, "")
+    .replace(/^[\s|·:;,\-–—()]+|[\s|·:;,\-–—()]+$/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  if (!cleaned) return null;
+  if (/^(?:document|source|group|entity|passage)(?:\s+id)?$/i.test(cleaned)) return null;
+  if (/^[0-9a-f]{8,}$/i.test(cleaned)) return null;
+  if (/^https?:\/\//i.test(cleaned)) return null;
+
+  return cleaned;
 }
 
 function StepBadgeIcon({ step }: { step: AgentStep }) {
@@ -83,6 +138,8 @@ function ThoughtItem({ step }: { step: AgentStep }) {
 function ToolItem({ step }: { step: AgentStep }) {
   const isRunning = step.status === "running";
   const isError = step.status === "error";
+  const detail = cleanStepDetail(step.detail);
+  const rationale = cleanThoughtMarkdown(step.rationale ?? "");
   const actionLabel = isRunning
     ? step.title
     : step.type === "search"
@@ -99,7 +156,9 @@ function ToolItem({ step }: { step: AgentStep }) {
                 : "Updated learning memory"
               : step.title;
 
-  const formattedResult = step.result?.replace(/^Found\s+/, "") ?? null;
+  const formattedResult = step.result
+    ? cleanStepDetail(step.result.replace(/^Found\s+/, ""))
+    : null;
 
   return (
     <div
@@ -123,9 +182,9 @@ function ToolItem({ step }: { step: AgentStep }) {
         <div className="flex items-baseline justify-between gap-2">
           <div className="min-w-0 text-xs leading-snug">
             <span className="font-semibold text-gray-900 dark:text-gray-100">{actionLabel}</span>
-            {step.detail && (
+            {detail && (
               <span className="ml-1.5 font-medium text-gray-700 dark:text-gray-300">
-                {step.type === "search" ? `"${step.detail}"` : step.detail}
+                {step.type === "search" ? `"${detail}"` : detail}
               </span>
             )}
           </div>
@@ -141,9 +200,9 @@ function ToolItem({ step }: { step: AgentStep }) {
           )}
         </div>
 
-        {step.rationale && (
+        {rationale && (
           <p className="mt-0.5 text-xs leading-snug text-gray-600 dark:text-gray-400">
-            {step.rationale}
+            {rationale}
           </p>
         )}
       </div>
@@ -165,24 +224,93 @@ export function AgentThinkingPanel({
           s.type !== "text" &&
           s.type !== "synthesize" &&
           s.type !== "analyze" &&
-          (s.type !== "thought" || (typeof s.detail === "string" && s.detail.trim().length > 0)),
+          (s.type !== "thought" || Boolean(cleanThoughtMarkdown(s.detail ?? ""))),
       ),
     [steps],
   );
 
-  const isGroupRunning = useMemo(
-    () => isMessageStreaming && visibleSteps.some((s) => s.status === "running"),
-    [isMessageStreaming, visibleSteps],
-  );
+  const isGroupRunning = Boolean(isMessageStreaming);
 
   const [isExpanded, setIsExpanded] = useState<boolean>(Boolean(isMessageStreaming && autoExpand));
+  const [activeStage, setActiveStage] = useState<ActiveStage | null>(null);
   const userToggledRef = useRef(false);
+  const stageQueueRef = useRef<QueuedStage[]>([]);
+  const seenToolStepsRef = useRef<Set<string>>(new Set());
+  const stageTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!userToggledRef.current) {
       setIsExpanded(Boolean(isMessageStreaming && autoExpand));
     }
   }, [isMessageStreaming, autoExpand]);
+
+  useEffect(
+    () => () => {
+      if (stageTimerRef.current !== null) {
+        window.clearTimeout(stageTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const clearStageTimer = () => {
+      if (stageTimerRef.current !== null) {
+        window.clearTimeout(stageTimerRef.current);
+        stageTimerRef.current = null;
+      }
+    };
+
+    const advanceStage = () => {
+      const nextStage = stageQueueRef.current.shift();
+      setActiveStage(nextStage ? { ...nextStage, startedAt: Date.now() } : null);
+    };
+
+    if (!isGroupRunning) {
+      clearStageTimer();
+      stageQueueRef.current = [];
+      if (activeStage) {
+        setActiveStage(null);
+      }
+      return;
+    }
+
+    for (const step of visibleSteps) {
+      if (step.type === "thought" || seenToolStepsRef.current.has(step.id)) {
+        continue;
+      }
+      seenToolStepsRef.current.add(step.id);
+      stageQueueRef.current.push({ id: step.id, fallbackStep: step });
+    }
+
+    if (activeStage) {
+      const currentStep =
+        visibleSteps.find((step) => step.id === activeStage.id) ?? activeStage.fallbackStep;
+
+      if (currentStep.status === "running") {
+        clearStageTimer();
+        return;
+      }
+
+      const elapsed = Date.now() - activeStage.startedAt;
+      if (elapsed >= MIN_TOOL_STAGE_MS) {
+        clearStageTimer();
+        advanceStage();
+        return;
+      }
+
+      if (stageTimerRef.current === null) {
+        stageTimerRef.current = window.setTimeout(() => {
+          stageTimerRef.current = null;
+          const nextStage = stageQueueRef.current.shift();
+          setActiveStage(nextStage ? { ...nextStage, startedAt: Date.now() } : null);
+        }, MIN_TOOL_STAGE_MS - elapsed);
+      }
+      return;
+    }
+
+    advanceStage();
+  }, [isGroupRunning, visibleSteps, activeStage]);
 
   const runningStep = useMemo(() => {
     for (let i = visibleSteps.length - 1; i >= 0; i--) {
@@ -198,25 +326,33 @@ export function AgentThinkingPanel({
     [visibleSteps],
   );
   const hasThought = useMemo(
-    () => visibleSteps.some((s) => s.type === "thought" && s.detail?.trim()),
+    () =>
+      visibleSteps.some(
+        (s) => s.type === "thought" && Boolean(cleanThoughtMarkdown(s.detail ?? "")),
+      ),
     [visibleSteps],
   );
 
+  const activeStageStep = useMemo(
+    () =>
+      activeStage
+        ? (visibleSteps.find((step) => step.id === activeStage.id) ?? activeStage.fallbackStep)
+        : null,
+    [activeStage, visibleSteps],
+  );
+
   const headerLabel = useMemo(() => {
-    if (isGroupRunning && runningStep) {
-      if (runningStep.type === "thought") {
-        return "Thinking...";
+    if (isGroupRunning) {
+      if (activeStage && activeStageStep) {
+        return getToolStageLabel(activeStageStep);
       }
-      if (runningStep.type === "search" && runningStep.detail) {
-        return `Searching "${runningStep.detail}"`;
+      if (runningStep) {
+        if (runningStep.type === "thought") {
+          return "Thinking...";
+        }
+        return getToolStageLabel(runningStep);
       }
-      if (runningStep.type === "read" && runningStep.detail) {
-        return `Reading ${runningStep.detail}`;
-      }
-      if (runningStep.type === "calculate" && runningStep.detail) {
-        return `Calculating ${runningStep.detail}`;
-      }
-      return runningStep.title;
+      return "Thinking...";
     }
 
     if (hasThought && toolStepsCount > 0) {
@@ -228,7 +364,7 @@ export function AgentThinkingPanel({
     }
     const actionText = `${toolStepsCount} step${toolStepsCount === 1 ? "" : "s"}`;
     return actionText;
-  }, [isGroupRunning, runningStep, hasThought, toolStepsCount]);
+  }, [isGroupRunning, activeStage, activeStageStep, runningStep, hasThought, toolStepsCount]);
 
   if (visibleSteps.length === 0) {
     return null;
