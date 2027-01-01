@@ -22,13 +22,6 @@ interface AgentThinkingPanelProps {
   steps: AgentStep[];
   isMessageStreaming?: boolean;
   autoExpand?: boolean;
-  fallbackDurationMs?: number;
-}
-
-function formatDuration(ms?: number | null): string | null {
-  if (ms === undefined || ms === null || ms < 0) return null;
-  if (ms < 1000) return "< 1s";
-  return `${(ms / 1000).toFixed(1)}s`;
 }
 
 function cleanThoughtMarkdown(raw: string): string {
@@ -111,7 +104,7 @@ function ToolItem({ step }: { step: AgentStep }) {
   return (
     <div
       className={cn(
-        "flex items-start gap-2.5 rounded-xs border px-3 py-2 transition-colors select-none",
+        "flex items-start gap-2.5 rounded-xs border px-3 py-2 wrap-break-word transition-colors select-none",
         isError
           ? "border-red-200 bg-red-50/60 dark:border-red-900/50 dark:bg-red-950/25"
           : "border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950/70",
@@ -162,7 +155,6 @@ export function AgentThinkingPanel({
   steps,
   isMessageStreaming = false,
   autoExpand = true,
-  fallbackDurationMs,
 }: AgentThinkingPanelProps) {
   const { effectiveReducedMotion } = useAccessibility();
 
@@ -185,30 +177,12 @@ export function AgentThinkingPanel({
 
   const [isExpanded, setIsExpanded] = useState<boolean>(Boolean(isMessageStreaming && autoExpand));
   const userToggledRef = useRef(false);
-  const [liveElapsedMs, setLiveElapsedMs] = useState<number>(0);
-  const startTimeRef = useRef<number | null>(isGroupRunning ? Date.now() : null);
 
   useEffect(() => {
     if (!userToggledRef.current) {
       setIsExpanded(Boolean(isMessageStreaming && autoExpand));
     }
   }, [isMessageStreaming, autoExpand]);
-
-  useEffect(() => {
-    if (isGroupRunning) {
-      if (startTimeRef.current === null) {
-        startTimeRef.current = Date.now();
-      }
-      const interval = window.setInterval(() => {
-        if (startTimeRef.current !== null) {
-          setLiveElapsedMs(Date.now() - startTimeRef.current);
-        }
-      }, 150);
-      return () => window.clearInterval(interval);
-    }
-
-    startTimeRef.current = null;
-  }, [isGroupRunning]);
 
   const runningStep = useMemo(() => {
     for (let i = visibleSteps.length - 1; i >= 0; i--) {
@@ -228,17 +202,10 @@ export function AgentThinkingPanel({
     [visibleSteps],
   );
 
-  const groupDurationMs = useMemo(() => {
-    const sum = visibleSteps.reduce((acc, s) => acc + (s.durationMs ?? 0), 0);
-    if (sum > 0) return sum;
-    return fallbackDurationMs;
-  }, [visibleSteps, fallbackDurationMs]);
-
   const headerLabel = useMemo(() => {
     if (isGroupRunning && runningStep) {
-      const liveText = formatDuration(liveElapsedMs);
       if (runningStep.type === "thought") {
-        return liveText ? `Thinking · ${liveText}` : "Thinking...";
+        return "Thinking...";
       }
       if (runningStep.type === "search" && runningStep.detail) {
         return `Searching "${runningStep.detail}"`;
@@ -252,19 +219,16 @@ export function AgentThinkingPanel({
       return runningStep.title;
     }
 
-    const durationText = formatDuration(groupDurationMs);
     if (hasThought && toolStepsCount > 0) {
       const actionText = `${toolStepsCount} step${toolStepsCount === 1 ? "" : "s"}`;
-      return durationText
-        ? `Thought for ${durationText} · ${actionText}`
-        : `Thought · ${actionText}`;
+      return `Thought · ${actionText}`;
     }
     if (hasThought) {
-      return durationText ? `Thought for ${durationText}` : "Thought";
+      return "Thought";
     }
     const actionText = `${toolStepsCount} step${toolStepsCount === 1 ? "" : "s"}`;
-    return durationText ? `${actionText} · ${durationText}` : actionText;
-  }, [isGroupRunning, runningStep, liveElapsedMs, groupDurationMs, hasThought, toolStepsCount]);
+    return actionText;
+  }, [isGroupRunning, runningStep, hasThought, toolStepsCount]);
 
   if (visibleSteps.length === 0) {
     return null;
@@ -279,8 +243,9 @@ export function AgentThinkingPanel({
           setIsExpanded((prev) => !prev);
         }}
         aria-expanded={isExpanded}
+        title={headerLabel}
         className={cn(
-          "group inline-flex max-w-full cursor-pointer items-center gap-2 rounded-xs border px-2.5 py-1 text-left text-xs transition-colors duration-150 select-none focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/25 focus-visible:outline-none dark:focus-visible:border-blue-400 dark:focus-visible:ring-blue-400/25",
+          "group inline-flex max-w-[min(100%,24rem)] cursor-pointer items-center gap-2 rounded-xs border px-2.5 py-1 text-left text-xs transition-colors duration-150 select-none focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/25 focus-visible:outline-none dark:focus-visible:border-blue-400 dark:focus-visible:ring-blue-400/25",
           isGroupRunning
             ? "border-blue-200 bg-blue-50/70 text-gray-900 hover:border-blue-300 hover:bg-blue-100/70 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-gray-100 dark:hover:border-blue-800/70 dark:hover:bg-blue-950/50"
             : "border-gray-200 bg-gray-50 text-gray-700 hover:border-gray-300 hover:bg-gray-100 hover:text-gray-900 dark:border-gray-800 dark:bg-gray-900/60 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:bg-gray-800/80 dark:hover:text-gray-100",
@@ -291,7 +256,7 @@ export function AgentThinkingPanel({
         ) : (
           <StarsIcon className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
         )}
-        <span className="truncate font-semibold">{headerLabel}</span>
+        <span className="min-w-0 truncate font-semibold">{headerLabel}</span>
         <ChevronIcon
           direction={isExpanded ? "up" : "down"}
           className="size-3.5 shrink-0 text-gray-500 transition-transform duration-150 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-200"

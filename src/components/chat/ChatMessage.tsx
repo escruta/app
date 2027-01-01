@@ -543,11 +543,6 @@ export function ChatMessage({
                     steps={segment.steps}
                     isMessageStreaming={Boolean(message.isStreaming)}
                     autoExpand={autoExpandThinking}
-                    fallbackDurationMs={
-                      segments.filter((s) => s.kind === "agent").length === 1
-                        ? message.thinkingDurationMs
-                        : undefined
-                    }
                   />
                 ) : (
                   <div
