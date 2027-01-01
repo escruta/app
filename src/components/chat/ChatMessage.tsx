@@ -66,12 +66,52 @@ function stripSourceCitations(text: string): string {
   return text.replace(/[ \t]*\[source_([a-fA-F0-9-]+)\]/g, "").trim();
 }
 
+function collectCitationNumbers(
+  text: string,
+  validSourceIds: ReadonlySet<string>,
+  numbers: Map<string, number>,
+): void {
+  const record = (chunk: string) => {
+    for (const match of chunk.matchAll(/\[source_([a-fA-F0-9-]+)\]/g)) {
+      const sourceId = match[1];
+      if (!numbers.has(sourceId) && validSourceIds.has(sourceId)) {
+        numbers.set(sourceId, numbers.size + 1);
+      }
+    }
+  };
+
+  const codeBlockRegex = /```[\s\S]*?```/g;
+  let lastIndex = 0;
+  for (const match of text.matchAll(codeBlockRegex)) {
+    record(text.slice(lastIndex, match.index));
+    lastIndex = match.index + match[0].length;
+  }
+  record(text.slice(lastIndex));
+}
+
+function buildCitationNumbers(
+  segments: RenderSegment[],
+  citedSources: CitedSource[] | undefined,
+): ReadonlyMap<string, number> {
+  const numbers = new Map<string, number>();
+  if (!citedSources?.length) return numbers;
+
+  const validSourceIds = new Set(citedSources.map((source) => source.id));
+  for (const segment of segments) {
+    if (segment.kind === "text") {
+      collectCitationNumbers(segment.text, validSourceIds, numbers);
+    }
+  }
+  return numbers;
+}
+
 function renderMarkdownText(
   text: string,
   citedSources: CitedSource[] | undefined,
   showCitedSources: boolean,
   onSourceClick?: (sourceId: string) => void,
   animateBlocks = false,
+  citationNumbers?: ReadonlyMap<string, number>,
 ): ReactNode {
   if (!text) {
     return null;
@@ -134,6 +174,11 @@ function renderMarkdownText(
               : part.content.replace(/[ \t]*\[source_([a-fA-F0-9-]+)\]/g, "")
           }
           citedSources={showCitedSources ? citedSources : undefined}
+          citationNumbers={
+            showCitedSources && citationNumbers && citationNumbers.size > 0
+              ? citationNumbers
+              : undefined
+          }
           onSourceClick={onSourceClick}
           showLinks={false}
           animateBlocks={animateBlocks}
@@ -320,7 +365,14 @@ export function ChatMessage({
     return () => cancelAnimationFrame(frame);
   }, [isEditing, message.text, resizeEditTextarea]);
 
-  const segments = isAI && !message.error ? buildSegments(message, showThinking) : [];
+  const segments = useMemo(
+    () => (isAI && !message.error ? buildSegments(message, showThinking) : []),
+    [isAI, message, showThinking],
+  );
+  const citationNumbers = useMemo(
+    () => buildCitationNumbers(segments, message.citedSources),
+    [segments, message.citedSources],
+  );
 
   const cleanMessageText = useMemo(() => stripSourceCitations(message.text), [message.text]);
 
@@ -566,6 +618,7 @@ export function ChatMessage({
                       showCitedSources,
                       onSourceClick,
                       animateBlocks,
+                      citationNumbers,
                     )}
                   </div>
                 ),

@@ -262,6 +262,7 @@ interface MarkdownProps {
   showLinks?: boolean;
   animateBlocks?: boolean;
   citedSources?: CitedSource[];
+  citationNumbers?: ReadonlyMap<string, number>;
   onSourceClick?: (sourceId: string) => void;
 }
 
@@ -271,10 +272,13 @@ const CitedMarkdown = memo(function CitedMarkdown({
   showLinks = true,
   animateBlocks = false,
   citedSources,
+  citationNumbers,
   onSourceClick,
 }: MarkdownProps) {
   const citedSourcesRef = useRef(citedSources);
   citedSourcesRef.current = citedSources;
+  const citationNumbersRef = useRef(citationNumbers);
+  citationNumbersRef.current = citationNumbers;
   const onSourceClickRef = useRef(onSourceClick);
   onSourceClickRef.current = onSourceClick;
 
@@ -292,7 +296,9 @@ const CitedMarkdown = memo(function CitedMarkdown({
           const sourceId = href.replace("#cite-", "");
           const sources = citedSourcesRef.current;
           const sourceIndex = sources?.findIndex((s) => s.id === sourceId) ?? -1;
-          const number = sourceIndex !== -1 ? sourceIndex + 1 : "?";
+          const number =
+            citationNumbersRef.current?.get(sourceId) ??
+            (sourceIndex !== -1 ? sourceIndex + 1 : "?");
           const source = sources?.find((s) => s.id === sourceId);
           const documentId = source?.documentId || sourceId;
           const title = source?.title || "Unknown source";
