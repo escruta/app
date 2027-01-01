@@ -36,6 +36,24 @@ html.dark *::selection {
   color: var(--color-white);
 }
 
+input::placeholder,
+textarea::placeholder {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input:placeholder-shown::selection,
+textarea:placeholder-shown::selection {
+  background-color: transparent;
+  color: var(--color-gray-400);
+}
+
+html.dark input:placeholder-shown::selection,
+html.dark textarea:placeholder-shown::selection {
+  background-color: transparent;
+  color: var(--color-gray-500);
+}
+
 .user-message-bubble::selection,
 .user-message-bubble *::selection {
   background-color: var(--color-blue-300);
