@@ -36,6 +36,7 @@ export function getSourceCreationErrorMessage(status: number, rawMessage?: strin
   if (status === 401) return "Your session expired. Please sign in again.";
   if (status === 403) return "You don't have permission to add sources to this notebook.";
   if (status === 404) return "This notebook couldn't be found.";
+  if (status === 413) return "The extracted text is too large to add as a source.";
   if (status === 429) return "Too many requests. Please wait a moment and try again.";
   if (status >= 500) {
     return "The service is temporarily unavailable. Please try again in a few minutes.";

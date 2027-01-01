@@ -64,4 +64,5 @@ export * from "./TaskListIcon";
 export * from "./TextIcon";
 export * from "./ToolsIcon";
 export * from "./UnderlineIcon";
+export * from "./UploadIcon";
 export * from "./UserIcon";

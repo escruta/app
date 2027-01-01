@@ -1430,8 +1430,8 @@ export function ChatCard({
                     No sources here yet
                   </h3>
                   <p className="max-w-xs text-sm leading-relaxed text-gray-500 dark:text-gray-400">
-                    Add sources to start chatting with them. Add web links, paste text, or search
-                    the web.
+                    Add sources to start chatting with them. Upload PDFs, add web links, paste text,
+                    or search the web.
                   </p>
                 </div>
               )}

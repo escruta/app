@@ -162,6 +162,12 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@ohernandezdev/pdfblood-win32-x64:optional': '-'
+  pdfblood-darwin-arm64:optional: '-'
+  pdfblood-linux-arm64:optional: '-'
+  pdfblood-linux-x64:optional: '-'
+
 importers:
 
   .:
@@ -235,6 +241,9 @@ importers:
       motion:
         specifier: ^15.1.0
         version: 15.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      pdfblood:
+        specifier: 0.8.0
+        version: 0.8.0
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1719,6 +1728,11 @@ packages:
 
   parse5@8.1.1:
     resolution: {integrity: sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==}
+
+  pdfblood@0.8.0:
+    resolution: {integrity: sha512-ZemkK5Lhoe7t+53yhxKvAY47lM1ja5RegKprh/L98DphfaPOF299zPpvMgASHEODSTdo1Hsvm0pexriXs6VokQ==}
+    engines: {node: '>=18'}
+    hasBin: true
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
@@ -3315,6 +3329,8 @@ snapshots:
   parse5@8.1.1:
     dependencies:
       entities: 9.0.0
+
+  pdfblood@0.8.0: {}
 
   picocolors@1.1.1: {}
 

@@ -1,18 +1,21 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 
 import {
   AddIcon,
+  FileIcon,
   FolderAddIcon,
   FolderIcon,
   LinkIcon,
   NoteIcon,
   CompressIcon,
   SearchIcon,
+  UploadIcon,
 } from "@/components/icons";
 import { getSortedItems, type SortOption } from "@/components/settings/lib/sort";
 import {
   Alert,
   Button,
+  FilePicker,
   MenuLabel,
   Modal,
   SelectList,
@@ -32,13 +35,12 @@ import {
 import { useStoredValue, useFetch } from "@/hooks";
 import type { Source, SourceGroup } from "@/interfaces";
 import type { SourceType } from "@/interfaces";
+import { extractPdfMarkdown, fileTitleWithoutExtension } from "@/lib/pdf";
 import { cn, getSourceCreationErrorMessage } from "@/lib/utils";
 
 import { SourceChip } from "./SourceChip";
 import { SourceGroupSection } from "./SourceGroupSection";
 import { WebSearchSourcesModal } from "./WebSearchSourcesModal";
-
-type CreatableSourceType = Exclude<SourceType, "File">;
 
 interface SourcesCardProps {
   notebookId: string;
@@ -70,12 +72,23 @@ export function SourcesCard({
   const [isNewGroupModalOpen, setIsNewGroupModalOpen] = useState<boolean>(false);
   const [newGroupTitle, setNewGroupTitle] = useState<string>("");
 
-  const [sourceType, setSourceType] = useState<CreatableSourceType>("Website");
+  const [sourceType, setSourceType] = useState<SourceType>("Website");
   const [newSourceLink, setNewSourceLink] = useState<string>("");
+  const [newSourceFile, setNewSourceFile] = useState<File | null>(null);
+  const [newSourceFileMarkdown, setNewSourceFileMarkdown] = useState<string | null>(null);
+  const [newSourceFileIncomplete, setNewSourceFileIncomplete] = useState<boolean>(false);
+  const [newSourceFileError, setNewSourceFileError] = useState<string>("");
+  const [convertingFile, setConvertingFile] = useState<boolean>(false);
   const [newSourceTextTitle, setNewSourceTextTitle] = useState<string>("");
   const [newSourceTextContent, setNewSourceTextContent] = useState<string>("");
   const [newSourceLinkError, setNewSourceLinkError] = useState<string>("");
   const [newSourceGroupId, setNewSourceGroupId] = useState<string | null>(null);
+  const fileExtractionIdRef = useRef(0);
+  const fileExtractionAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => fileExtractionAbortRef.current?.abort();
+  }, []);
 
   const [draggingSourceId, setDraggingSourceId] = useState<string | null>(null);
   const [dragOverTarget, setDragOverTarget] = useState<string | null | undefined>(undefined);
@@ -128,7 +141,15 @@ export function SourcesCard({
   }
 
   function resetAddSourceForm() {
+    fileExtractionIdRef.current += 1;
+    fileExtractionAbortRef.current?.abort();
+    fileExtractionAbortRef.current = null;
     setNewSourceLink("");
+    setNewSourceFile(null);
+    setNewSourceFileMarkdown(null);
+    setNewSourceFileIncomplete(false);
+    setNewSourceFileError("");
+    setConvertingFile(false);
     setNewSourceTextTitle("");
     setNewSourceTextContent("");
     setNewSourceGroupId(null);
@@ -136,28 +157,73 @@ export function SourcesCard({
     setNewSourceLinkError("");
   }
 
-  const handleOpenModal = (type: CreatableSourceType) => {
+  const handleOpenModal = (type: SourceType) => {
     setSourceType(type);
     setIsAddSourceModalOpen(true);
   };
 
+  async function handleSourceFileChange(file: File | null) {
+    const requestId = ++fileExtractionIdRef.current;
+    fileExtractionAbortRef.current?.abort();
+    fileExtractionAbortRef.current = null;
+    setNewSourceFile(file);
+    setNewSourceFileMarkdown(null);
+    setNewSourceFileIncomplete(false);
+    setNewSourceFileError("");
+    setNewSourceLinkError("");
+
+    if (!file) {
+      setConvertingFile(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    fileExtractionAbortRef.current = controller;
+    setConvertingFile(true);
+    try {
+      const result = await extractPdfMarkdown(file, controller.signal);
+      if (fileExtractionIdRef.current !== requestId) return;
+      setNewSourceFileMarkdown(result.markdown);
+      setNewSourceFileIncomplete(result.incomplete);
+    } catch (error) {
+      if (fileExtractionIdRef.current !== requestId) return;
+      const message = error instanceof Error ? error.message : String(error);
+      setNewSourceFileError(message || "This PDF could not be converted.");
+    } finally {
+      if (fileExtractionAbortRef.current === controller) {
+        fileExtractionAbortRef.current = null;
+      }
+      if (fileExtractionIdRef.current === requestId) {
+        setConvertingFile(false);
+      }
+    }
+  }
+
   const { loading: addingSource, refetch: addSource } = useFetch<Source>(
-    sourceType === "Text"
-      ? `notebooks/${notebookId}/sources/text`
-      : `notebooks/${notebookId}/sources`,
+    sourceType === "File"
+      ? `notebooks/${notebookId}/sources/file`
+      : sourceType === "Text"
+        ? `notebooks/${notebookId}/sources/text`
+        : `notebooks/${notebookId}/sources`,
     {
       method: "POST",
       data:
-        sourceType === "Text"
+        sourceType === "File"
           ? {
-              title: newSourceTextTitle,
-              content: newSourceTextContent,
+              title: newSourceFile ? fileTitleWithoutExtension(newSourceFile.name) : "",
+              content: newSourceFileMarkdown ?? "",
               groupId: newSourceGroupId,
             }
-          : {
-              link: newSourceLink.trim(),
-              groupId: newSourceGroupId,
-            },
+          : sourceType === "Text"
+            ? {
+                title: newSourceTextTitle,
+                content: newSourceTextContent,
+                groupId: newSourceGroupId,
+              }
+            : {
+                link: newSourceLink.trim(),
+                groupId: newSourceGroupId,
+              },
       headers: { "Content-Type": "application/json" },
       onSuccess: () => {
         resetAddSourceForm();
@@ -229,7 +295,17 @@ export function SourcesCard({
   async function handleAddSource() {
     setNewSourceLinkError("");
 
-    if (sourceType === "Text") {
+    if (sourceType === "File") {
+      if (!newSourceFile) {
+        setNewSourceLinkError("Please choose a PDF file first");
+        return;
+      }
+      if (convertingFile) return;
+      if (!newSourceFileMarkdown?.trim()) {
+        setNewSourceLinkError("No readable text could be extracted from this PDF");
+        return;
+      }
+    } else if (sourceType === "Text") {
       if (!newSourceTextTitle.trim() || !newSourceTextContent.trim()) {
         setNewSourceLinkError("Please add both a title and some content");
         return;
@@ -382,6 +458,11 @@ export function SourcesCard({
               </Tooltip>
               <MenuContent>
                 <MenuItem
+                  icon={<FileIcon />}
+                  label="Upload PDF"
+                  onClick={() => handleOpenModal("File")}
+                />
+                <MenuItem
                   icon={<LinkIcon />}
                   label="Website link"
                   onClick={() => handleOpenModal("Website")}
@@ -482,15 +563,15 @@ export function SourcesCard({
             <div className="flex size-full flex-col items-center justify-start pt-24 text-center">
               <div className="mb-5 flex size-20 items-center justify-center rounded-xs border border-blue-300 bg-blue-50 shadow-sm dark:border-blue-700 dark:bg-blue-950/30">
                 <div className="size-10 text-blue-500 dark:text-blue-400">
-                  <LinkIcon />
+                  <UploadIcon />
                 </div>
               </div>
               <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
                 No sources yet
               </h3>
               <p className="max-w-xs text-sm leading-relaxed text-gray-500 dark:text-gray-400">
-                Start gathering information by adding a web link, pasting text, or searching the
-                web.
+                Start gathering information by uploading a PDF, adding a web link, pasting text, or
+                searching the web.
               </p>
             </div>
           );
@@ -501,7 +582,13 @@ export function SourcesCard({
         <Modal
           isOpen={isAddSourceModalOpen}
           onClose={handleModalClose}
-          title={sourceType === "Website" ? "Add website link" : "Add direct text"}
+          title={
+            sourceType === "File"
+              ? "Upload PDF"
+              : sourceType === "Website"
+                ? "Add website link"
+                : "Add direct text"
+          }
           width="md"
           closeOnOutsideClick={!addingSource}
           closeOnEscape={!addingSource}
@@ -514,10 +601,13 @@ export function SourcesCard({
                 variant="primary"
                 onClick={handleAddSource}
                 disabled={
+                  (sourceType === "File" &&
+                    (!newSourceFile || convertingFile || !newSourceFileMarkdown?.trim())) ||
                   (sourceType === "Website" && !newSourceLink.trim()) ||
                   (sourceType === "Text" &&
                     (!newSourceTextTitle.trim() || !newSourceTextContent.trim())) ||
-                  addingSource
+                  addingSource ||
+                  convertingFile
                 }
                 icon={addingSource ? <Spinner /> : <AddIcon />}
               >
@@ -527,6 +617,30 @@ export function SourcesCard({
           }
         >
           <div className="flex flex-col">
+            {sourceType === "File" && (
+              <div className="flex w-full flex-col gap-4">
+                <FilePicker
+                  id="source-file"
+                  onChange={(file) => {
+                    void handleSourceFileChange(file);
+                  }}
+                  value={newSourceFile}
+                  disabled={addingSource}
+                  loading={convertingFile}
+                  accept=".pdf,application/pdf"
+                  placeholder="PDF up to 50 MB"
+                  className="h-full"
+                />
+                {newSourceFileError && <Alert variant="danger" message={newSourceFileError} />}
+                {newSourceFileIncomplete && (
+                  <Alert
+                    variant="warning"
+                    message="Some pages could not be extracted completely. Check the source after adding it."
+                  />
+                )}
+              </div>
+            )}
+
             {sourceType === "Website" && (
               <div className="flex w-full flex-col gap-4">
                 <TextField

@@ -2,10 +2,17 @@ allowBuilds:
   "@swc/core": true
   esbuild: true
 blockExoticSubdeps: false
+minimumReleaseAgeExclude:
+  - pdfblood@0.8.0
 nodeLinker: hoisted
 onlyBuiltDependencies:
   - "@swc/core"
   - esbuild
+overrides:
+  "@ohernandezdev/pdfblood-win32-x64:optional": "-"
+  "pdfblood-darwin-arm64:optional": "-"
+  "pdfblood-linux-arm64:optional": "-"
+  "pdfblood-linux-x64:optional": "-"
 peerDependencyRules:
   allowedVersions:
     katex: "0.19"
