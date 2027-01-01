@@ -453,6 +453,22 @@ html.dark .settings-search-highlight[data-setting-highlight="block"]::after {
   border-color: var(--color-blue-400);
 }
 
+@keyframes response-block-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.response-block-enter,
+.response-markdown-enter > * {
+  animation: response-block-enter 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
 .source-chunk {
   content-visibility: auto;
   contain-intrinsic-size: auto 420px;

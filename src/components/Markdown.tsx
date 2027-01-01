@@ -1,4 +1,4 @@
-import { memo, useMemo, type ReactElement } from "react";
+import { memo, useMemo, useRef, type ReactElement } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -218,8 +218,9 @@ function renderCachedStaticMarkdown(
   text: string,
   baseUrl?: string,
   showLinks = true,
+  animateBlocks = false,
 ): ReactElement {
-  const cacheKey = `${showLinks ? "1" : "0"}\0${baseUrl ?? ""}\0${text}`;
+  const cacheKey = `${showLinks ? "1" : "0"}\0${animateBlocks ? "1" : "0"}\0${baseUrl ?? ""}\0${text}`;
   const cached = renderedMarkdownCache.get(cacheKey);
   if (cached !== undefined) {
     renderedMarkdownCache.delete(cacheKey);
@@ -230,12 +231,17 @@ function renderCachedStaticMarkdown(
   const processedText = preprocessMarkdownText(text);
   const { remarkPlugins, rehypePlugins } = detectMarkdownPlugins(processedText);
   const components = getStaticComponents(baseUrl, showLinks);
-  const element = ReactMarkdown({
+  const content = ReactMarkdown({
     remarkPlugins,
     rehypePlugins,
     components,
     children: processedText,
   });
+  const element = animateBlocks ? (
+    <div className="response-markdown-enter">{content}</div>
+  ) : (
+    content
+  );
 
   if (renderedMarkdownCache.size >= MAX_RENDERED_MARKDOWN_CACHE) {
     const oldestKey = renderedMarkdownCache.keys().next().value;
@@ -254,6 +260,7 @@ interface MarkdownProps {
   text: string;
   baseUrl?: string;
   showLinks?: boolean;
+  animateBlocks?: boolean;
   citedSources?: CitedSource[];
   onSourceClick?: (sourceId: string) => void;
 }
@@ -262,9 +269,15 @@ const CitedMarkdown = memo(function CitedMarkdown({
   text,
   baseUrl,
   showLinks = true,
+  animateBlocks = false,
   citedSources,
   onSourceClick,
 }: MarkdownProps) {
+  const citedSourcesRef = useRef(citedSources);
+  citedSourcesRef.current = citedSources;
+  const onSourceClickRef = useRef(onSourceClick);
+  onSourceClickRef.current = onSourceClick;
+
   const processedText = useMemo(() => preprocessMarkdownText(text), [text]);
   const { remarkPlugins, rehypePlugins } = useMemo(
     () => detectMarkdownPlugins(processedText),
@@ -277,9 +290,10 @@ const CitedMarkdown = memo(function CitedMarkdown({
       a: ({ href, children }) => {
         if (href?.startsWith("#cite-")) {
           const sourceId = href.replace("#cite-", "");
-          const sourceIndex = citedSources?.findIndex((s) => s.id === sourceId) ?? -1;
+          const sources = citedSourcesRef.current;
+          const sourceIndex = sources?.findIndex((s) => s.id === sourceId) ?? -1;
           const number = sourceIndex !== -1 ? sourceIndex + 1 : "?";
-          const source = citedSources?.find((s) => s.id === sourceId);
+          const source = sources?.find((s) => s.id === sourceId);
           const documentId = source?.documentId || sourceId;
           const title = source?.title || "Unknown source";
           const citeText = source?.text || "";
@@ -292,7 +306,7 @@ const CitedMarkdown = memo(function CitedMarkdown({
                   <div
                     onClick={(e) => {
                       e.stopPropagation();
-                      onSourceClick?.(documentId);
+                      onSourceClickRef.current?.(documentId);
                     }}
                     className="sticky top-0 z-10 shrink-0 cursor-pointer truncate rounded-t-xs border-b border-gray-200 bg-gray-50 px-3 py-2 text-sm font-semibold transition-colors dark:border-gray-700 dark:bg-gray-900"
                   >
@@ -308,7 +322,7 @@ const CitedMarkdown = memo(function CitedMarkdown({
               <span className="mx-0.5 inline-flex align-text-top">
                 <Chip
                   size="sm"
-                  onClick={() => onSourceClick?.(documentId)}
+                  onClick={() => onSourceClickRef.current?.(documentId)}
                   className="h-4 min-h-0! px-1.5! py-0! text-[0.65rem]!"
                 >
                   {number}
@@ -346,10 +360,10 @@ const CitedMarkdown = memo(function CitedMarkdown({
         );
       },
     }),
-    [baseUrl, showLinks, citedSources, onSourceClick],
+    [baseUrl, showLinks],
   );
 
-  return (
+  const content = (
     <ReactMarkdown
       remarkPlugins={remarkPlugins}
       rehypePlugins={rehypePlugins}
@@ -358,11 +372,18 @@ const CitedMarkdown = memo(function CitedMarkdown({
       {processedText}
     </ReactMarkdown>
   );
+
+  return animateBlocks ? <div className="response-markdown-enter">{content}</div> : content;
 });
 
 export const Markdown = memo(function Markdown(props: MarkdownProps) {
   if (!props.citedSources && !props.onSourceClick) {
-    return renderCachedStaticMarkdown(props.text, props.baseUrl, props.showLinks ?? true);
+    return renderCachedStaticMarkdown(
+      props.text,
+      props.baseUrl,
+      props.showLinks ?? true,
+      props.animateBlocks ?? false,
+    );
   }
   return <CitedMarkdown {...props} />;
 });

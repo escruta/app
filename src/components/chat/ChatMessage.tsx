@@ -71,6 +71,7 @@ function renderMarkdownText(
   citedSources: CitedSource[] | undefined,
   showCitedSources: boolean,
   onSourceClick?: (sourceId: string) => void,
+  animateBlocks = false,
 ): ReactNode {
   if (!text) {
     return null;
@@ -115,7 +116,9 @@ function renderMarkdownText(
       return (
         <CodeBlock
           key={index}
-          className={cn({ [`language-${part.language}`]: Boolean(part.language) })}
+          className={cn(animateBlocks && "response-block-enter", {
+            [`language-${part.language}`]: Boolean(part.language),
+          })}
         >
           {part.content}
         </CodeBlock>
@@ -133,6 +136,7 @@ function renderMarkdownText(
           citedSources={showCitedSources ? citedSources : undefined}
           onSourceClick={onSourceClick}
           showLinks={false}
+          animateBlocks={animateBlocks}
         />
       </div>
     );
@@ -287,6 +291,11 @@ export function ChatMessage({
 }: ChatMessageProps) {
   const { effectiveReducedMotion } = useAccessibility();
   const isAI = message.sender === "ai";
+  const hasStreamedRef = useRef(false);
+  const animateBlocks = Boolean(message.isStreaming) || hasStreamedRef.current;
+  if (message.isStreaming) {
+    hasStreamedRef.current = true;
+  }
   const [copied, setCopied] = useState(false);
   const [saveNoteState, setSaveNoteState] = useState<"idle" | "saving" | "saved">("idle");
   const [editValue, setEditValue] = useState(message.text);
@@ -556,6 +565,7 @@ export function ChatMessage({
                       message.citedSources,
                       showCitedSources,
                       onSourceClick,
+                      animateBlocks,
                     )}
                   </div>
                 ),
