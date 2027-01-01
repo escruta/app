@@ -35,6 +35,10 @@ export function onPreviousTabRequest(callback: () => void): () => void {
   return onDesktopEvent("previous-tab", callback);
 }
 
+export function onReopenClosedTabRequest(callback: () => void): () => void {
+  return onDesktopEvent("reopen-closed-tab", callback);
+}
+
 export async function focusMainWindow(): Promise<void> {
   const appWindow = getCurrentWindow();
   await appWindow.show().catch(() => {});

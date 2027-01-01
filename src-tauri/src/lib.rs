@@ -12,6 +12,7 @@ use storage::{read_storage, write_storage, StorageLock};
 
 const MAIN_WINDOW_LABEL: &str = "main";
 const CLOSE_TAB_MENU_ID: &str = "close-tab";
+const REOPEN_CLOSED_TAB_MENU_ID: &str = "reopen-closed-tab";
 
 fn detect_operating_system() -> String {
     let info = os_info::get();
@@ -120,6 +121,14 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         Some("CmdOrCtrl+W"),
     )?;
 
+    let reopen_closed_tab = MenuItem::with_id(
+        app,
+        REOPEN_CLOSED_TAB_MENU_ID,
+        "Reopen Closed Tab",
+        true,
+        Some("CmdOrCtrl+Shift+T"),
+    )?;
+
     let app_menu = Submenu::with_items(
         app,
         pkg_info.name.clone(),
@@ -136,7 +145,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         ],
     )?;
 
-    let file_menu = Submenu::with_items(app, "File", true, &[&close_tab])?;
+    let file_menu = Submenu::with_items(app, "File", true, &[&close_tab, &reopen_closed_tab])?;
 
     let edit_menu = Submenu::with_items(
         app,
@@ -192,10 +201,15 @@ pub fn run() {
             Ok(())
         })
         .on_menu_event(|app, event| {
-            if event.id().as_ref() == CLOSE_TAB_MENU_ID {
-                if let Some(window) = app.get_webview_window(MAIN_WINDOW_LABEL) {
-                    let _ = window.emit("close-tab", ());
-                }
+            let event_name = match event.id().as_ref() {
+                CLOSE_TAB_MENU_ID => Some("close-tab"),
+                REOPEN_CLOSED_TAB_MENU_ID => Some("reopen-closed-tab"),
+                _ => None,
+            };
+            if let (Some(event_name), Some(window)) =
+                (event_name, app.get_webview_window(MAIN_WINDOW_LABEL))
+            {
+                let _ = window.emit(event_name, ());
             }
         })
         .build(tauri::generate_context!())

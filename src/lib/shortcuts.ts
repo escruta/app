@@ -31,7 +31,7 @@ export const SHORTCUT_CATEGORIES = [
   {
     id: "tabs",
     title: "Tabs",
-    description: "Move between the tabs open in a notebook.",
+    description: "Move between, reopen and manage the tabs open in a notebook.",
   },
   {
     id: "editor-formatting",
@@ -90,6 +90,13 @@ const SHORTCUT_DEFINITIONS = [
     label: "Previous tab",
     description: "Switches to the tab on the left, wrapping around at the start.",
     keys: ["Ctrl", "Shift", "Tab"],
+    category: "tabs",
+  },
+  {
+    id: "reopen-closed-tab",
+    label: "Reopen closed tab",
+    description: "Reopens the most recently closed tab in this notebook.",
+    keys: ["Mod", "Shift", "T"],
     category: "tabs",
   },
   {

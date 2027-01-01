@@ -26,6 +26,7 @@ const STATE_KEYS = new Set([
 
 const STATE_KEY_PREFIXES = [
   "notebookActiveTab-",
+  "notebookClosedTabs-",
   "notebookExampleQuestions-",
   "notebookSplit-",
   "notebookTabs-",

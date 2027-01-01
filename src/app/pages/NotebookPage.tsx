@@ -25,6 +25,7 @@ import {
   FileTextIcon,
   ToolsIcon,
   CloseIcon,
+  ChevronIcon,
 } from "@/components/icons";
 import {
   AI_AUTO_SELECT_NEW_SOURCES_KEY,
@@ -38,7 +39,18 @@ import {
   type SidebarTabId,
 } from "@/components/settings";
 import { ToolResultTab } from "@/components/tools";
-import { Spinner, ChromeTabs, SideNav, ContextMenuItem } from "@/components/ui";
+import {
+  Spinner,
+  ChromeTabs,
+  SideNav,
+  ContextMenuItem,
+  IconButton,
+  Menu,
+  MenuTrigger,
+  MenuContent,
+  MenuLabel,
+  MenuItem,
+} from "@/components/ui";
 import {
   useFetch,
   useStoredValue,
@@ -59,7 +71,12 @@ import type {
   Conversation,
   ConversationStatus,
 } from "@/interfaces";
-import { isMacDesktop, onCloseTabRequest, onPreviousTabRequest } from "@/lib/desktop";
+import {
+  isMacDesktop,
+  onCloseTabRequest,
+  onPreviousTabRequest,
+  onReopenClosedTabRequest,
+} from "@/lib/desktop";
 import { isJobType } from "@/lib/notifications";
 import { readStoredValue, writeStoredValue } from "@/lib/storage";
 import { getSourceIcon } from "@/lib/utils";
@@ -76,6 +93,7 @@ const MIN_CENTER_PANEL_PX = 400;
 const MIN_SPLIT_PERCENT = 30;
 const MAX_SPLIT_PERCENT = 70;
 const TAB_DRAG_THRESHOLD_PX = 4;
+const MAX_RECENTLY_CLOSED_TABS = 10;
 
 type TabKind = "chat" | "source" | "note" | "tool";
 const NEW_CHAT_ID = "__new_chat__";
@@ -151,6 +169,35 @@ function readStoredJson<T>(key: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+function isTabDescriptor(value: unknown): value is TabDescriptor {
+  if (!value || typeof value !== "object") return false;
+  const tab = value as Partial<TabDescriptor>;
+  if (
+    (tab.kind !== "chat" && tab.kind !== "source" && tab.kind !== "note" && tab.kind !== "tool") ||
+    typeof tab.refId !== "string" ||
+    typeof tab.seq !== "number" ||
+    typeof tab.title !== "string"
+  ) {
+    return false;
+  }
+  switch (tab.kind) {
+    case "chat":
+      return true;
+    case "source":
+      return tab.source !== undefined && tab.source !== null;
+    case "note":
+      return tab.note !== undefined && tab.note !== null;
+    case "tool":
+      return isJobType(tab.toolType);
+  }
+}
+
+function readRecentlyClosedTabs(notebookId: string): TabDescriptor[] {
+  const stored = readStoredJson<unknown>(`notebookClosedTabs-${notebookId}`, []);
+  if (!Array.isArray(stored)) return [];
+  return stored.filter(isTabDescriptor).slice(0, MAX_RECENTLY_CLOSED_TABS);
 }
 
 const EMPTY_SOURCES: Source[] = [];
@@ -704,6 +751,9 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
       title: "",
     });
   });
+  const [recentlyClosed, setRecentlyClosed] = useState<TabDescriptor[]>(() =>
+    readRecentlyClosedTabs(notebookId),
+  );
   const tabSeqRef = useRef<number>(
     restoreOpenTabs
       ? Math.max(0, ...(initialPersistedRef.current?.tabs ?? []).map((t) => t.seq ?? 0)) + 1
@@ -970,9 +1020,17 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
   }, []);
 
   const closeTab = useCallback(
-    (key: string) => {
+    (key: string, options?: { remember?: boolean }) => {
       const idx = tabs.findIndex((t) => tabKey(t) === key);
       if (idx < 0) return;
+
+      const closedTab = tabs[idx];
+      if (closedTab && options?.remember !== false) {
+        const [remembered] = sanitizeTabs([closedTab]);
+        if (remembered) {
+          setRecentlyClosed((prev) => [remembered, ...prev].slice(0, MAX_RECENTLY_CLOSED_TABS));
+        }
+      }
 
       mountedTabKeysRef.current.delete(key);
       const next = tabs.filter((t) => tabKey(t) !== key);
@@ -1089,6 +1147,44 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
   cycleTabRef.current = cycleTab;
   const isLeftCollapsedRef = useRef(isLeftCollapsed);
   isLeftCollapsedRef.current = isLeftCollapsed;
+  const recentlyClosedRef = useRef(recentlyClosed);
+  recentlyClosedRef.current = recentlyClosed;
+
+  const removeClosedTabs = useCallback((predicate: (tab: TabDescriptor) => boolean) => {
+    setRecentlyClosed((prev) => {
+      const next = prev.filter((tab) => !predicate(tab));
+      return next.length === prev.length ? prev : next;
+    });
+  }, []);
+
+  const reopenClosedTab = useCallback((index = 0) => {
+    const entry = recentlyClosedRef.current[index];
+    if (!entry) return;
+    setRecentlyClosed((prev) => prev.filter((_, entryIndex) => entryIndex !== index));
+
+    const descriptor: Omit<TabDescriptor, "seq"> = {
+      kind: entry.kind,
+      refId: entry.refId,
+      title: entry.title,
+      source: entry.source,
+      note: entry.note,
+      toolType: entry.toolType,
+      initialChatMode: entry.initialChatMode,
+      initialChatPrompt: entry.initialChatPrompt,
+    };
+
+    if (descriptor.kind === "source") {
+      const freshSource = sourcesRef.current?.find((source) => source.id === descriptor.refId);
+      if (freshSource) {
+        descriptor.source = freshSource;
+        descriptor.title = freshSource.title || descriptor.title;
+      }
+    }
+
+    openTabRef.current(descriptor);
+  }, []);
+  const reopenClosedTabRef = useRef(reopenClosedTab);
+  reopenClosedTabRef.current = reopenClosedTab;
 
   const lastPreviousTabAtRef = useRef(0);
   const previousTab = useCallback(() => {
@@ -1100,6 +1196,7 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
 
   useEffect(() => onCloseTabRequest(() => closeTabRef.current(effectiveActiveKeyRef.current)), []);
   useEffect(() => onPreviousTabRequest(previousTab), [previousTab]);
+  useEffect(() => onReopenClosedTabRequest(() => reopenClosedTabRef.current(0)), []);
 
   useShortcut(
     "close-tab",
@@ -1212,6 +1309,13 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
   }, [restoreOpenTabs, notebookId, effectiveSplitState]);
 
   useEffect(() => {
+    writeStoredValue(
+      `notebookClosedTabs-${notebookId}`,
+      JSON.stringify(sanitizeTabs(recentlyClosed)),
+    );
+  }, [notebookId, recentlyClosed]);
+
+  useEffect(() => {
     if (activeResizer === null) {
       writeStoredValue("notebookLeftPanelWidth", JSON.stringify(normalizedLeftPanelWidth));
       writeStoredValue("notebookSplitRatio", JSON.stringify(splitRatio));
@@ -1244,6 +1348,12 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
       return changed ? next : prev;
     });
   }, [notebook?.sources]);
+
+  useEffect(() => {
+    if (!notebook?.sources) return;
+    const sourceIds = new Set(notebook.sources.map((source) => source.id));
+    removeClosedTabs((tab) => tab.kind === "source" && !sourceIds.has(tab.refId));
+  }, [notebook?.sources, removeClosedTabs]);
 
   const activeTab = useMemo(
     () => tabs.find((t) => tabKey(t) === activeTabKey) ?? tabs[0],
@@ -1345,10 +1455,14 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
 
   const handleSourceDeleted = useCallback(
     (tabKeyStr: string) => {
-      closeTab(tabKeyStr);
+      const closedTab = tabsRef.current.find((t) => tabKey(t) === tabKeyStr);
+      closeTab(tabKeyStr, { remember: false });
+      if (closedTab?.kind === "source") {
+        removeClosedTabs((tab) => tab.kind === "source" && tab.refId === closedTab.refId);
+      }
       refetchNotebook(true, false);
     },
-    [closeTab, refetchNotebook],
+    [closeTab, refetchNotebook, removeClosedTabs],
   );
 
   const handleNoteUpdated = useCallback((tabKeyStr: string, updatedNote: Note) => {
@@ -1362,10 +1476,14 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
 
   const handleNoteDeleted = useCallback(
     (tabKeyStr: string) => {
-      closeTab(tabKeyStr);
+      const closedTab = tabsRef.current.find((t) => tabKey(t) === tabKeyStr);
+      closeTab(tabKeyStr, { remember: false });
+      if (closedTab?.kind === "note") {
+        removeClosedTabs((tab) => tab.kind === "note" && tab.refId === closedTab.refId);
+      }
       setNotesRefreshKey((prev) => prev + 1);
     },
-    [closeTab],
+    [closeTab, removeClosedTabs],
   );
 
   const handleNoteCreated = useCallback(() => {
@@ -1386,10 +1504,14 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
     );
   }, []);
 
-  const handleNoteDeletedFromList = useCallback((note: Note) => {
-    const noteTab = tabsRef.current.find((t) => t.kind === "note" && t.refId === note.id);
-    if (noteTab) closeTabRef.current(tabKey(noteTab));
-  }, []);
+  const handleNoteDeletedFromList = useCallback(
+    (note: Note) => {
+      removeClosedTabs((tab) => tab.kind === "note" && tab.refId === note.id);
+      const noteTab = tabsRef.current.find((t) => t.kind === "note" && t.refId === note.id);
+      if (noteTab) closeTabRef.current(tabKey(noteTab), { remember: false });
+    },
+    [removeClosedTabs],
+  );
 
   const handleConversationRenamed = useCallback((conversation: Conversation) => {
     setTabs((prev) =>
@@ -1399,10 +1521,14 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
     );
   }, []);
 
-  const handleConversationDeletedFromList = useCallback((conversation: Conversation) => {
-    const convTab = tabsRef.current.find((t) => t.kind === "chat" && t.refId === conversation.id);
-    if (convTab) closeTabRef.current(tabKey(convTab));
-  }, []);
+  const handleConversationDeletedFromList = useCallback(
+    (conversation: Conversation) => {
+      removeClosedTabs((tab) => tab.kind === "chat" && tab.refId === conversation.id);
+      const convTab = tabsRef.current.find((t) => t.kind === "chat" && t.refId === conversation.id);
+      if (convTab) closeTabRef.current(tabKey(convTab), { remember: false });
+    },
+    [removeClosedTabs],
+  );
 
   const handleToolJobStatusChange = useCallback((jobId: string, status: JobStatus) => {
     setToolJobStates((prev) => (prev[jobId] === status ? prev : { ...prev, [jobId]: status }));
@@ -1426,10 +1552,14 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
     );
   }, []);
 
-  const handleToolJobDeleted = useCallback((jobId: string) => {
-    const toolTab = tabsRef.current.find((t) => t.kind === "tool" && t.refId === jobId);
-    if (toolTab) closeTabRef.current(tabKey(toolTab));
-  }, []);
+  const handleToolJobDeleted = useCallback(
+    (jobId: string) => {
+      removeClosedTabs((tab) => tab.kind === "tool" && tab.refId === jobId);
+      const toolTab = tabsRef.current.find((t) => t.kind === "tool" && t.refId === jobId);
+      if (toolTab) closeTabRef.current(tabKey(toolTab), { remember: false });
+    },
+    [removeClosedTabs],
+  );
 
   const handleToolRealtimeUpdated = useCallback(
     (event: { notebookId?: string; jobId?: string; title?: string; status?: JobStatus }) => {
@@ -1684,6 +1814,12 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
         stopPropagation: true,
       },
       {
+        id: "reopen-closed-tab",
+        handler: () => reopenClosedTabRef.current(0),
+        enabled: !isMacDesktop,
+        stopPropagation: true,
+      },
+      {
         id: "cancel-tab-drag",
         handler: () => endTabDrag(false),
         enabled: Boolean(tabDrag),
@@ -1925,6 +2061,36 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
     [splitActive],
   );
 
+  const recentlyClosedMenu = (
+    <Menu>
+      <MenuTrigger>
+        <IconButton
+          icon={<ChevronIcon direction="down" className="size-4" />}
+          variant="ghost"
+          size="sm"
+          ariaLabel="Recently closed tabs"
+        />
+      </MenuTrigger>
+      <MenuContent align="right" className="min-w-52">
+        <MenuLabel>Recently closed</MenuLabel>
+        {recentlyClosed.length === 0 ? (
+          <p className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
+            No recently closed tabs
+          </p>
+        ) : (
+          recentlyClosed.map((tab, index) => (
+            <MenuItem
+              key={`${tabKey(tab)}-${index}`}
+              icon={getTabIcon(tab)}
+              label={tab.title || (tab.kind === "chat" ? "New conversation" : "Untitled")}
+              onClick={() => reopenClosedTab(index)}
+            />
+          ))
+        )}
+      </MenuContent>
+    </Menu>
+  );
+
   if (!validNotebookId) {
     return (
       <div className="flex h-screen max-h-full w-full flex-col">
@@ -2016,6 +2182,7 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
             onClose={closeTab}
             onTabPointerDown={handleTabPointerDown}
             renderTabContextMenu={renderTabContextMenu}
+            actions={splitActive ? undefined : recentlyClosedMenu}
             className="h-12 bg-transparent dark:bg-transparent"
             activeIndicatorClassName={
               splitActive
@@ -2035,6 +2202,7 @@ function NotebookPageContent({ notebookId }: { notebookId: string }) {
                 onClose={closeTab}
                 onTabPointerDown={handleTabPointerDown}
                 renderTabContextMenu={renderTabContextMenu}
+                actions={recentlyClosedMenu}
                 className="h-12 bg-transparent dark:bg-transparent"
                 activeIndicatorClassName={tabActiveIndicatorFor(
                   rightGroupKeys.includes(effectiveActiveKey),
