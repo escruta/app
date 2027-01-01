@@ -21,7 +21,6 @@ import {
   NotebookIcon,
   RestartIcon,
   SearchIcon,
-  SettingsIcon,
 } from "@/components/icons";
 import {
   DEFAULT_SHOW_FOLDER_NOTEBOOKS,
@@ -52,7 +51,6 @@ import {
   useFetch,
   useGreeting,
   useMediaQuery,
-  useSettings,
 } from "@/hooks";
 import type { Folder, Notebook, NotebooksPageResponse } from "@/interfaces";
 import { panelSwitchTransition } from "@/lib/motion";
@@ -77,7 +75,6 @@ export default function HomePage() {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
   const { effectiveReducedMotion } = useAccessibility();
-  const { openSettings } = useSettings();
   const { greeting, subtitle } = useGreeting();
 
   const {
@@ -691,15 +688,6 @@ export default function HomePage() {
                 >
                   New notebook
                 </Button>
-                <Tooltip text="Settings" position="bottom">
-                  <IconButton
-                    icon={<SettingsIcon className="size-4" />}
-                    onClick={openSettings}
-                    variant="secondary"
-                    size="sm"
-                    ariaLabel="Settings"
-                  />
-                </Tooltip>
               </div>
             </div>
 

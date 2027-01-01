@@ -1,7 +1,8 @@
 import { NavLink, useLocation, useNavigate } from "react-router";
 
-import { ChevronIcon } from "@/components/icons";
+import { ChevronIcon, SettingsIcon } from "@/components/icons";
 import { Tooltip, IconButton } from "@/components/ui";
+import { useSettings } from "@/hooks";
 import { isMacDesktop } from "@/lib/desktop";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,7 @@ interface TopBarProps {
 export function TopBar({ title }: TopBarProps = {}) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { openSettings } = useSettings();
 
   const hasWindowControls = !isMacDesktop;
 
@@ -60,6 +62,18 @@ export function TopBar({ title }: TopBarProps = {}) {
             </div>
           </>
         )}
+      </div>
+
+      <div className="flex h-full shrink-0 items-center app-region-no-drag">
+        <Tooltip text="Settings" position="bottom">
+          <IconButton
+            icon={<SettingsIcon className="size-4" />}
+            onClick={openSettings}
+            variant="ghost"
+            size="sm"
+            ariaLabel="Settings"
+          />
+        </Tooltip>
       </div>
     </div>
   );
