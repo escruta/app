@@ -1335,7 +1335,13 @@ export function ChatCard({
         </h2>
       </div>
       <Divider className="relative z-10 my-0" />
-      <div className="relative z-10 min-h-0 flex-1">
+      <div
+        className="relative z-10 min-h-0 flex-1"
+        style={{
+          maskImage: `linear-gradient(to top, transparent 0px, transparent ${inputHeight / 2 + 48}px, black ${inputHeight + 96}px)`,
+          WebkitMaskImage: `linear-gradient(to top, transparent 0px, transparent ${inputHeight / 2 + 48}px, black ${inputHeight + 96}px)`,
+        }}
+      >
         {messages.length > 0 ? (
           <div
             ref={scrollContainerRef}
@@ -1440,7 +1446,6 @@ export function ChatCard({
         )}
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 shrink-0">
-        <div className="absolute inset-x-4 -top-12 bottom-0 bg-linear-to-t from-white from-50% to-transparent dark:from-gray-950/70 dark:from-50% dark:to-transparent" />
         {inputField}
       </div>
     </div>
