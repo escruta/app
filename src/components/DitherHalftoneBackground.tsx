@@ -86,7 +86,22 @@ const GRAY_DARK_STYLES = [
   "rgba(192, 192, 192, 0.32)",
 ] as const;
 
-export type DitherHalftoneVariant = "default" | "chat" | "settings" | "welcome";
+// Subtle blue-tinted ramp for home so the side margins carry a quiet hint of brand blue.
+const HOME_LIGHT_STYLES = [
+  "rgba(118, 170, 214, 0.14)",
+  "rgba(75, 150, 218, 0.20)",
+  "rgba(39, 136, 224, 0.25)",
+  "rgba(3, 122, 226, 0.30)",
+] as const;
+
+const HOME_DARK_STYLES = [
+  "rgba(32, 86, 138, 0.20)",
+  "rgba(44, 114, 178, 0.24)",
+  "rgba(68, 146, 218, 0.28)",
+  "rgba(118, 182, 240, 0.32)",
+] as const;
+
+export type DitherHalftoneVariant = "default" | "chat" | "home" | "settings" | "welcome";
 
 interface HalftoneVariantConfig {
   containerClassName: string;
@@ -166,6 +181,29 @@ const VARIANT_CONFIGS: Record<DitherHalftoneVariant, HalftoneVariantConfig> = {
     clearanceMin: 0.62,
     fieldGain: 0.84,
     pointerGain: 0.22,
+  },
+  home: {
+    containerClassName: "inset-0 h-full",
+    cellPx: 9.5,
+    lightStyles: HOME_LIGHT_STYLES,
+    darkStyles: HOME_DARK_STYLES,
+    baseHorizonNarrow: 1.3,
+    baseHorizonWide: 1.3,
+    sideSwellNarrow: 0.24,
+    sideSwellWide: 0.36,
+    anchorDepthNarrow: 0.16,
+    anchorDepthWide: 0.22,
+    topAnchorStrength: 0.14,
+    topFadeEnd: 0,
+    bottomFadeStart: 0,
+    clearCenterX: 0.5,
+    clearScaleXNarrow: 1.0,
+    clearScaleXWide: 1.35,
+    clearCenterY: 0.42,
+    clearScaleY: 1.3,
+    clearanceMin: 0.2,
+    fieldGain: 0.78,
+    pointerGain: 0.18,
   },
   settings: {
     containerClassName: "inset-0 h-full",

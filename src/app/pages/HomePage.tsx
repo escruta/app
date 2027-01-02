@@ -675,7 +675,7 @@ export default function HomePage() {
 
       <div ref={containerRef} className="relative flex-1 overflow-hidden">
         <DitherHalftoneBackground
-          variant="settings"
+          variant="home"
           interactionTargetRef={containerRef}
           className="hidden lg:block"
         />
