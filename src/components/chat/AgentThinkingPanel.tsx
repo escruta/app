@@ -503,7 +503,6 @@ export function AgentThinkingPanel({
           setIsExpanded((prev) => !prev);
         }}
         aria-expanded={isExpanded}
-        title={headerLabel}
         className={cn(
           "group inline-flex max-w-[min(100%,24rem)] cursor-pointer items-center gap-2 rounded-xs border px-2.5 py-1 text-left text-xs transition-colors duration-150 select-none focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/25 focus-visible:outline-none dark:focus-visible:border-blue-400 dark:focus-visible:ring-blue-400/25",
           isGroupRunning
