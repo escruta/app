@@ -27,6 +27,10 @@ import {
 import {
   Button,
   CardSkeleton,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
   Divider,
   IconButton,
   Menu,
@@ -769,30 +773,48 @@ export default function HomePage() {
                       const count = (notebooksByFolder.get(folder.id) ?? []).length;
 
                       return (
-                        <button
-                          key={folder.id}
-                          type="button"
-                          data-drop-folder-id={folder.id}
-                          onClick={() => handleOpenFolder(folder.id)}
-                          aria-current={active ? "page" : undefined}
-                          title={folder.title}
-                          className={cn(
-                            "flex shrink-0 cursor-pointer items-center justify-between gap-2 rounded-xs px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150 select-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none focus-visible:ring-inset dark:focus-visible:ring-blue-400",
-                            isDropTarget
-                              ? "bg-blue-50 text-blue-700 ring-1 ring-blue-400 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-500"
-                              : active
-                                ? "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
-                                : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-100",
-                          )}
-                        >
-                          <span className="flex min-w-0 items-center gap-2.5">
-                            <FolderIcon className="size-4 shrink-0" />
-                            <span className="max-w-36 truncate md:max-w-none">{folder.title}</span>
-                          </span>
-                          <span className="text-xs font-normal text-gray-400 tabular-nums dark:text-gray-500">
-                            {count}
-                          </span>
-                        </button>
+                        <ContextMenu key={folder.id}>
+                          <ContextMenuTrigger>
+                            <button
+                              type="button"
+                              data-drop-folder-id={folder.id}
+                              onClick={() => handleOpenFolder(folder.id)}
+                              aria-current={active ? "page" : undefined}
+                              title={folder.title}
+                              className={cn(
+                                "flex shrink-0 cursor-pointer items-center justify-between gap-2 rounded-xs px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150 select-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none focus-visible:ring-inset dark:focus-visible:ring-blue-400",
+                                isDropTarget
+                                  ? "bg-blue-50 text-blue-700 ring-1 ring-blue-400 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-500"
+                                  : active
+                                    ? "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
+                                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-100",
+                              )}
+                            >
+                              <span className="flex min-w-0 items-center gap-2.5">
+                                <FolderIcon className="size-4 shrink-0" />
+                                <span className="max-w-36 truncate md:max-w-none">
+                                  {folder.title}
+                                </span>
+                              </span>
+                              <span className="text-xs font-normal text-gray-400 tabular-nums dark:text-gray-500">
+                                {count}
+                              </span>
+                            </button>
+                          </ContextMenuTrigger>
+                          <ContextMenuContent>
+                            <ContextMenuItem
+                              icon={<EditIcon className="size-4" />}
+                              label="Rename folder"
+                              onClick={() => handleEditFolder(folder)}
+                            />
+                            <ContextMenuItem
+                              icon={<DeleteIcon className="size-4" />}
+                              label="Delete folder"
+                              variant="danger"
+                              onClick={() => setFolderToDelete(folder)}
+                            />
+                          </ContextMenuContent>
+                        </ContextMenu>
                       );
                     })
                   ) : (
