@@ -123,15 +123,77 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true);
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
+    let builder = builder
+        .decorations(true)
+        .transparent(true)
+        .background_color(Color(0, 0, 0, 0));
+
+    #[cfg(target_os = "windows")]
     let builder = builder.decorations(false);
 
     let window = builder.build()?;
 
     #[cfg(target_os = "linux")]
+    configure_linux_window(&window);
+
+    #[cfg(target_os = "linux")]
     intercept_previous_tab_shortcut(&window);
 
     Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn configure_linux_window(window: &tauri::WebviewWindow) {
+    use gtk::prelude::*;
+
+    let Ok(gtk_window) = window.gtk_window() else {
+        return;
+    };
+
+    gtk_window.set_decorated(true);
+    gtk_window.set_titlebar(Some(&gtk::Box::new(gtk::Orientation::Vertical, 0)));
+
+    let provider = gtk::CssProvider::new();
+    let _ = provider.load_from_data(
+        b"
+        window, window.background, decoration, .csd decoration {
+          background-color: transparent;
+          background-image: none;
+        }
+        decoration, .csd decoration {
+          border-radius: 5px;
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.20), 0 0 2px rgba(0, 0, 0, 0.08);
+          margin: 12px;
+        }
+        .maximized decoration, .fullscreen decoration, .tiled decoration {
+          border-radius: 0;
+          box-shadow: none;
+          margin: 0;
+        }
+        ",
+    );
+    if let Some(screen) = gtk::prelude::WidgetExt::screen(&gtk_window) {
+        gtk::StyleContext::add_provider_for_screen(
+            &screen,
+            &provider,
+            gtk::STYLE_PROVIDER_PRIORITY_USER,
+        );
+    }
+
+    let app = window.app_handle().clone();
+    gtk_window.connect_window_state_event(move |_, event| {
+        let state = event.new_window_state();
+        let tiled = state.intersects(
+            gtk::gdk::WindowState::TILED
+                | gtk::gdk::WindowState::TOP_TILED
+                | gtk::gdk::WindowState::RIGHT_TILED
+                | gtk::gdk::WindowState::BOTTOM_TILED
+                | gtk::gdk::WindowState::LEFT_TILED,
+        );
+        let _ = app.emit("window-tiled", tiled);
+        gtk::glib::Propagation::Proceed
+    });
 }
 
 #[cfg(target_os = "macos")]

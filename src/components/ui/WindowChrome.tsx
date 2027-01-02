@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { CloseIcon, MaximizeIcon, MinimizeIcon, RestoreIcon } from "@/components/icons";
 import { useAuth } from "@/hooks";
-import { isLinuxDesktop, isMacDesktop } from "@/lib/desktop";
+import { isLinuxDesktop, isMacDesktop, onWindowTiledChange } from "@/lib/desktop";
 import { cn } from "@/lib/utils";
 
 type ResizeDirection =
@@ -30,19 +30,25 @@ const RESIZE_HANDLES = [
   { direction: "SouthEast", className: "right-0 bottom-0 size-2 cursor-se-resize" },
 ] as const satisfies readonly { direction: ResizeDirection; className: string }[];
 
-function useMaximizedState(appWindow: TauriWindow) {
+function useWindowFrameState(appWindow: TauriWindow) {
+  const [hasSynced, setHasSynced] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isTiled, setIsTiled] = useState(false);
 
   useEffect(() => {
     let disposed = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;
-    let unlisten: (() => void) | undefined;
+    let unlistenResized: (() => void) | undefined;
 
     const sync = () => {
-      void appWindow
-        .isMaximized()
-        .then((maximized) => {
-          if (!disposed) setIsMaximized(maximized);
+      void Promise.all([appWindow.isMaximized(), appWindow.isFullscreen()])
+        .then(([maximized, fullscreen]) => {
+          if (!disposed) {
+            setIsMaximized(maximized);
+            setIsFullscreen(fullscreen);
+            setHasSynced(true);
+          }
         })
         .catch(() => {});
     };
@@ -60,19 +66,32 @@ function useMaximizedState(appWindow: TauriWindow) {
         if (disposed) {
           removeListener();
         } else {
-          unlisten = removeListener;
+          unlistenResized = removeListener;
         }
       })
       .catch(() => {});
 
+    const unlistenTiled = isLinuxDesktop
+      ? onWindowTiledChange((tiled) => {
+          if (!disposed) setIsTiled(tiled);
+        })
+      : undefined;
+
     return () => {
       disposed = true;
       if (timeout) clearTimeout(timeout);
-      unlisten?.();
+      unlistenResized?.();
+      unlistenTiled?.();
     };
   }, [appWindow]);
 
-  return isMaximized;
+  const isFloating = hasSynced && !isMaximized && !isFullscreen && !isTiled;
+
+  useEffect(() => {
+    document.documentElement.dataset.windowFloating = String(isFloating);
+  }, [isFloating]);
+
+  return { isMaximized, isFloating };
 }
 
 function ResizeHandles({ appWindow }: { appWindow: TauriWindow }) {
@@ -139,12 +158,12 @@ function WindowButtons({
 
 function DesktopWindowChrome() {
   const appWindow = useMemo(() => getCurrentWindow(), []);
-  const isMaximized = useMaximizedState(appWindow);
+  const { isMaximized, isFloating } = useWindowFrameState(appWindow);
   const { isAuthenticated } = useAuth();
 
   return (
     <>
-      {isLinuxDesktop && !isMaximized && <ResizeHandles appWindow={appWindow} />}
+      {isLinuxDesktop && isFloating && <ResizeHandles appWindow={appWindow} />}
       <div
         className={cn(
           "pointer-events-none fixed top-0 right-0 z-50 h-14 w-36 bg-white dark:bg-gray-950",

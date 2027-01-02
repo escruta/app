@@ -7,11 +7,11 @@ export const isMacDesktop = isMacPlatform();
 export const isLinuxDesktop =
   /Linux/i.test(navigator.platform) || /Linux/i.test(navigator.userAgent);
 
-function onDesktopEvent(event: string, callback: () => void): () => void {
+function onDesktopEvent<T = void>(event: string, callback: (payload: T) => void): () => void {
   let unlisten: (() => void) | undefined;
   let disposed = false;
 
-  void listen(event, () => callback())
+  void listen<T>(event, (event) => callback(event.payload))
     .then((removeListener) => {
       if (disposed) {
         removeListener();
@@ -37,6 +37,10 @@ export function onPreviousTabRequest(callback: () => void): () => void {
 
 export function onReopenClosedTabRequest(callback: () => void): () => void {
   return onDesktopEvent("reopen-closed-tab", callback);
+}
+
+export function onWindowTiledChange(callback: (tiled: boolean) => void): () => void {
+  return onDesktopEvent<boolean>("window-tiled", callback);
 }
 
 export async function focusMainWindow(): Promise<void> {

@@ -560,3 +560,42 @@ html[data-enhanced-focus="true"] :focus-visible {
 html.dark[data-enhanced-focus="true"] :focus-visible {
   outline-color: var(--color-blue-400) !important;
 }
+
+html.linux-desktop,
+html.linux-desktop body {
+  background-color: transparent;
+}
+
+html.linux-desktop {
+  overflow: hidden;
+}
+
+html.linux-desktop body {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  transform: translateZ(0);
+  border-radius: 0;
+  clip-path: inset(0);
+}
+
+html.linux-desktop[data-window-floating="true"] body {
+  border-radius: 5px;
+  clip-path: inset(0 round 5px);
+}
+
+html.linux-desktop #root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--color-gray-900);
+}
+
+html.linux-desktop.dark #root {
+  background-color: var(--color-gray-950);
+}
+
+html.linux-desktop.light #root {
+  background-color: var(--color-white);
+}

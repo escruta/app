@@ -12,10 +12,49 @@
       html.light body {
         background-color: #fff;
       }
+
+      html.linux-desktop,
+      html.linux-desktop body {
+        background-color: transparent;
+      }
+
+      html.linux-desktop {
+        overflow: hidden;
+      }
+
+      html.linux-desktop body {
+        position: fixed;
+        inset: 0;
+        margin: 0;
+        overflow: hidden;
+        transform: translateZ(0);
+        border-radius: 0;
+        clip-path: inset(0);
+      }
+
+      html.linux-desktop[data-window-floating="true"] body {
+        border-radius: 5px;
+        clip-path: inset(0 round 5px);
+      }
+
+      html.linux-desktop #root {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background-color: #0a0a0a;
+      }
+
+      html.linux-desktop.light #root {
+        background-color: #fff;
+      }
     </style>
     <title>Escruta</title>
     <script>
       (() => {
+        if (/Linux/i.test(navigator.platform) || /Linux/i.test(navigator.userAgent)) {
+          document.documentElement.classList.add("linux-desktop");
+        }
+
         function getStoredTheme() {
           try {
             const storedValue = window.localStorage.getItem("themePreference");
