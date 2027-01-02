@@ -69,6 +69,22 @@ function PreventExternalFileDrop() {
   return null;
 }
 
+function PreventNativeContextMenu() {
+  useEffect(() => {
+    const handleContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+    };
+
+    document.addEventListener("contextmenu", handleContextMenu, { capture: true });
+
+    return () => {
+      document.removeEventListener("contextmenu", handleContextMenu, { capture: true });
+    };
+  }, []);
+
+  return null;
+}
+
 const root = document.getElementById("root");
 
 if (!root) {
@@ -92,6 +108,7 @@ initStorage()
                 <WindowChrome />
                 <WindowRevealer />
                 <PreventExternalFileDrop />
+                <PreventNativeContextMenu />
               </AccessibilityProvider>
             </DensityProvider>
           </ThemeProvider>
