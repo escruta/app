@@ -1261,22 +1261,25 @@ export function ChatCard({
       className="pointer-events-auto relative mx-auto my-6 flex w-[calc(100%-2rem)] max-w-2xl flex-col"
     >
       {canShowExampleQuestions && !isBusy && !isLoadingConversation && sourcesCount > 0 && (
-        <ExampleQuestions
-          exampleQuestionsError={exampleQuestionsError}
-          skipExampleQuestionsFetch={false}
-          isExampleQuestionsLoading={isExampleQuestionsLoading}
-          isAutoRegenerating={isExampleQuestionsAutoRegenerating}
-          readySourcesCount={readySourcesCount}
-          pendingSourcesCount={pendingSourcesCount}
-          exampleQuestions={exampleQuestions}
-          refetchExampleQuestions={(forced) => {
-            void refetchExampleQuestions(forced);
-          }}
-          onQuestionSelect={(q) => {
-            chatInputHandleRef.current?.setInput(q);
-            focusInputAfterRender();
-          }}
-        />
+        // Hide starter prompts when the chat pane is too narrow (e.g. compact window with sidebar expanded).
+        <div className="hidden @md:block">
+          <ExampleQuestions
+            exampleQuestionsError={exampleQuestionsError}
+            skipExampleQuestionsFetch={false}
+            isExampleQuestionsLoading={isExampleQuestionsLoading}
+            isAutoRegenerating={isExampleQuestionsAutoRegenerating}
+            readySourcesCount={readySourcesCount}
+            pendingSourcesCount={pendingSourcesCount}
+            exampleQuestions={exampleQuestions}
+            refetchExampleQuestions={(forced) => {
+              void refetchExampleQuestions(forced);
+            }}
+            onQuestionSelect={(q) => {
+              chatInputHandleRef.current?.setInput(q);
+              focusInputAfterRender();
+            }}
+          />
+        </div>
       )}
       <div className="flex items-end gap-2">
         <ChatOptionsButton
@@ -1320,7 +1323,7 @@ export function ChatCard({
   return (
     <div
       ref={chatRootRef}
-      className="relative isolate flex h-full flex-col overflow-hidden"
+      className="@container relative isolate flex h-full flex-col overflow-hidden"
       onClick={handleCardClick}
     >
       <DitherHalftoneBackground variant="chat" active={isBusy} interactionTargetRef={chatRootRef} />
