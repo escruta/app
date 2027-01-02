@@ -4,6 +4,7 @@ import {
   type RefObject,
   startTransition,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -12,10 +13,12 @@ import {
 } from "react";
 
 import {
+  CloseIcon,
   DeleteIcon,
   LinkIcon,
   CopyIcon,
   RestartIcon,
+  SearchIcon,
   StarsIcon,
   DotsVerticalIcon,
 } from "@/components/icons";
@@ -32,14 +35,30 @@ import {
   MenuTrigger,
   MenuContent,
   MenuItem,
+  Tooltip,
   ViewerFrame,
 } from "@/components/ui";
-import { useFetch, useRealtimeEvent, useRealtimeReconnect, useAccessibility } from "@/hooks";
+import {
+  useFetch,
+  useRealtimeEvent,
+  useRealtimeReconnect,
+  useAccessibility,
+  useShortcut,
+} from "@/hooks";
 import type { Source } from "@/interfaces";
 import { writeClipboardText } from "@/lib/clipboard";
+import {
+  buildSourceSearchIndex,
+  clearSourceChunkHighlights,
+  findSourceSearchRanges,
+  locateSourceSearchMatch,
+  setSourceChunkHighlights,
+  type SourceSearchFocusMatch,
+} from "@/lib/sourceSearch";
 import { getHttpErrorMessage } from "@/lib/utils";
 
 import { Markdown, prewarmMarkdownChunk } from "./Markdown";
+import { SourceSearchBar } from "./SourceSearchBar";
 
 const TARGET_CHUNK_SIZE = 1500;
 const HARD_MAX_CHUNK_SIZE = 2800;
@@ -80,14 +99,134 @@ function findOffsetIndex(offsets: Float64Array, count: number, target: number): 
   return low;
 }
 
+function scrollSearchRangeIntoView(container: HTMLDivElement, range: Range): void {
+  const rect = range.getBoundingClientRect();
+  if (!Number.isFinite(rect.top) || (rect.width === 0 && rect.height === 0)) return;
+  const containerRect = container.getBoundingClientRect();
+  const margin = Math.min(120, container.clientHeight * 0.2);
+  if (rect.top >= containerRect.top + margin && rect.bottom <= containerRect.bottom - margin) {
+    return;
+  }
+  const targetScrollTop =
+    container.scrollTop +
+    (rect.top - containerRect.top) -
+    container.clientHeight / 2 +
+    rect.height / 2;
+  container.scrollTo({ top: Math.max(0, targetScrollTop), behavior: "auto" });
+}
+
+function useSourceChunkSearch({
+  rootRef,
+  chunkIndex,
+  chunk,
+  query,
+  activeLocalIndex,
+  scrollRequestId,
+  ownerId,
+  scrollContainerRef,
+  isActive,
+}: {
+  rootRef: RefObject<HTMLDivElement | null>;
+  chunkIndex: number;
+  chunk: string;
+  query: string;
+  activeLocalIndex: number | null;
+  scrollRequestId: number;
+  ownerId: string;
+  scrollContainerRef: RefObject<HTMLDivElement | null>;
+  isActive: boolean;
+}) {
+  useLayoutEffect(() => {
+    if (!isActive || !query) {
+      clearSourceChunkHighlights(ownerId, chunkIndex);
+      return;
+    }
+
+    const root = rootRef.current;
+    if (!root) return;
+
+    const ranges = findSourceSearchRanges(root, query);
+    const resolvedIndex =
+      activeLocalIndex === null ? -1 : Math.min(activeLocalIndex, ranges.length - 1);
+    const activeRange = resolvedIndex >= 0 ? (ranges[resolvedIndex] ?? null) : null;
+
+    setSourceChunkHighlights(ownerId, chunkIndex, ranges, activeRange);
+
+    if (activeRange && scrollContainerRef.current) {
+      scrollSearchRangeIntoView(scrollContainerRef.current, activeRange);
+    }
+
+    return () => {
+      clearSourceChunkHighlights(ownerId, chunkIndex);
+    };
+  }, [
+    rootRef,
+    chunkIndex,
+    chunk,
+    query,
+    activeLocalIndex,
+    scrollRequestId,
+    ownerId,
+    scrollContainerRef,
+    isActive,
+  ]);
+}
+
 const SourceChunkItem = memo(function SourceChunkItem({
   chunk,
+  chunkIndex,
   baseUrl,
+  className,
+  registerNode,
+  searchQuery,
+  activeLocalMatchIndex,
+  searchFocusRequestId,
+  highlightOwnerId,
+  scrollContainerRef,
+  isActive,
 }: {
   chunk: string;
+  chunkIndex: number;
   baseUrl?: string;
+  className?: string;
+  registerNode?: (index: number, node: HTMLDivElement | null) => void;
+  searchQuery: string;
+  activeLocalMatchIndex: number | null;
+  searchFocusRequestId: number;
+  highlightOwnerId: string;
+  scrollContainerRef: RefObject<HTMLDivElement | null>;
+  isActive: boolean;
 }) {
-  return <Markdown text={chunk} baseUrl={baseUrl} />;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const registerChunkNode = useCallback(
+    (node: HTMLDivElement | null) => {
+      rootRef.current = node;
+      registerNode?.(chunkIndex, node);
+    },
+    [registerNode, chunkIndex],
+  );
+
+  useSourceChunkSearch({
+    rootRef,
+    chunkIndex,
+    chunk,
+    query: searchQuery,
+    activeLocalIndex: activeLocalMatchIndex,
+    scrollRequestId: searchFocusRequestId,
+    ownerId: highlightOwnerId,
+    scrollContainerRef,
+    isActive,
+  });
+
+  return (
+    <div
+      ref={registerChunkNode}
+      data-chunk-index={registerNode ? chunkIndex : undefined}
+      className={className}
+    >
+      <Markdown text={chunk} baseUrl={baseUrl} />
+    </div>
+  );
 });
 
 interface VirtualizedSourceChunksProps {
@@ -95,6 +234,10 @@ interface VirtualizedSourceChunksProps {
   baseUrl?: string;
   scrollContainerRef: RefObject<HTMLDivElement | null>;
   isActive: boolean;
+  searchQuery: string;
+  activeSearchMatch: SourceSearchFocusMatch | null;
+  searchFocusRequestId: number;
+  highlightOwnerId: string;
 }
 
 function VirtualizedSourceChunks({
@@ -102,6 +245,10 @@ function VirtualizedSourceChunks({
   baseUrl,
   scrollContainerRef,
   isActive,
+  searchQuery,
+  activeSearchMatch,
+  searchFocusRequestId,
+  highlightOwnerId,
 }: VirtualizedSourceChunksProps) {
   const shouldVirtualize = chunks.length > MAX_DIRECT_CHUNKS;
   const listRef = useRef<HTMLDivElement>(null);
@@ -258,6 +405,21 @@ function VirtualizedSourceChunks({
     measureListOffsetTop,
     syncRangeWithVelocity,
   ]);
+
+  useLayoutEffect(() => {
+    if (!shouldVirtualize || !isActive || !activeSearchMatch) return;
+    const focusChunk = activeSearchMatch.chunkIndex;
+    if (focusChunk < 0 || focusChunk >= chunks.length) return;
+
+    setRange((prev) => {
+      if (focusChunk >= prev.start && focusChunk <= prev.end) return prev;
+      const padding = 2;
+      return {
+        start: Math.max(0, focusChunk - padding),
+        end: Math.min(chunks.length - 1, focusChunk + padding),
+      };
+    });
+  }, [shouldVirtualize, isActive, activeSearchMatch, searchFocusRequestId, chunks.length]);
 
   useEffect(() => {
     if (!shouldVirtualize || !isActive) return;
@@ -487,9 +649,22 @@ function VirtualizedSourceChunks({
     return (
       <>
         {chunks.map((chunk, index) => (
-          <div key={index}>
-            <SourceChunkItem chunk={chunk} baseUrl={baseUrl} />
-          </div>
+          <SourceChunkItem
+            key={index}
+            chunk={chunk}
+            chunkIndex={index}
+            baseUrl={baseUrl}
+            searchQuery={searchQuery}
+            activeLocalMatchIndex={
+              activeSearchMatch?.chunkIndex === index ? activeSearchMatch.localIndex : null
+            }
+            searchFocusRequestId={
+              activeSearchMatch?.chunkIndex === index ? searchFocusRequestId : 0
+            }
+            highlightOwnerId={highlightOwnerId}
+            scrollContainerRef={scrollContainerRef}
+            isActive={isActive}
+          />
         ))}
       </>
     );
@@ -511,14 +686,22 @@ function VirtualizedSourceChunks({
   const visibleItems: React.ReactNode[] = [];
   for (let i = safeStart; i <= safeEnd; i++) {
     visibleItems.push(
-      <div
+      <SourceChunkItem
         key={i}
-        data-chunk-index={i}
-        ref={(node) => setChunkNodeRef(i, node)}
+        chunk={chunks[i]}
+        chunkIndex={i}
+        baseUrl={baseUrl}
         className="flow-root"
-      >
-        <SourceChunkItem chunk={chunks[i]} baseUrl={baseUrl} />
-      </div>,
+        registerNode={setChunkNodeRef}
+        searchQuery={searchQuery}
+        activeLocalMatchIndex={
+          activeSearchMatch?.chunkIndex === i ? activeSearchMatch.localIndex : null
+        }
+        searchFocusRequestId={activeSearchMatch?.chunkIndex === i ? searchFocusRequestId : 0}
+        highlightOwnerId={highlightOwnerId}
+        scrollContainerRef={scrollContainerRef}
+        isActive={isActive}
+      />,
     );
   }
 
@@ -590,6 +773,7 @@ interface SourceViewerProps {
   handleCloseSource: () => void;
   onSourceDelete: () => void;
   isActive?: boolean;
+  isFocused?: boolean;
   className?: string;
 }
 
@@ -598,6 +782,7 @@ export const SourceViewer = memo(function SourceViewer({
   source,
   onSourceDelete,
   isActive = true,
+  isFocused = true,
   className,
 }: SourceViewerProps) {
   const [summaryGenerateError, setSummaryGenerateError] = useState<FetchError | null>(null);
@@ -617,10 +802,110 @@ export const SourceViewer = memo(function SourceViewer({
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
+  const searchHighlightOwnerId = useId();
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeMatchIndex, setActiveMatchIndex] = useState(0);
+  const [searchFocusRequestId, setSearchFocusRequestId] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
   const contentChunks = useMemo(() => {
     if (!fullSource?.content) return [];
     return getOrSplitChunks(source.id, fullSource.content);
   }, [source.id, fullSource?.content]);
+
+  const searchTerm = searchQuery.trim();
+  const searchIndex = useMemo(
+    () => buildSourceSearchIndex(contentChunks, searchTerm),
+    [contentChunks, searchTerm],
+  );
+  const totalMatches = searchIndex.total;
+  const safeActiveMatchIndex =
+    totalMatches > 0 ? ((activeMatchIndex % totalMatches) + totalMatches) % totalMatches : -1;
+  const activeSearchLocation = useMemo(
+    () =>
+      safeActiveMatchIndex >= 0
+        ? locateSourceSearchMatch(searchIndex.cumulative, safeActiveMatchIndex)
+        : null,
+    [safeActiveMatchIndex, searchIndex.cumulative],
+  );
+  const activeSearchMatch = useMemo<SourceSearchFocusMatch | null>(
+    () =>
+      activeSearchLocation && safeActiveMatchIndex >= 0
+        ? { ...activeSearchLocation, globalIndex: safeActiveMatchIndex }
+        : null,
+    [activeSearchLocation, safeActiveMatchIndex],
+  );
+  const canSearchContent = contentChunks.length > 0 && Boolean(fullSource) && !loading && !error;
+
+  const focusSearchInput = useCallback(() => {
+    const input = searchInputRef.current;
+    if (!input) return;
+    input.focus();
+    input.select();
+  }, []);
+
+  const openSearch = useCallback(() => {
+    if (!canSearchContent) return;
+    if (isSearchOpen) {
+      focusSearchInput();
+      return;
+    }
+    setIsSearchOpen(true);
+  }, [canSearchContent, focusSearchInput, isSearchOpen]);
+
+  const closeSearch = useCallback(() => {
+    setIsSearchOpen(false);
+  }, []);
+
+  const toggleSearch = useCallback(() => {
+    if (isSearchOpen) {
+      closeSearch();
+    } else {
+      openSearch();
+    }
+  }, [closeSearch, isSearchOpen, openSearch]);
+
+  useEffect(() => {
+    if (!isSearchOpen) return;
+    focusSearchInput();
+  }, [focusSearchInput, isSearchOpen]);
+
+  const handleSearchQueryChange = useCallback((value: string) => {
+    setSearchQuery(value);
+    setActiveMatchIndex(0);
+  }, []);
+
+  const goToPreviousMatch = useCallback(() => {
+    if (totalMatches <= 0) return;
+    setActiveMatchIndex((prev) => {
+      const current = ((prev % totalMatches) + totalMatches) % totalMatches;
+      return (current - 1 + totalMatches) % totalMatches;
+    });
+    setSearchFocusRequestId((id) => id + 1);
+  }, [totalMatches]);
+
+  const goToNextMatch = useCallback(() => {
+    if (totalMatches <= 0) return;
+    setActiveMatchIndex((prev) => {
+      const current = ((prev % totalMatches) + totalMatches) % totalMatches;
+      return (current + 1) % totalMatches;
+    });
+    setSearchFocusRequestId((id) => id + 1);
+  }, [totalMatches]);
+
+  useShortcut("find-in-source", toggleSearch, {
+    global: true,
+    enabled: isActive && isFocused && canSearchContent,
+    stopPropagation: true,
+  });
+
+  useEffect(() => {
+    setIsSearchOpen(false);
+    setSearchQuery("");
+    setActiveMatchIndex(0);
+    setSearchFocusRequestId(0);
+  }, [source.id]);
 
   const {
     loading: deletingSource,
@@ -785,6 +1070,18 @@ export const SourceViewer = memo(function SourceViewer({
             </span>
           </h2>
           <div className="flex items-center gap-1">
+            {canSearchContent && (
+              <Tooltip text="Search in source" position="bottom">
+                <IconButton
+                  icon={<SearchIcon className="size-4" />}
+                  onClick={toggleSearch}
+                  variant={isSearchOpen ? "secondary" : "ghost"}
+                  size="sm"
+                  ariaLabel="Search in source"
+                  aria-expanded={isSearchOpen}
+                />
+              </Tooltip>
+            )}
             <Menu>
               <MenuTrigger>
                 <IconButton
@@ -844,150 +1141,195 @@ export const SourceViewer = memo(function SourceViewer({
           </div>
         )}
         {fullSource && !loading && !error && (
-          <div ref={scrollContainerRef} className="w-full flex-1 overflow-y-auto">
-            <div className="mx-auto flex w-full max-w-3xl flex-col">
-              <div className="px-6 pt-4">
-                <Card className="bg-gray-50/70 dark:bg-gray-800/50">
-                  <div className="mb-4 flex items-center justify-between">
-                    <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                      Summary of this source
-                    </h3>
-                    <div className="flex gap-2">
-                      {sourceSummary && !isSummaryBusy && !activeSummaryError && (
-                        <Menu>
-                          <MenuTrigger>
-                            <IconButton
-                              icon={<DotsVerticalIcon />}
+          <>
+            <AnimatePresence initial={false}>
+              {isSearchOpen && (
+                <motion.div
+                  key="source-search-bar"
+                  initial={effectiveReducedMotion ? false : { opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={effectiveReducedMotion ? undefined : { opacity: 0, height: 0 }}
+                  transition={
+                    effectiveReducedMotion ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }
+                  }
+                  className="shrink-0 overflow-hidden border-b border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-900/30"
+                >
+                  <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-6 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <SourceSearchBar
+                        query={searchQuery}
+                        onQueryChange={handleSearchQueryChange}
+                        activeMatchNumber={totalMatches > 0 ? safeActiveMatchIndex + 1 : 0}
+                        totalMatches={totalMatches}
+                        inputRef={searchInputRef}
+                        onPrevious={goToPreviousMatch}
+                        onNext={goToNextMatch}
+                        onClose={closeSearch}
+                        disabled={!canSearchContent}
+                      />
+                    </div>
+                    <Tooltip text="Close search" position="bottom">
+                      <IconButton
+                        icon={<CloseIcon className="size-4" />}
+                        onClick={closeSearch}
+                        variant="ghost"
+                        size="sm"
+                        ariaLabel="Close search"
+                      />
+                    </Tooltip>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <div ref={scrollContainerRef} className="w-full flex-1 overflow-y-auto">
+              <div className="mx-auto flex w-full max-w-3xl flex-col">
+                <div className="px-6 pt-6">
+                  <Card className="bg-gray-50/70 dark:bg-gray-800/50">
+                    <div className="mb-4 flex items-center justify-between">
+                      <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                        Summary of this source
+                      </h3>
+                      <div className="flex gap-2">
+                        {sourceSummary && !isSummaryBusy && !activeSummaryError && (
+                          <Menu>
+                            <MenuTrigger>
+                              <IconButton
+                                icon={<DotsVerticalIcon />}
+                                variant="ghost"
+                                size="sm"
+                                ariaLabel="More options"
+                              />
+                            </MenuTrigger>
+                            <MenuContent>
+                              <MenuItem
+                                icon={<CopyIcon />}
+                                label="Copy summary"
+                                onClick={() => {
+                                  void writeClipboardText(sourceSummary).catch((err) => {
+                                    console.warn("Clipboard write failed:", err);
+                                  });
+                                }}
+                                disabled={isSummaryBusy}
+                              />
+                              <MenuItem
+                                icon={<RestartIcon />}
+                                label="Regenerate summary"
+                                onClick={handleRegenerateSummary}
+                                disabled={isSummaryBusy}
+                              />
+                              <MenuItem
+                                icon={<DeleteIcon />}
+                                label="Delete summary"
+                                variant="danger"
+                                onClick={handleDeleteSummary}
+                                disabled={isSummaryBusy}
+                              />
+                            </MenuContent>
+                          </Menu>
+                        )}
+                      </div>
+                    </div>
+                    {summaryDeleteError && (
+                      <div className="mb-3">
+                        <Alert
+                          message={getHttpErrorMessage(summaryDeleteError.status)}
+                          variant="danger"
+                        />
+                      </div>
+                    )}
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={
+                          isSummaryBusy
+                            ? "loading"
+                            : activeSummaryError
+                              ? "generateError"
+                              : sourceSummary?.trim()
+                                ? "summary"
+                                : "empty"
+                        }
+                        initial={effectiveReducedMotion ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={effectiveReducedMotion ? undefined : { opacity: 0 }}
+                        transition={
+                          effectiveReducedMotion
+                            ? { duration: 0 }
+                            : { duration: 0.15, ease: "easeInOut" }
+                        }
+                      >
+                        {isSummaryBusy ? (
+                          <Skeleton lines={6} />
+                        ) : activeSummaryError ? (
+                          <div className="flex flex-col items-start gap-3">
+                            <Alert
+                              message={getHttpErrorMessage(activeSummaryError.status)}
+                              variant="danger"
+                            />
+                            <Button
+                              onClick={
+                                summaryGenerateError
+                                  ? handleRegenerateSummary
+                                  : () => void refetchSummary(true)
+                              }
+                              disabled={isSummaryBusy}
                               variant="ghost"
                               size="sm"
-                              ariaLabel="More options"
+                              icon={<RestartIcon className="h-4 w-4" />}
+                            >
+                              {summaryGenerateError ? "Regenerate summary" : "Try again"}
+                            </Button>
+                          </div>
+                        ) : sourceSummary?.trim() ? (
+                          <div className="max-w-none text-base leading-relaxed font-medium text-gray-900 select-text dark:text-gray-100">
+                            <Markdown
+                              text={sourceSummary}
+                              baseUrl={fullSource?.link || source.link}
                             />
-                          </MenuTrigger>
-                          <MenuContent>
-                            <MenuItem
-                              icon={<CopyIcon />}
-                              label="Copy summary"
-                              onClick={() => {
-                                void writeClipboardText(sourceSummary).catch((err) => {
-                                  console.warn("Clipboard write failed:", err);
-                                });
-                              }}
-                              disabled={isSummaryBusy}
-                            />
-                            <MenuItem
-                              icon={<RestartIcon />}
-                              label="Regenerate summary"
-                              onClick={handleRegenerateSummary}
-                              disabled={isSummaryBusy}
-                            />
-                            <MenuItem
-                              icon={<DeleteIcon />}
-                              label="Delete summary"
-                              variant="danger"
-                              onClick={handleDeleteSummary}
-                              disabled={isSummaryBusy}
-                            />
-                          </MenuContent>
-                        </Menu>
-                      )}
-                    </div>
-                  </div>
-                  {summaryDeleteError && (
-                    <div className="mb-3">
-                      <Alert
-                        message={getHttpErrorMessage(summaryDeleteError.status)}
-                        variant="danger"
-                      />
-                    </div>
-                  )}
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={
-                        isSummaryBusy
-                          ? "loading"
-                          : activeSummaryError
-                            ? "generateError"
-                            : sourceSummary?.trim()
-                              ? "summary"
-                              : "empty"
-                      }
-                      initial={effectiveReducedMotion ? false : { opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={effectiveReducedMotion ? undefined : { opacity: 0 }}
-                      transition={
-                        effectiveReducedMotion
-                          ? { duration: 0 }
-                          : { duration: 0.15, ease: "easeInOut" }
-                      }
-                    >
-                      {isSummaryBusy ? (
-                        <Skeleton lines={6} />
-                      ) : activeSummaryError ? (
-                        <div className="flex flex-col items-start gap-3">
-                          <Alert
-                            message={getHttpErrorMessage(activeSummaryError.status)}
-                            variant="danger"
-                          />
-                          <Button
-                            onClick={
-                              summaryGenerateError
-                                ? handleRegenerateSummary
-                                : () => void refetchSummary(true)
-                            }
-                            disabled={isSummaryBusy}
-                            variant="ghost"
-                            size="sm"
-                            icon={<RestartIcon className="h-4 w-4" />}
-                          >
-                            {summaryGenerateError ? "Regenerate summary" : "Try again"}
+                          </div>
+                        ) : (
+                          <Button onClick={handleRegenerateSummary} icon={<StarsIcon />}>
+                            Generate summary
                           </Button>
-                        </div>
-                      ) : sourceSummary?.trim() ? (
-                        <div className="max-w-none text-base leading-relaxed font-medium text-gray-900 select-text dark:text-gray-100">
-                          <Markdown
-                            text={sourceSummary}
-                            baseUrl={fullSource?.link || source.link}
-                          />
-                        </div>
+                        )}
+                      </motion.div>
+                    </AnimatePresence>
+                  </Card>
+                </div>
+                <div className="flex-1">
+                  <div className="h-auto min-h-[80%] w-full overflow-x-hidden px-6 py-8 wrap-break-word select-text">
+                    <div className="max-w-none leading-relaxed">
+                      {contentChunks.length > 0 ? (
+                        <VirtualizedSourceChunks
+                          chunks={contentChunks}
+                          baseUrl={fullSource?.link || source.link}
+                          scrollContainerRef={scrollContainerRef}
+                          isActive={isActive}
+                          searchQuery={isSearchOpen ? searchIndex.query : ""}
+                          activeSearchMatch={isSearchOpen ? activeSearchMatch : null}
+                          searchFocusRequestId={searchFocusRequestId}
+                          highlightOwnerId={searchHighlightOwnerId}
+                        />
+                      ) : fullSource.status === "PENDING" ? (
+                        <Skeleton
+                          lines={10}
+                          className="[&>div]:bg-gray-200! dark:[&>div]:bg-gray-800!"
+                        />
+                      ) : fullSource.status === "FAILED" ? (
+                        <Alert
+                          variant="danger"
+                          message="We couldn't extract readable content from this source."
+                        />
                       ) : (
-                        <Button onClick={handleRegenerateSummary} icon={<StarsIcon />}>
-                          Generate summary
-                        </Button>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                          No readable content is available for this source.
+                        </p>
                       )}
-                    </motion.div>
-                  </AnimatePresence>
-                </Card>
-              </div>
-              <div className="flex-1">
-                <div className="h-auto min-h-[80%] w-full overflow-x-hidden px-6 py-8 wrap-break-word select-text">
-                  <div className="max-w-none leading-relaxed">
-                    {contentChunks.length > 0 ? (
-                      <VirtualizedSourceChunks
-                        chunks={contentChunks}
-                        baseUrl={fullSource?.link || source.link}
-                        scrollContainerRef={scrollContainerRef}
-                        isActive={isActive}
-                      />
-                    ) : fullSource.status === "PENDING" ? (
-                      <Skeleton
-                        lines={10}
-                        className="[&>div]:bg-gray-200! dark:[&>div]:bg-gray-800!"
-                      />
-                    ) : fullSource.status === "FAILED" ? (
-                      <Alert
-                        variant="danger"
-                        message="We couldn't extract readable content from this source."
-                      />
-                    ) : (
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
-                        No readable content is available for this source.
-                      </p>
-                    )}
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          </>
         )}
       </ViewerFrame>
 

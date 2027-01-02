@@ -77,6 +77,13 @@ const SHORTCUT_DEFINITIONS = [
     keys: ["Mod", "B"],
     category: "general",
   },
+  {
+    id: "find-in-source",
+    label: "Search in source",
+    description: "Toggles the search bar to find text inside the source you are viewing.",
+    keys: ["Mod", "F"],
+    category: "general",
+  },
 
   {
     id: "next-tab",

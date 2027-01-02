@@ -36,6 +36,26 @@ html.dark *::selection {
   color: var(--color-white);
 }
 
+::highlight(escruta-source-search-match) {
+  background-color: color-mix(in oklab, var(--color-yellow-300) 80%, transparent);
+  color: var(--color-gray-950);
+}
+
+::highlight(escruta-source-search-active) {
+  background-color: var(--color-orange-400);
+  color: var(--color-gray-950);
+}
+
+html.dark ::highlight(escruta-source-search-match) {
+  background-color: color-mix(in oklab, var(--color-yellow-400) 75%, transparent);
+  color: var(--color-gray-950);
+}
+
+html.dark ::highlight(escruta-source-search-active) {
+  background-color: var(--color-orange-400);
+  color: var(--color-gray-950);
+}
+
 input::placeholder,
 textarea::placeholder {
   -webkit-user-select: none;

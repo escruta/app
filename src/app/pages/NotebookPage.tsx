@@ -537,6 +537,7 @@ const TabPaneContent = memo(
             notebookId={notebookId}
             source={tab.source}
             isActive={isVisible}
+            isFocused={isActive}
             handleCloseSource={handleClose}
             onSourceDelete={handleSourceDelete}
             className="h-full"
@@ -582,7 +583,11 @@ const TabPaneContent = memo(
 
     switch (next.tab.kind) {
       case "source":
-        return prev.isVisible === next.isVisible && prev.tab.source === next.tab.source;
+        return (
+          prev.isVisible === next.isVisible &&
+          prev.isActive === next.isActive &&
+          prev.tab.source === next.tab.source
+        );
       case "note":
         return prev.isVisible === next.isVisible && prev.tab.note === next.tab.note;
       case "tool":
