@@ -1,10 +1,34 @@
 import { motion, AnimatePresence } from "motion/react";
-import { useState, useRef, useLayoutEffect, useEffect, isValidElement } from "react";
+import {
+  useState,
+  useRef,
+  useLayoutEffect,
+  useEffect,
+  useCallback,
+  useId,
+  isValidElement,
+} from "react";
 import { createPortal } from "react-dom";
 
 import { useAccessibility } from "@/hooks";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+
+const HIDE_DELAY = 150;
+const SKIP_DELAY_WINDOW = 300;
+
+interface ActiveTooltip {
+  id: string;
+  hideImmediately: () => void;
+}
+
+let activeTooltip: ActiveTooltip | null = null;
+let lastTooltipHideTime = 0;
+
+function canSkipDelay(id: string) {
+  if (activeTooltip && activeTooltip.id !== id) return true;
+  return Date.now() - lastTooltipHideTime < SKIP_DELAY_WINDOW;
+}
 
 interface TooltipProps {
   children: React.ReactNode;
@@ -30,6 +54,7 @@ export function Tooltip({
   hideOnClick = true,
 }: TooltipProps) {
   const { effectiveReducedMotion } = useAccessibility();
+  const tooltipId = useId();
   const [isVisible, setIsVisible] = useState(false);
   const [isPresent, setIsPresent] = useState(false);
   const [coords, setCoords] = useState({ x: 0, y: 0 });
@@ -39,6 +64,22 @@ export function Tooltip({
   const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const hideImmediately = useCallback(() => {
+    if (showTimeoutRef.current) {
+      clearTimeout(showTimeoutRef.current);
+      showTimeoutRef.current = null;
+    }
+    if (hideTimeoutRef.current) {
+      clearTimeout(hideTimeoutRef.current);
+      hideTimeoutRef.current = null;
+    }
+    if (activeTooltip?.id === tooltipId) {
+      activeTooltip = null;
+      lastTooltipHideTime = Date.now();
+    }
+    setIsVisible(false);
+  }, [tooltipId]);
+
   const showTooltip = () => {
     if (hideTimeoutRef.current) {
       clearTimeout(hideTimeoutRef.current);
@@ -47,17 +88,32 @@ export function Tooltip({
 
     if (showTimeoutRef.current) {
       clearTimeout(showTimeoutRef.current);
+      showTimeoutRef.current = null;
     }
 
-    showTimeoutRef.current = setTimeout(() => {
-      const isChildDisabled =
-        isValidElement<{ disabled?: boolean }>(children) && children.props.disabled;
-      if (!isChildDisabled && !disabled) {
-        setIsPresent(true);
-        setIsVisible(true);
+    if (activeTooltip?.id === tooltipId) return;
+
+    const isChildDisabled =
+      isValidElement<{ disabled?: boolean }>(children) && children.props.disabled;
+    if (isChildDisabled || disabled) return;
+
+    const reveal = () => {
+      if (activeTooltip && activeTooltip.id !== tooltipId) {
+        activeTooltip.hideImmediately();
       }
-      showTimeoutRef.current = null;
-    }, delay);
+      activeTooltip = { id: tooltipId, hideImmediately };
+      setIsPresent(true);
+      setIsVisible(true);
+    };
+
+    if (canSkipDelay(tooltipId)) {
+      reveal();
+    } else {
+      showTimeoutRef.current = setTimeout(() => {
+        reveal();
+        showTimeoutRef.current = null;
+      }, delay);
+    }
   };
 
   const hideTooltip = () => {
@@ -71,9 +127,13 @@ export function Tooltip({
     }
 
     hideTimeoutRef.current = setTimeout(() => {
-      setIsVisible(false);
       hideTimeoutRef.current = null;
-    }, 150);
+      if (activeTooltip?.id === tooltipId) {
+        activeTooltip = null;
+        lastTooltipHideTime = Date.now();
+      }
+      setIsVisible(false);
+    }, HIDE_DELAY);
   };
 
   useEffect(() => {
@@ -83,11 +143,21 @@ export function Tooltip({
   }, [isVisible, effectiveReducedMotion]);
 
   useEffect(() => {
+    if (disabled) {
+      hideImmediately();
+    }
+  }, [disabled, hideImmediately]);
+
+  useEffect(() => {
     return () => {
       if (showTimeoutRef.current) clearTimeout(showTimeoutRef.current);
       if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+      if (activeTooltip?.id === tooltipId) {
+        activeTooltip = null;
+        lastTooltipHideTime = Date.now();
+      }
     };
-  }, []);
+  }, [tooltipId]);
 
   useLayoutEffect(() => {
     if (isVisible && triggerRef.current) {
