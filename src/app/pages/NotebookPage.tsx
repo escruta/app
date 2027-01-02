@@ -85,7 +85,7 @@ import { cn } from "@/lib/utils";
 import { NotebookErrorState } from "./notebook/NotebookStates";
 import { RenameNotebookModal } from "./notebook/RenameNotebookModal";
 
-const COLLAPSED_SIDE_PANEL_PX = 72;
+const COLLAPSED_SIDE_PANEL_PX = 48;
 const MIN_SIDE_PANEL_PX = 376;
 const MAX_SIDE_PANEL_PX = 464;
 const DEFAULT_SIDE_PANEL_PX = 376;
